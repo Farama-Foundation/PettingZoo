@@ -10,11 +10,13 @@
     <meta property="og:url" content="https://pettingzoo.farama.org/_modules/index.html" /><meta name="twitter:card" content="summary_large_image"><link rel="index" title="Index" href="../genindex/" /><link rel="search" title="Search" href="../search/" />
         <link rel="canonical" href="https://pettingzoo.farama.org/_modules/index.html" />
 
-    <link rel="shortcut icon" href="../_static/favicon.png"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
+    <link rel="shortcut icon" href="../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
         <title>Overview: module code - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/celshast-extensions.css?v=88aa31df" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/copybutton.css?v=a6a596f6" />
     
     
 
@@ -315,6 +317,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/sb3/">Stable-Baselines3 Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><div class="visually-hidden">Toggle navigation of Stable-Baselines3 Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../tutorials/agilerl/">AgileRL Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><div class="visually-hidden">Toggle navigation of AgileRL Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
@@ -422,11 +425,30 @@
 <li><a href="pettingzoo/utils/env/">pettingzoo.utils.env</a></li>
 <li><a href="pettingzoo/utils/env_logger/">pettingzoo.utils.env_logger</a></li>
 <li><a href="pettingzoo/utils/save_observation/">pettingzoo.utils.save_observation</a></li>
+<li><a href="pettingzoo/utils/wrappers/agent_indicator/">pettingzoo.utils.wrappers.agent_indicator</a></li>
 <li><a href="pettingzoo/utils/wrappers/assert_out_of_bounds/">pettingzoo.utils.wrappers.assert_out_of_bounds</a></li>
 <li><a href="pettingzoo/utils/wrappers/base/">pettingzoo.utils.wrappers.base</a></li>
+<li><a href="pettingzoo/utils/wrappers/black_death/">pettingzoo.utils.wrappers.black_death</a></li>
 <li><a href="pettingzoo/utils/wrappers/capture_stdout/">pettingzoo.utils.wrappers.capture_stdout</a></li>
 <li><a href="pettingzoo/utils/wrappers/clip_out_of_bounds/">pettingzoo.utils.wrappers.clip_out_of_bounds</a></li>
+<li><a href="pettingzoo/utils/wrappers/clip_reward/">pettingzoo.utils.wrappers.clip_reward</a></li>
+<li><a href="pettingzoo/utils/wrappers/color_reduction/">pettingzoo.utils.wrappers.color_reduction</a></li>
+<li><a href="pettingzoo/utils/wrappers/delay_observation/">pettingzoo.utils.wrappers.delay_observation</a></li>
+<li><a href="pettingzoo/utils/wrappers/dtype/">pettingzoo.utils.wrappers.dtype</a></li>
+<li><a href="pettingzoo/utils/wrappers/flatten/">pettingzoo.utils.wrappers.flatten</a></li>
+<li><a href="pettingzoo/utils/wrappers/frame_skip/">pettingzoo.utils.wrappers.frame_skip</a></li>
+<li><a href="pettingzoo/utils/wrappers/frame_stack/">pettingzoo.utils.wrappers.frame_stack</a></li>
+<li><a href="pettingzoo/utils/wrappers/max_observation/">pettingzoo.utils.wrappers.max_observation</a></li>
+<li><a href="pettingzoo/utils/wrappers/nan_noop/">pettingzoo.utils.wrappers.nan_noop</a></li>
+<li><a href="pettingzoo/utils/wrappers/nan_random/">pettingzoo.utils.wrappers.nan_random</a></li>
+<li><a href="pettingzoo/utils/wrappers/nan_zeros/">pettingzoo.utils.wrappers.nan_zeros</a></li>
 <li><a href="pettingzoo/utils/wrappers/order_enforcing/">pettingzoo.utils.wrappers.order_enforcing</a></li>
+<li><a href="pettingzoo/utils/wrappers/pad_action_space/">pettingzoo.utils.wrappers.pad_action_space</a></li>
+<li><a href="pettingzoo/utils/wrappers/pad_observations/">pettingzoo.utils.wrappers.pad_observations</a></li>
+<li><a href="pettingzoo/utils/wrappers/rescale_observation/">pettingzoo.utils.wrappers.rescale_observation</a></li>
+<li><a href="pettingzoo/utils/wrappers/reshape/">pettingzoo.utils.wrappers.reshape</a></li>
+<li><a href="pettingzoo/utils/wrappers/scale_action/">pettingzoo.utils.wrappers.scale_action</a></li>
+<li><a href="pettingzoo/utils/wrappers/sticky_action/">pettingzoo.utils.wrappers.sticky_action</a></li>
 <li><a href="pettingzoo/utils/wrappers/terminate_illegal/">pettingzoo.utils.wrappers.terminate_illegal</a></li>
 </ul>
           </article>
@@ -546,10 +568,12 @@
         })()
       </script>
 
-    <script src="../_static/documentation_options.js?v=a7653905"></script>
+    <script src="../_static/documentation_options.js?v=5497551f"></script>
     <script src="../_static/doctools.js?v=9a2dae69"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/scripts/celshast.js?v=704c8ef9"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=ccdb6887"></script>
     
     <script defer src="https://farama.org/assets/docs/shared.js"></script>
 

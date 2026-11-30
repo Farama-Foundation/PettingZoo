@@ -11,11 +11,13 @@
 <link rel="index" title="Index" href="../../genindex/" /><link rel="search" title="Search" href="../../search/" /><link rel="next" title="AEC API" href="../../api/aec/" /><link rel="prev" title="Environment Creation" href="../environment_creation/" />
         <link rel="canonical" href="https://pettingzoo.farama.org/content/environment_tests.html" />
 
-    <link rel="shortcut icon" href="../../_static/favicon.png"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
+    <link rel="shortcut icon" href="../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
         <title>Testing Environments - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/celshast-extensions.css?v=88aa31df" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/copybutton.css?v=a6a596f6" />
     
     
 
@@ -316,6 +318,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../tutorials/sb3/">Stable-Baselines3 Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><div class="visually-hidden">Toggle navigation of Stable-Baselines3 Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../tutorials/agilerl/">AgileRL Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><div class="visually-hidden">Toggle navigation of AgileRL Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
@@ -420,6 +423,7 @@
 <section id="seed-test">
 <h2>Seed Test<a class="headerlink" href="#seed-test" title="Link to this heading">¶</a></h2>
 <p>To have a properly reproducible environment that utilizes randomness, you need to be able to make it deterministic during evaluation by setting a seed for the random number generator that defines the random behavior. The seed test checks that calling the <code class="docutils literal notranslate"><span class="pre">seed()</span></code> method with a constant actually makes the environment deterministic.</p>
+<p>For Parallel environments, <code class="docutils literal notranslate"><span class="pre">parallel_seed_test</span></code> also checks that the observations and infos returned by the seeded <code class="docutils literal notranslate"><span class="pre">reset()</span></code> match, before comparing the steps that follow.</p>
 <p>The seed test takes in a function that creates a pettingzoo environment. For example</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.butterfly.pistonball.pistonball</span><span class="w"> </span><span class="kn">import</span> <span class="n">env</span><span class="p">,</span> <span class="n">parallel_env</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.test</span><span class="w"> </span><span class="kn">import</span> <span class="n">seed_test</span><span class="p">,</span> <span class="n">parallel_seed_test</span>
@@ -658,10 +662,12 @@
         })()
       </script>
 
-    <script src="../../_static/documentation_options.js?v=a7653905"></script>
+    <script src="../../_static/documentation_options.js?v=5497551f"></script>
     <script src="../../_static/doctools.js?v=9a2dae69"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/scripts/celshast.js?v=704c8ef9"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=ccdb6887"></script>
     
     <script defer src="https://farama.org/assets/docs/shared.js"></script>
 

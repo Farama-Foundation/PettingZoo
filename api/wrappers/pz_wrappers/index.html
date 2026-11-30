@@ -11,11 +11,13 @@
 <link rel="index" title="Index" href="../../../genindex/" /><link rel="search" title="Search" href="../../../search/" /><link rel="next" title="Supersuit Wrappers" href="../supersuit_wrappers/" /><link rel="prev" title="Wrappers" href="../" />
         <link rel="canonical" href="https://pettingzoo.farama.org/api/wrappers/pz_wrappers.html" />
 
-    <link rel="shortcut icon" href="../../../_static/favicon.png"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
+    <link rel="shortcut icon" href="../../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
         <title>PettingZoo Wrappers - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/celshast-extensions.css?v=88aa31df" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/css/copybutton.css?v=a6a596f6" />
     
     
 
@@ -316,6 +318,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/sb3/">Stable-Baselines3 Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><div class="visually-hidden">Toggle navigation of Stable-Baselines3 Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../tutorials/sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../tutorials/sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../tutorials/sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../tutorials/agilerl/">AgileRL Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><div class="visually-hidden">Toggle navigation of AgileRL Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
@@ -478,17 +481,21 @@ Otherwise, it will apply the <cite>parallel_to_aec_wrapper</cite> to convert the
     <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">parallel_env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>Included PettingZoo wrappers currently do not support parallel environments, to use them you must convert your environment to AEC, apply the wrapper, and convert back to parallel.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Wrappers are specific to either the AEC or Parallel API unless documented
+otherwise. Parallel variants include <code class="docutils literal notranslate"><span class="pre">Parallel</span></code> in their name, such as
+<code class="xref py py-class docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code>. To apply an AEC-only wrapper to a Parallel
+environment, convert it to AEC, apply the wrapper, and convert it back.</p>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code> supports both APIs through the same constructor. It clips
+each Parallel agent’s action to that agent’s Box bounds and preserves the
+environment’s reset and step return values.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClipOutOfBoundsWrapper</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">aec_to_parallel</span>
 
-<span class="n">parallel_env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"sisl/multiwalker-v9"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="n">parallel_env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"sisl/multiwalker-v10"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
 <span class="n">parallel_env</span> <span class="o">=</span> <span class="n">ClipOutOfBoundsWrapper</span><span class="p">(</span><span class="n">parallel_env</span><span class="p">)</span>
-<span class="n">parallel_env</span> <span class="o">=</span> <span class="n">aec_to_parallel</span><span class="p">(</span><span class="n">parallel_env</span><span class="p">)</span>
 
 <span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">parallel_env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 
@@ -497,11 +504,118 @@ Otherwise, it will apply the <cite>parallel_to_aec_wrapper</cite> to convert the
     <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">parallel_env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>BlackDeathParallelV4 keeps the agents present at reset visible until the underlying episode finishes. After an agent leaves, later steps use a zero observation, zero reward, and empty info for that agent, and actions for it are ignored. Early termination/truncation flags are held back while the wrapped agent set remains active; on the final step, each agent’s original termination versus truncation cause is reported. Environments that add new agents after reset are not supported.</p>
+<section id="replacing-nan-actions-with-a-no-op">
+<h3>Replacing NaN actions with a no-op<a class="headerlink" href="#replacing-nan-actions-with-a-no-op" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code> (Parallel) replace numeric actions containing a NaN with a caller-supplied no-op and emit a warning. They use the same no-op value for every agent, so choose a value that belongs to each affected agent’s action space. The wrapper checks known agents when constructed and checks the affected agent again before replacing an action. Incompatible no-ops raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>; replacements are copied so mutable arrays are not shared between agents or steps.</p>
+<p>For example, action <code class="docutils literal notranslate"><span class="pre">1</span></code> means stay still in discrete Pistonball:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">NanNoopParallelV1</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">NanNoopParallelV1</span><span class="p">(</span>
+    <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span> <span class="n">continuous</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">no_op_action</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">actions</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">actions</span><span class="p">[</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+<span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>For an AEC environment, use <code class="docutils literal notranslate"><span class="pre">NanNoopV1(env,</span> <span class="pre">no_op_action=...)</span></code>. Its <code class="docutils literal notranslate"><span class="pre">step(None)</span></code> for a dead agent is passed through unchanged. Both wrappers preserve actions without NaNs, even if they are otherwise invalid: they do not clip actions or choose a legal action from an action mask. Action and observation spaces are unchanged.</p>
+<p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code> for the respective PettingZoo APIs. Supply the no-op when constructing the wrapper, then call <code class="docutils literal notranslate"><span class="pre">step</span></code> normally.</p>
+</section>
+<section id="replacing-nan-actions-with-a-random-action">
+<h3>Replacing NaN actions with a random action<a class="headerlink" href="#replacing-nan-actions-with-a-random-action" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">NanRandomV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code> (Parallel) replace numeric actions containing a NaN with a random action from the acting agent’s own action space and emit a warning. If the agent has an <code class="docutils literal notranslate"><span class="pre">action_mask</span></code>, in its dictionary observation or otherwise in its info, the replacement is drawn only from the actions the mask allows. Masks are supported for <code class="docutils literal notranslate"><span class="pre">Discrete</span></code> action spaces; a mask with the wrong shape, values other than 0 and 1, or no allowed action raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Replacements come from the wrapper’s own RNG, which <code class="docutils literal notranslate"><span class="pre">reset(seed=...)</span></code> reseeds, so seeded runs are reproducible.</p>
+<p>For example, every NaN below becomes a random legal Connect Four move:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">NanRandomV1</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">NanRandomV1</span><span class="p">(</span><span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/connect_four-v3"</span><span class="p">))</span>
+<span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agent_iter</span><span class="p">():</span>
+    <span class="n">observation</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">termination</span><span class="p">,</span> <span class="n">truncation</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">last</span><span class="p">()</span>
+    <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">termination</span> <span class="ow">or</span> <span class="n">truncation</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Actions without NaNs pass through unchanged, even if the mask forbids them, and <code class="docutils literal notranslate"><span class="pre">step(None)</span></code> for a dead AEC agent is passed through. Action and observation spaces are unchanged. These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code>, which looked for the mask under the key <code class="docutils literal notranslate"><span class="pre">&quot;action</span> <span class="pre">mask&quot;</span></code> and so ignored PettingZoo’s <code class="docutils literal notranslate"><span class="pre">action_mask</span></code>.</p>
+</section>
+<section id="repeating-actions-for-several-steps">
+<h3>Repeating actions for several steps<a class="headerlink" href="#repeating-actions-for-several-steps" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code> (Parallel) use each action for <code class="docutils literal notranslate"><span class="pre">num_frames</span></code> steps of the wrapped environment. Rewards from those steps are added up. The observation, termination, truncation and info are the latest ones from the wrapped environment, and stepping stops early when the episode ends.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">FrameSkipParallelV1</span>
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">FrameSkipParallelV1</span><span class="p">(</span>
+    <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span> <span class="n">continuous</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">num_frames</span><span class="o">=</span><span class="mi">4</span>
+<span class="p">)</span>
+<span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="k">while</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
+    <span class="n">actions</span> <span class="o">=</span> <span class="p">{</span><span class="n">agent</span><span class="p">:</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">}</span>
+    <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code> also accepts a range <code class="docutils literal notranslate"><span class="pre">num_frames=(low,</span> <span class="pre">high)</span></code>. The number of steps is then drawn on every call from the <code class="docutils literal notranslate"><span class="pre">np_random</span></code> generator of <code class="docutils literal notranslate"><span class="pre">env.unwrapped</span></code>, which the environment seeds on <code class="docutils literal notranslate"><span class="pre">reset(seed=...)</span></code>. Agents added partway through a call use <code class="docutils literal notranslate"><span class="pre">default_action</span></code> until the next call, and a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if none was given.</p>
+<p><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code> takes a fixed <code class="docutils literal notranslate"><span class="pre">num_frames</span></code> only. An agent’s action is replayed on its next <code class="docutils literal notranslate"><span class="pre">num_frames</span> <span class="pre">-</span> <span class="pre">1</span></code> turns, and the caller is asked for an action whenever the wrapped environment selects an agent with nothing left to replay, so the turn order is unchanged. <code class="docutils literal notranslate"><span class="pre">last()</span></code> reports the rewards the agent collected since it last acted. Agents that finish during replaying still get their <code class="docutils literal notranslate"><span class="pre">step(None)</span></code> from the caller.</p>
+<p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code> for the respective PettingZoo APIs.</p>
+</section>
+<section id="delaying-observations">
+<h3>Delaying observations<a class="headerlink" href="#delaying-observations" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code> (Parallel) delay each
+agent’s observations by a non-negative integer number of observation updates.
+Each agent has an independent history, which is cleared on reset. Repeated AEC
+<code class="docutils literal notranslate"><span class="pre">observe()</span></code> calls do not advance that history. Initial observations use a valid
+zero-like value from the agent’s space; dictionary observations containing
+<code class="docutils literal notranslate"><span class="pre">observation</span></code> and <code class="docutils literal notranslate"><span class="pre">action_mask</span></code> use an all-ones initial action mask.</p>
+<p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code>. Import them from
+<code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code> and wrap the corresponding environment with
+<code class="docutils literal notranslate"><span class="pre">delay=...</span></code>. Rewards, termination flags, infos, and observation spaces are
+unchanged. An action mask is delayed with its observation, so a historical mask
+may differ from the environment’s current legal actions.</p>
+</section>
+<section id="flattening-observations">
+<h3>Flattening observations<a class="headerlink" href="#flattening-observations" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">FlattenObservationV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">FlattenObservationParallelV1</span></code> (Parallel) flatten
+each agent’s observation using Gymnasium’s <code class="docutils literal notranslate"><span class="pre">flatten</span></code> function and advertise the
+corresponding <code class="docutils literal notranslate"><span class="pre">flatten_space</span></code>. Box observations become one-dimensional arrays;
+Discrete observations become one-hot arrays, and Dict and Tuple components are
+combined in their space order. Each agent keeps its own observation space.</p>
+<p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code>. Import them from
+<code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code> and wrap the environment for the corresponding API.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.wrappers.BaseWrapper">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">BaseWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/base/#BaseWrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.BaseWrapper" title="Link to this definition">¶</a></dt>
 <dd><p>Creates a wrapper around <cite>env</cite> parameter.</p>
 <p>All AECEnv wrappers should inherit from this base class</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.BlackDeathParallelV4">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">BlackDeathParallelV4</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/black_death/#BlackDeathParallelV4"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.BlackDeathParallelV4" title="Link to this definition">¶</a></dt>
+<dd><p>Keep the reset-time agent set visible until the whole episode ends.</p>
+<p>When an agent leaves the wrapped environment early, subsequent steps expose
+a zero-valued observation with the same shape and dtype as that agent’s Box
+observation space, zero reward, and an empty info dictionary. Actions for
+departed agents are ignored and only actions for currently active wrapped
+agents are forwarded.</p>
+<p>To keep the public agent set stable, an early departure is reported as
+terminated=False and truncated=False until the underlying episode ends.
+The wrapper remembers the original cause of each departure and reports those
+per-agent termination and truncation flags on the final step instead of
+collapsing both causes into one done flag.</p>
+<p>Agents that appear after reset are not supported because they would change
+the fixed agent set exposed by this wrapper.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The Parallel environment to wrap.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py class">
@@ -529,9 +643,50 @@ Otherwise, it will apply the <cite>parallel_to_aec_wrapper</cite> to convert the
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ClipOutOfBoundsWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/clip_out_of_bounds/#ClipOutOfBoundsWrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ClipOutOfBoundsWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/clip_out_of_bounds/#ClipOutOfBoundsWrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ClipOutOfBoundsWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span></dt>
 <dd><p>Clips the input action to fit in the continuous action space (emitting a warning if it does so).</p>
-<p>Applied to continuous environments in pettingzoo.</p>
+<p>Supports both AEC and Parallel environments with Box action spaces. For AEC
+environments, <code class="docutils literal notranslate"><span class="pre">step</span></code> takes a single action (or <code class="docutils literal notranslate"><span class="pre">None</span></code> for a dead agent).
+For Parallel environments, <code class="docutils literal notranslate"><span class="pre">step</span></code> takes an action dictionary and clips each
+agent’s action to that agent’s bounds. In-range actions pass through unchanged;
+NaNs and malformed shapes are rejected. The action spaces are unchanged.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ClipRewardV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ClipRewardV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_reward</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_reward</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/clip_reward/#ClipRewardV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ClipRewardV1" title="Link to this definition">¶</a></dt>
+<dd><p>Clips each agent’s per-step reward into <code class="docutils literal notranslate"><span class="pre">[min_reward,</span> <span class="pre">max_reward]</span></code>.</p>
+<p>After every <code class="docutils literal notranslate"><span class="pre">reset</span></code> and <code class="docutils literal notranslate"><span class="pre">step</span></code> the inner <code class="docutils literal notranslate"><span class="pre">rewards</span></code> dict is clipped and
+the running total is rebuilt from that, so <code class="xref py py-meth docutils literal notranslate"><span class="pre">last()</span></code>
+reports the sum of clipped steps. That is SuperSuit’s <code class="docutils literal notranslate"><span class="pre">clip_reward_v0</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>min_reward</strong> – Lower bound, inclusive. Default <code class="docutils literal notranslate"><span class="pre">-1</span></code>.</p></li>
+<li><p><strong>max_reward</strong> – Upper bound, inclusive. Default <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ClipRewardParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ClipRewardParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_reward</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_reward</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/clip_reward/#ClipRewardParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ClipRewardParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Clips each agent’s per-step reward into <code class="docutils literal notranslate"><span class="pre">[min_reward,</span> <span class="pre">max_reward]</span></code>.</p>
+<p>SuperSuit’s <code class="docutils literal notranslate"><span class="pre">clip_reward_v0</span></code> has no Parallel implementation of its own.
+This one clips the reward dict that <code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code> returns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>min_reward</strong> – Lower bound, inclusive. Default <code class="docutils literal notranslate"><span class="pre">-1</span></code>.</p></li>
+<li><p><strong>max_reward</strong> – Upper bound, inclusive. Default <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py class">
@@ -551,6 +706,713 @@ render(), step(), observe(), state(), agent_iter()</p></li>
 </ul>
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanNoopV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanNoopV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_op_action</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ActionType</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_noop/#NanNoopV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanNoopV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces a numeric action containing a NaN with a supplied no-op action.</p>
+<p>A warning is emitted for each replacement. Numeric scalars and arrays are
+supported. Actions without NaNs, and <code class="docutils literal notranslate"><span class="pre">None</span></code> actions for dead agents, pass
+through unchanged. The advertised action spaces are not modified.</p>
+<p>The same caller-supplied no-op value is used for every agent. It must belong
+to each agent’s action space, including its shape and dtype, or a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
+is raised. Known agents are checked at construction and the affected agent is
+checked on each replacement. Each replacement receives a copy of the value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>no_op_action</strong> – The no-op action, valid for all affected agents.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanNoopParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanNoopParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">no_op_action</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ActionType</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_noop/#NanNoopParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanNoopParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces each numeric action containing a NaN with a supplied no-op action.</p>
+<p>Each supplied action is checked independently and a warning is emitted for
+each replacement. Numeric scalars and arrays are supported. Actions without
+NaNs pass through unchanged, and the input dictionary is not modified.</p>
+<p>As in <a class="reference internal" href="#pettingzoo.utils.wrappers.NanNoopV1" title="pettingzoo.utils.wrappers.NanNoopV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanNoopV1</span></code></a>, the same caller-supplied no-op value must be valid
+in every affected agent’s action space. Known agents are checked at
+construction and the affected agent is checked on each replacement. Each
+replacement receives a copy. The advertised action spaces are not modified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>no_op_action</strong> – The no-op action, valid for all affected agents.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanRandomV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanRandomV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_random/#NanRandomV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanRandomV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces a numeric action containing a NaN with a random action.</p>
+<p>The replacement is sampled from the acting agent’s action space, and a
+warning is emitted for each one. If the agent has an <code class="docutils literal notranslate"><span class="pre">action_mask</span></code>, in its
+dictionary observation or else in its info, the replacement is drawn
+uniformly from the actions the mask allows. Masks are supported for
+<code class="docutils literal notranslate"><span class="pre">Discrete</span></code> action spaces; a mask on any other space, or one with the wrong
+shape, values other than 0 and 1, or no allowed action, raises a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<p>Numeric scalars and arrays are supported. Actions without NaNs, and <code class="docutils literal notranslate"><span class="pre">None</span></code>
+actions for dead agents, pass through unchanged. The advertised action
+spaces are not modified.</p>
+<p>The random actions come from the wrapper’s own RNG, which <code class="xref py py-meth docutils literal notranslate"><span class="pre">reset()</span></code>
+reseeds from the seed it is given, so a seeded reset gives reproducible
+replacements. As with <code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code>, <code class="docutils literal notranslate"><span class="pre">reset(seed=None)</span></code> starts a fresh
+unseeded stream.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The AEC environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanRandomParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanRandomParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_random/#NanRandomParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanRandomParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces each numeric action containing a NaN with a random action.</p>
+<p>Each supplied action is checked independently. A replacement is sampled from
+that agent’s action space, restricted to its <code class="docutils literal notranslate"><span class="pre">action_mask</span></code> when the
+agent’s latest dictionary observation or else its latest info has one, and a
+warning is emitted for each replacement. Masks follow the same rules as in
+<a class="reference internal" href="#pettingzoo.utils.wrappers.NanRandomV1" title="pettingzoo.utils.wrappers.NanRandomV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a>.</p>
+<p>Numeric scalars and arrays are supported. Actions without NaNs pass through
+unchanged, and the input dictionary is not modified. The advertised action
+spaces are not modified. Seeding works as in <a class="reference internal" href="#pettingzoo.utils.wrappers.NanRandomV1" title="pettingzoo.utils.wrappers.NanRandomV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanZerosV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanZerosV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_zeros/#NanZerosV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanZerosV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces an action containing a NaN with the all-zeros action.</p>
+<p>The replacement has the shape and dtype of the agent’s action space, and a
+warning is emitted whenever it happens. Actions without a NaN, and the
+<code class="docutils literal notranslate"><span class="pre">None</span></code> action of a dead agent, are passed through unchanged. The advertised
+action spaces are not modified.</p>
+<p>Only floating-point <code class="docutils literal notranslate"><span class="pre">Box</span></code> action spaces whose bounds contain zero are
+supported; any other action space raises an error rather than silently
+receiving an out-of-space replacement.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The AEC environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.NanZerosParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">NanZerosParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/nan_zeros/#NanZerosParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.NanZerosParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces an action containing a NaN with the all-zeros action.</p>
+<p>Each agent’s action is checked separately, so only the agents that sent a NaN
+receive the replacement. The replacement has the shape and dtype of the agent’s
+action space, and a warning is emitted whenever it happens. The advertised
+action spaces are not modified.</p>
+<p>Only floating-point <code class="docutils literal notranslate"><span class="pre">Box</span></code> action spaces whose bounds contain zero are
+supported; any other action space raises an error rather than silently
+receiving an out-of-space replacement.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.AgentIndicatorV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">AgentIndicatorV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_only</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/agent_indicator/#AgentIndicatorV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.AgentIndicatorV1" title="Link to this definition">¶</a></dt>
+<dd><p>Adds an agent indicator to each observation.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">type_only=True</span></code>, agents named <code class="docutils literal notranslate"><span class="pre">&lt;type&gt;_&lt;n&gt;</span></code> share an indicator for
+their type.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>type_only</strong> – Whether to indicate agent types instead of individual agents.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.AgentIndicatorParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">AgentIndicatorParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_only</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/agent_indicator/#AgentIndicatorParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.AgentIndicatorParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Adds an agent indicator to each observation.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">type_only=True</span></code>, agents named <code class="docutils literal notranslate"><span class="pre">&lt;type&gt;_&lt;n&gt;</span></code> share an indicator for
+their type.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>type_only</strong> – Whether to indicate agent types instead of individual agents.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ColorReductionObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ColorReductionObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/color_reduction/#ColorReductionObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ColorReductionObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Reduces an image observation to a single channel.</p>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;full&quot;</span></code> converts to grayscale with the luminance weights
+[0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. <code class="docutils literal notranslate"><span class="pre">&quot;R&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;G&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;B&quot;</span></code> take the named channel and keep the input dtype. Either way
+the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>mode</strong> – One of “full”, “R”, “G”, “B”.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ColorReductionObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ColorReductionObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/color_reduction/#ColorReductionObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ColorReductionObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Reduces an image observation to a single channel.</p>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;full&quot;</span></code> converts to grayscale with the luminance weights
+[0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. <code class="docutils literal notranslate"><span class="pre">&quot;R&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;G&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;B&quot;</span></code> take the named channel and keep the input dtype. Either way
+the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>mode</strong> – One of “full”, “R”, “G”, “B”.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.DelayObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">DelayObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delay</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/delay_observation/#DelayObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.DelayObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Add a fixed, per-agent delay to observations from an AEC environment.</p>
+<p>Each agent has an independent observation history. Before an agent has
+accumulated <code class="docutils literal notranslate"><span class="pre">delay</span></code> previous observations, the wrapper returns a valid
+zero-like observation from that agent’s observation space. For observation
+dictionaries containing <code class="docutils literal notranslate"><span class="pre">&quot;observation&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;action_mask&quot;</span></code>, the
+initial action mask contains ones so that it does not mark every action as
+illegal.</p>
+<p>Observation histories advance only when the environment progresses to an
+agent. Calling <code class="xref py py-meth docutils literal notranslate"><span class="pre">observe()</span></code> repeatedly does not advance the delay.
+Histories are cleared whenever the environment is reset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>delay</strong> – The number of that agent’s observation updates to delay. Must be
+a non-negative integer.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.DelayObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">DelayObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delay</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/delay_observation/#DelayObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.DelayObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Add a fixed, per-agent delay to observations from a Parallel environment.</p>
+<p>Each agent has an independent observation history. Before an agent has
+accumulated <code class="docutils literal notranslate"><span class="pre">delay</span></code> previous observations, the wrapper returns a valid
+zero-like observation from that agent’s observation space. For observation
+dictionaries containing <code class="docutils literal notranslate"><span class="pre">&quot;observation&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;action_mask&quot;</span></code>, the
+initial action mask contains ones so that it does not mark every action as
+illegal. Histories are cleared whenever the environment is reset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The Parallel environment to wrap.</p></li>
+<li><p><strong>delay</strong> – The number of that agent’s observation updates to delay. Must be
+a non-negative integer.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.DtypeObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">DtypeObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/dtype/#DtypeObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.DtypeObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Recasts each agent’s observation to <code class="docutils literal notranslate"><span class="pre">dtype</span></code>.</p>
+<p>The observation space becomes a Box with the same shape and the new dtype,
+with the old bounds put through the same cast. Every space in
+<code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> is built and checked when the wrapper is created.</p>
+<p>Bounds that do not fit the new dtype wrap around, and casting an infinite
+bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
+an integer dtype collapses to a single point that will not contain the
+observations. Both match SuperSuit’s <code class="docutils literal notranslate"><span class="pre">dtype_v0</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>dtype</strong> – Anything <code class="docutils literal notranslate"><span class="pre">numpy.dtype</span></code> accepts, e.g. <code class="docutils literal notranslate"><span class="pre">np.float32</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.DtypeObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">DtypeObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/dtype/#DtypeObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.DtypeObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Recasts each agent’s observation to <code class="docutils literal notranslate"><span class="pre">dtype</span></code>.</p>
+<p>The observation space becomes a Box with the same shape and the new dtype,
+with the old bounds put through the same cast. Every space in
+<code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> is built and checked when the wrapper is created.</p>
+<p>Bounds that do not fit the new dtype wrap around, and casting an infinite
+bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
+an integer dtype collapses to a single point that will not contain the
+observations. Both match SuperSuit’s <code class="docutils literal notranslate"><span class="pre">dtype_v0</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>dtype</strong> – Anything <code class="docutils literal notranslate"><span class="pre">numpy.dtype</span></code> accepts, e.g. <code class="docutils literal notranslate"><span class="pre">np.float32</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.FlattenObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">FlattenObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/flatten/#FlattenObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.FlattenObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Flattens each agent’s observation into a 1D array.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The AEC environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.FlattenObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">FlattenObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/flatten/#FlattenObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.FlattenObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Flattens each agent’s observation into a 1D array.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.FrameSkipV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">FrameSkipV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_frames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/frame_skip/#FrameSkipV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.FrameSkipV1" title="Link to this definition">¶</a></dt>
+<dd><p>Repeats each agent’s action for <code class="docutils literal notranslate"><span class="pre">num_frames</span></code> of that agent’s turns.</p>
+<p>When an agent acts, its action is replayed on the agent’s next
+<code class="docutils literal notranslate"><span class="pre">num_frames</span> <span class="pre">-</span> <span class="pre">1</span></code> turns of the wrapped environment without asking the
+caller. Control returns to the caller as soon as the wrapped environment
+selects an agent that has no action left to replay, so the turn order the
+caller sees is the wrapped environment’s own order. Rewards from every
+replayed turn are added up, and <code class="docutils literal notranslate"><span class="pre">last()</span></code> reports them as the agent’s
+cumulative reward since it last acted.</p>
+<p>Agents that terminate or truncate while actions are being replayed are
+handed back to the caller for their usual <code class="docutils literal notranslate"><span class="pre">step(None)</span></code>, and replaying
+continues after it. Their final observation is the wrapped environment’s.
+Agents added during replaying appear in <code class="docutils literal notranslate"><span class="pre">agents</span></code> and get their first turn
+from the caller.</p>
+<p><code class="docutils literal notranslate"><span class="pre">num_frames=1</span></code> leaves the environment unchanged. Unlike
+<a class="reference internal" href="#pettingzoo.utils.wrappers.FrameSkipParallelV1" title="pettingzoo.utils.wrappers.FrameSkipParallelV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></a>, only a fixed count is supported.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>num_frames</strong> – Number of turns each supplied action is used for, at least 1.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.FrameSkipParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">FrameSkipParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_frames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">default_action</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ActionType</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/frame_skip/#FrameSkipParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.FrameSkipParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Repeats each step’s actions for several steps of the wrapped environment.</p>
+<p>Each call to <code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code> steps the wrapped environment <code class="docutils literal notranslate"><span class="pre">num_frames</span></code> times
+with the same actions, or fewer if every agent is done earlier. Rewards are
+added up per agent. The observation, termination, truncation and info of each
+agent are the last ones the wrapped environment returned for it, so an agent
+that finishes partway through still reports its final transition.</p>
+<p><code class="docutils literal notranslate"><span class="pre">num_frames</span></code> can also be a tuple <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code>. The number of steps is
+then drawn uniformly from <code class="docutils literal notranslate"><span class="pre">low</span></code> to <code class="docutils literal notranslate"><span class="pre">high</span></code> (inclusive) on every call, using
+the <code class="docutils literal notranslate"><span class="pre">np_random</span></code> generator of <code class="docutils literal notranslate"><span class="pre">env.unwrapped</span></code>, which the environment seeds
+on <code class="docutils literal notranslate"><span class="pre">reset(seed=...)</span></code>.</p>
+<p>An agent added by the wrapped environment partway through has no action
+from the caller yet, so it uses <code class="docutils literal notranslate"><span class="pre">default_action</span></code> until the next call to
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code>. A <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised if that happens without a
+<code class="docutils literal notranslate"><span class="pre">default_action</span></code>. Agents that are added and removed again within one call
+are not reported.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>num_frames</strong> – Number of steps per call, at least 1, or a <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code>
+range with <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;=</span> <span class="pre">low</span> <span class="pre">&lt;=</span> <span class="pre">high</span></code>.</p></li>
+<li><p><strong>default_action</strong> – Action used for agents added partway through a call.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.FrameStackV3">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">FrameStackV3</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stack_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stack_dim</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'first_obs'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/frame_stack/#FrameStackV3"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.FrameStackV3" title="Link to this definition">¶</a></dt>
+<dd><p>Stacks each agent’s last <code class="docutils literal notranslate"><span class="pre">stack_size</span></code> observations into one observation.</p>
+<p>Works on both AEC and parallel environments: <code class="docutils literal notranslate"><span class="pre">FrameStackV3(env)</span></code> returns an
+AEC wrapper for an <code class="docutils literal notranslate"><span class="pre">AECEnv</span></code> and a parallel wrapper for a <code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code>, and
+either one is an instance of <code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code>.</p>
+<p>Box observations with 1, 2 or 3 dimensions are stacked as in SuperSuit: 1D
+frames are concatenated, 2D frames get a new last (<code class="docutils literal notranslate"><span class="pre">stack_dim=-1</span></code>) or first
+(<code class="docutils literal notranslate"><span class="pre">stack_dim=0</span></code>) axis, and 3D frames are concatenated along the last or first
+(channel) axis. A <code class="docutils literal notranslate"><span class="pre">Discrete(n)</span></code> observation becomes one <code class="docutils literal notranslate"><span class="pre">Discrete(n**stack_size)</span></code>
+observation with the newest frame as the least significant base-<code class="docutils literal notranslate"><span class="pre">n</span></code> digit
+(each digit is the observation minus the space’s <code class="docutils literal notranslate"><span class="pre">start</span></code>).
+The observation space is updated to match and keeps the dtype.</p>
+<p><code class="docutils literal notranslate"><span class="pre">initial</span></code> says what fills the history before an agent has <code class="docutils literal notranslate"><span class="pre">stack_size</span></code> frames:
+<code class="docutils literal notranslate"><span class="pre">&quot;first_obs&quot;</span></code> repeats the agent’s first observation (SuperSuit’s frame_stack_v2)
+and <code class="docutils literal notranslate"><span class="pre">&quot;zeros&quot;</span></code> fills it with zeros (SuperSuit’s frame_stack_v1). In <code class="docutils literal notranslate"><span class="pre">&quot;zeros&quot;</span></code> mode
+the Box bounds are widened to include 0. The version suffix continues SuperSuit’s
+numbering.</p>
+<p>Histories are per agent and cleared on <code class="docutils literal notranslate"><span class="pre">reset</span></code>. When a history advances:</p>
+<ul class="simple">
+<li><p>AEC: at the start of each of the agent’s turns, after <code class="docutils literal notranslate"><span class="pre">reset</span></code> or <code class="docutils literal notranslate"><span class="pre">step</span></code>, so
+<code class="docutils literal notranslate"><span class="pre">observe</span></code> never changes it. Reading an observation any number of times, or
+reading another agent’s, returns the same stack until the next turn. An agent
+that has not had a turn yet sees the stack its current observation would start.
+An agent’s history is dropped when it leaves <code class="docutils literal notranslate"><span class="pre">agents</span></code>.</p></li>
+<li><p>Parallel: each time <code class="docutils literal notranslate"><span class="pre">reset</span></code> or <code class="docutils literal notranslate"><span class="pre">step</span></code> returns an observation for the agent.
+An agent’s history is dropped once a step returns no observation for it.</p></li>
+</ul>
+<p>Either way, an agent that comes back starts a fresh history.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC or parallel environment to wrap.</p></li>
+<li><p><strong>stack_size</strong> – How many observations to stack. Must be a positive int.</p></li>
+<li><p><strong>stack_dim</strong> – The axis to stack along, <code class="docutils literal notranslate"><span class="pre">-1</span></code> (last) or <code class="docutils literal notranslate"><span class="pre">0</span></code> (first).</p></li>
+<li><p><strong>initial</strong> – <code class="docutils literal notranslate"><span class="pre">&quot;first_obs&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;zeros&quot;</span></code>, what fills the history at first.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.MaxObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">MaxObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">memory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/max_observation/#MaxObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.MaxObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces each agent’s observation with the elementwise max over its last <code class="docutils literal notranslate"><span class="pre">memory</span></code> observations.</p>
+<p>This removes the flicker in environments that draw sprites on alternate frames.
+Histories are per agent and cleared on <code class="docutils literal notranslate"><span class="pre">reset</span></code>, and the observation space is
+unchanged. Only array observation spaces work: Box, MultiBinary, MultiDiscrete.
+Ported from SuperSuit’s max_observation_v0; the version suffix continues that numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>memory</strong> – How many observations to take the max over. Must be a positive int.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.MaxObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">MaxObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">memory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/max_observation/#MaxObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.MaxObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Replaces each agent’s observation with the elementwise max over its last <code class="docutils literal notranslate"><span class="pre">memory</span></code> observations.</p>
+<p>This removes the flicker in environments that draw sprites on alternate frames.
+Histories are per agent and cleared on <code class="docutils literal notranslate"><span class="pre">reset</span></code>, and the observation space is
+unchanged. Only array observation spaces work: Box, MultiBinary, MultiDiscrete.
+Ported from SuperSuit’s max_observation_v0; the version suffix continues that numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>memory</strong> – How many observations to take the max over. Must be a positive int.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.PadActionSpaceV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">PadActionSpaceV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/pad_action_space/#PadActionSpaceV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.PadActionSpaceV1" title="Link to this definition">¶</a></dt>
+<dd><p>Pads each agent’s action space up to one shared action space.</p>
+<p>The shared space covers the action spaces of <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>, built the same
+way as <a class="reference internal" href="#pettingzoo.utils.wrappers.PadObservationsV1" title="pettingzoo.utils.wrappers.PadObservationsV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></a> builds its observation space: for Box spaces
+the largest size along each axis, for Discrete spaces the range covering all of
+them. Every agent then reports that same space.</p>
+<p>Before an action reaches the wrapped environment it is mapped back into the
+acting agent’s own space: a Box action is sliced to the agent’s original shape,
+and a Discrete action outside the agent’s own range becomes its first action
+(<code class="docutils literal notranslate"><span class="pre">0</span></code> for a space starting at zero). <code class="docutils literal notranslate"><span class="pre">None</span></code> actions of dead agents pass
+through.</p>
+<p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
+and Discrete, or a mix of both, is rejected.</p>
+<p>Ported from SuperSuit’s pad_action_space_v0; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The AEC environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.PadActionSpaceParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">PadActionSpaceParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/pad_action_space/#PadActionSpaceParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.PadActionSpaceParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Pads each agent’s action space up to one shared action space.</p>
+<p>The shared space covers the action spaces of <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>, built the same
+way as <a class="reference internal" href="#pettingzoo.utils.wrappers.PadObservationsParallelV1" title="pettingzoo.utils.wrappers.PadObservationsParallelV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></a> builds its observation space: for Box
+spaces the largest size along each axis, for Discrete spaces the range covering
+all of them. Every agent then reports that same space.</p>
+<p>Before the actions reach the wrapped environment, each one is mapped back into
+its agent’s own space: a Box action is sliced to the agent’s original shape, and
+a Discrete action outside the agent’s own range becomes its first action (<code class="docutils literal notranslate"><span class="pre">0</span></code>
+for a space starting at zero).</p>
+<p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
+and Discrete, or a mix of both, is rejected.</p>
+<p>Ported from SuperSuit’s pad_action_space_v0; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.PadObservationsV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">PadObservationsV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/pad_observations/#PadObservationsV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.PadObservationsV1" title="Link to this definition">¶</a></dt>
+<dd><p>Pads each agent’s observation up to one shared observation space.</p>
+<p>The shared space covers the observation spaces of <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>. For Box
+spaces it takes the largest size along each axis, and each observation is padded
+with zeros at the end of every axis, so the real values stay at the front. For
+Discrete spaces it takes the range covering all of them and observations pass
+through unchanged. Every agent then reports that same space.</p>
+<p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
+and Discrete is rejected.</p>
+<p>An agent whose observation is already the full shape gets the array back without a
+copy, so writing into it writes into the environment.</p>
+<p>Ported from SuperSuit’s pad_observations_v0; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The AEC environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.PadObservationsParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">PadObservationsParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/pad_observations/#PadObservationsParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.PadObservationsParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Pads each agent’s observation up to one shared observation space.</p>
+<p>The shared space covers the observation spaces of <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>. For Box
+spaces it takes the largest size along each axis, and each observation is padded
+with zeros at the end of every axis, so the real values stay at the front. For
+Discrete spaces it takes the range covering all of them and observations pass
+through unchanged. Every agent then reports that same space.</p>
+<p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
+and Discrete is rejected.</p>
+<p>An agent whose observation is already the full shape gets the array back without a
+copy, so writing into it writes into the environment.</p>
+<p>Ported from SuperSuit’s pad_observations_v0; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.RescaleObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">RescaleObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_obs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_obs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/rescale_observation/#RescaleObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.RescaleObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Linearly rescales each agent’s Box observation into a fixed range.</p>
+<p>Every element is mapped from its own <code class="docutils literal notranslate"><span class="pre">[low,</span> <span class="pre">high]</span></code> in the wrapped space onto
+<code class="docutils literal notranslate"><span class="pre">[min_obs,</span> <span class="pre">max_obs]</span></code>, and the result is clipped so it always sits inside the
+advertised space. The wrapped space has to be a float Box whose elements all
+have finite <code class="docutils literal notranslate"><span class="pre">low</span></code> and <code class="docutils literal notranslate"><span class="pre">high</span></code> with <code class="docutils literal notranslate"><span class="pre">high</span> <span class="pre">&gt;</span> <span class="pre">low</span></code>, since anything else
+gives nothing to scale from. Every space in <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> is checked
+when the wrapper is built. Finite float32 and float64 bounds are supported
+even when their difference overflows the observation dtype.</p>
+<p>Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>min_obs</strong> – Lower bound of the rescaled observations.</p></li>
+<li><p><strong>max_obs</strong> – Upper bound of the rescaled observations.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.RescaleObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">RescaleObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_obs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_obs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/rescale_observation/#RescaleObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.RescaleObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Linearly rescales each agent’s Box observation into a fixed range.</p>
+<p>Every element is mapped from its own <code class="docutils literal notranslate"><span class="pre">[low,</span> <span class="pre">high]</span></code> in the wrapped space onto
+<code class="docutils literal notranslate"><span class="pre">[min_obs,</span> <span class="pre">max_obs]</span></code>, and the result is clipped so it always sits inside the
+advertised space. The wrapped space has to be a float Box whose elements all
+have finite <code class="docutils literal notranslate"><span class="pre">low</span></code> and <code class="docutils literal notranslate"><span class="pre">high</span></code> with <code class="docutils literal notranslate"><span class="pre">high</span> <span class="pre">&gt;</span> <span class="pre">low</span></code>, since anything else
+gives nothing to scale from. Every space in <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> is checked
+when the wrapper is built. Finite float32 and float64 bounds are supported
+even when their difference overflows the observation dtype.</p>
+<p>Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>min_obs</strong> – Lower bound of the rescaled observations.</p></li>
+<li><p><strong>max_obs</strong> – Upper bound of the rescaled observations.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ReshapeObservationV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ReshapeObservationV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/reshape/#ReshapeObservationV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ReshapeObservationV1" title="Link to this definition">¶</a></dt>
+<dd><p>Reshapes each agent’s observation to the given shape.</p>
+<p>The observation space is reshaped the same way, so per-element bounds are kept.
+Only works on Box observation spaces.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>shape</strong> – The new observation shape. Must have as many elements as the old one.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ReshapeObservationParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ReshapeObservationParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/reshape/#ReshapeObservationParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ReshapeObservationParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Reshapes each agent’s observation to the given shape.</p>
+<p>The observation space is reshaped the same way, so per-element bounds are kept.
+Only works on Box observation spaces.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>shape</strong> – The new observation shape. Must have as many elements as the old one.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ScaleActionV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ScaleActionV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/scale_action/#ScaleActionV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ScaleActionV1" title="Link to this definition">¶</a></dt>
+<dd><p>Scales the bounds of each agent’s Box action space by a constant factor.</p>
+<p>The action space this wrapper advertises has <code class="docutils literal notranslate"><span class="pre">low</span></code> and <code class="docutils literal notranslate"><span class="pre">high</span></code> multiplied by
+<code class="docutils literal notranslate"><span class="pre">scale</span></code>. Actions are divided by <code class="docutils literal notranslate"><span class="pre">scale</span></code> before they reach the wrapped
+environment, so an action drawn from the advertised space is a valid action for
+the wrapped environment. Actions on a bound of the advertised space are clipped
+to the wrapped bound, since the round trip through <code class="docutils literal notranslate"><span class="pre">scale</span></code> is not exact in
+floating point. An action outside the advertised space is passed through as is.</p>
+<p>Scaling an integer Box narrows what can be reached: at <code class="docutils literal notranslate"><span class="pre">scale</span></code> 0.5, a
+<code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">10,</span> <span class="pre">dtype=int64)</span></code> advertises <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">5)</span></code> and only even actions are
+reachable. A bound large enough that <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">*</span> <span class="pre">scale</span></code> overflows the dtype
+becomes infinite, and actions there stay infinite.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>scale</strong> – Non-zero factor applied to the action space bounds. A negative
+scale flips the bounds, so they are swapped to keep the Box valid.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ScaleActionParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ScaleActionParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/scale_action/#ScaleActionParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ScaleActionParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Scales the bounds of each agent’s Box action space by a constant factor.</p>
+<p>The action space this wrapper advertises has <code class="docutils literal notranslate"><span class="pre">low</span></code> and <code class="docutils literal notranslate"><span class="pre">high</span></code> multiplied by
+<code class="docutils literal notranslate"><span class="pre">scale</span></code>. Actions are divided by <code class="docutils literal notranslate"><span class="pre">scale</span></code> before they reach the wrapped
+environment, so an action drawn from the advertised space is a valid action for
+the wrapped environment. Actions on a bound of the advertised space are clipped
+to the wrapped bound, since the round trip through <code class="docutils literal notranslate"><span class="pre">scale</span></code> is not exact in
+floating point. An action outside the advertised space is passed through as is.</p>
+<p>Scaling an integer Box narrows what can be reached: at <code class="docutils literal notranslate"><span class="pre">scale</span></code> 0.5, a
+<code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">10,</span> <span class="pre">dtype=int64)</span></code> advertises <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">5)</span></code> and only even actions are
+reachable. A bound large enough that <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">*</span> <span class="pre">scale</span></code> overflows the dtype
+becomes infinite, and actions there stay infinite.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>scale</strong> – Non-zero factor applied to the action space bounds. A negative
+scale flips the bounds, so they are swapped to keep the Box valid.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.StickyActionV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">StickyActionV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeat_action_probability</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/sticky_action/#StickyActionV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.StickyActionV1" title="Link to this definition">¶</a></dt>
+<dd><p>Repeats an agent’s previous action with probability <code class="docutils literal notranslate"><span class="pre">repeat_action_probability</span></code>.</p>
+<p>Each agent keeps its own previous action, and an agent has nothing to repeat
+until it has acted once since the last <code class="xref py py-meth docutils literal notranslate"><span class="pre">reset()</span></code>, so the first action
+after a reset is always passed through. Only this wrapper’s own reset clears
+the memory: an environment that auto-resets underneath it, such as
+<code class="docutils literal notranslate"><span class="pre">MultiEpisodeParallelEnv</span></code> on the inside, can still have the first action of
+a later episode repeated. The remembered action is a deep copy, so reusing an
+action buffer between steps does not defeat the wrapper.</p>
+<p>Seeding follows the usual PettingZoo pattern: <code class="xref py py-meth docutils literal notranslate"><span class="pre">reset()</span></code> reseeds from the
+seed it is given, which means <code class="docutils literal notranslate"><span class="pre">reset(seed=None)</span></code> starts a fresh unseeded
+stream. Pass a seed on every reset if you want a whole multi-episode run to
+be reproducible.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>repeat_action_probability</strong> – Probability of using the previous action,
+in the interval [0, 1).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.StickyActionParallelV1">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">StickyActionParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeat_action_probability</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/sticky_action/#StickyActionParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.StickyActionParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Repeats an agent’s previous action with probability <code class="docutils literal notranslate"><span class="pre">repeat_action_probability</span></code>.</p>
+<p>Each agent keeps its own previous action, and an agent has nothing to repeat
+until it has acted once since the last <code class="xref py py-meth docutils literal notranslate"><span class="pre">reset()</span></code>, so the first action
+after a reset is always passed through. Only this wrapper’s own reset clears
+the memory: an environment that auto-resets underneath it, such as
+<code class="docutils literal notranslate"><span class="pre">MultiEpisodeParallelEnv</span></code> on the inside, can still have the first action of
+a later episode repeated. The remembered action is a deep copy, so reusing an
+action buffer between steps does not defeat the wrapper.</p>
+<p>Seeding follows the usual PettingZoo pattern: <code class="xref py py-meth docutils literal notranslate"><span class="pre">reset()</span></code> reseeds from the
+seed it is given, which means <code class="docutils literal notranslate"><span class="pre">reset(seed=None)</span></code> starts a fresh unseeded
+stream. Pass a seed on every reset if you want a whole multi-episode run to
+be reproducible.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>repeat_action_probability</strong> – Probability of using the previous action,
+in the interval [0, 1).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 </section>
 </section>
 
@@ -637,12 +1499,55 @@ render(), step(), observe(), state(), agent_iter()</p></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#utility-wrappers">Utility Wrappers</a><ul>
+<li><a class="reference internal" href="#replacing-nan-actions-with-a-no-op">Replacing NaN actions with a no-op</a></li>
+<li><a class="reference internal" href="#replacing-nan-actions-with-a-random-action">Replacing NaN actions with a random action</a></li>
+<li><a class="reference internal" href="#repeating-actions-for-several-steps">Repeating actions for several steps</a></li>
+<li><a class="reference internal" href="#delaying-observations">Delaying observations</a></li>
+<li><a class="reference internal" href="#flattening-observations">Flattening observations</a><ul>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.BaseWrapper"><code class="docutils literal notranslate"><span class="pre">BaseWrapper</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.BlackDeathParallelV4"><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.TerminateIllegalWrapper"><code class="docutils literal notranslate"><span class="pre">TerminateIllegalWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.CaptureStdoutWrapper"><code class="docutils literal notranslate"><span class="pre">CaptureStdoutWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.AssertOutOfBoundsWrapper"><code class="docutils literal notranslate"><span class="pre">AssertOutOfBoundsWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper"><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ClipRewardV1"><code class="docutils literal notranslate"><span class="pre">ClipRewardV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ClipRewardParallelV1"><code class="docutils literal notranslate"><span class="pre">ClipRewardParallelV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.OrderEnforcingWrapper"><code class="docutils literal notranslate"><span class="pre">OrderEnforcingWrapper</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanNoopV1"><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanNoopParallelV1"><code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanRandomV1"><code class="docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanRandomParallelV1"><code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanZerosV1"><code class="docutils literal notranslate"><span class="pre">NanZerosV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.NanZerosParallelV1"><code class="docutils literal notranslate"><span class="pre">NanZerosParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.AgentIndicatorV1"><code class="docutils literal notranslate"><span class="pre">AgentIndicatorV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.AgentIndicatorParallelV1"><code class="docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ColorReductionObservationV1"><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ColorReductionObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.DelayObservationV1"><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.DelayObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.DtypeObservationV1"><code class="docutils literal notranslate"><span class="pre">DtypeObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.DtypeObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">DtypeObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.FlattenObservationV1"><code class="docutils literal notranslate"><span class="pre">FlattenObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.FlattenObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">FlattenObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.FrameSkipV1"><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.FrameSkipParallelV1"><code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.FrameStackV3"><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.MaxObservationV1"><code class="docutils literal notranslate"><span class="pre">MaxObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.MaxObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">MaxObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.PadActionSpaceV1"><code class="docutils literal notranslate"><span class="pre">PadActionSpaceV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.PadActionSpaceParallelV1"><code class="docutils literal notranslate"><span class="pre">PadActionSpaceParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.PadObservationsV1"><code class="docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.PadObservationsParallelV1"><code class="docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.RescaleObservationV1"><code class="docutils literal notranslate"><span class="pre">RescaleObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.RescaleObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">RescaleObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ReshapeObservationV1"><code class="docutils literal notranslate"><span class="pre">ReshapeObservationV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ReshapeObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">ReshapeObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ScaleActionV1"><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ScaleActionParallelV1"><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.StickyActionV1"><code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.StickyActionParallelV1"><code class="docutils literal notranslate"><span class="pre">StickyActionParallelV1</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -731,10 +1636,12 @@ render(), step(), observe(), state(), agent_iter()</p></li>
         })()
       </script>
 
-    <script src="../../../_static/documentation_options.js?v=a7653905"></script>
+    <script src="../../../_static/documentation_options.js?v=5497551f"></script>
     <script src="../../../_static/doctools.js?v=9a2dae69"></script>
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/scripts/celshast.js?v=704c8ef9"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=ccdb6887"></script>
     
     <script defer src="https://farama.org/assets/docs/shared.js"></script>
 

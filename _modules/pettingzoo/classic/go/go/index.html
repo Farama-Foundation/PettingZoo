@@ -10,11 +10,13 @@
     <meta property="og:url" content="https://pettingzoo.farama.org/_modules/pettingzoo/classic/go/go.html" /><meta name="twitter:card" content="summary_large_image"><link rel="index" title="Index" href="../../../../../genindex/" /><link rel="search" title="Search" href="../../../../../search/" />
         <link rel="canonical" href="https://pettingzoo.farama.org/_modules/pettingzoo/classic/go/go.html" />
 
-    <link rel="shortcut icon" href="../../../../../_static/favicon.png"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
+    <link rel="shortcut icon" href="../../../../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.2 -->
         <title>pettingzoo.classic.go.go - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast-extensions.css?v=88aa31df" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/css/copybutton.css?v=a6a596f6" />
     
     
 
@@ -315,6 +317,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../tutorials/sb3/">Stable-Baselines3 Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><div class="visually-hidden">Toggle navigation of Stable-Baselines3 Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../tutorials/agilerl/">AgileRL Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><div class="visually-hidden">Toggle navigation of AgileRL Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
@@ -377,8 +380,7 @@
           <article role="main">
             
             <h1>Source code for pettingzoo.classic.go.go</h1><div class="highlight"><pre>
-<span></span><span class="c1"># noqa: D212, D415</span>
-<span class="sa">r</span><span class="sd">"""</span>
+<span></span><span class="sa">r</span><span class="sd">"""</span>
 <span class="sd"># Go</span>
 
 <span class="sd">```{figure} classic_go.gif</span>
@@ -388,7 +390,7 @@
 
 <span class="sd">This environment is part of the &lt;a href='..'&gt;classic environments&lt;/a&gt;. Please read that page first for general information.</span>
 
-<span class="sd">| Creation           | `make("aec", "classic/go-v5")`         |</span>
+<span class="sd">| Creation           | `make("aec", "classic/go-v6")`         |</span>
 <span class="sd">|--------------------|----------------------------------------|</span>
 <span class="sd">| Actions            | Discrete                               |</span>
 <span class="sd">| Parallel API       | Yes                                    |</span>
@@ -397,7 +399,7 @@
 <span class="sd">| Agents             | 2                                      |</span>
 <span class="sd">| Action Shape       | Discrete(362)                          |</span>
 <span class="sd">| Action Values      | Discrete(362)                          |</span>
-<span class="sd">| Observation Shape  | (19, 19, 3)                            |</span>
+<span class="sd">| Observation Shape  | (19, 19, 17)                           |</span>
 <span class="sd">| Observation Values | [0, 1]                                 |</span>
 
 
@@ -413,7 +415,7 @@
 <span class="sd">```python</span>
 <span class="sd">from pettingzoo import make</span>
 
-<span class="sd">make("aec", "classic/go-v5", board_size=19, komi=7.5)</span>
+<span class="sd">make("aec", "classic/go-v6", board_size=19, komi=7.5)</span>
 <span class="sd">```</span>
 
 <span class="sd">`board_size`: The length of each size of the board.</span>
@@ -425,8 +427,9 @@
 <span class="sd">The observation is a dictionary which contains an `'observation'` element which is the usual RL observation described below, and an  `'action_mask'` which holds the legal moves, described in the Legal Actions Mask section.</span>
 
 
-<span class="sd">The main observation shape is a function of the board size _N_ and has a shape of (N, N, 3). The first plane, (:, :, 0), represent the stones on the board for the current player while the second plane, (:, :, 1), encodes the stones of the opponent. The third plane, (:, :, 2), is all 1 if the</span>
-<span class="sd">current player is `black_0` or all 0 if the player is `white_0`. The state of the board is represented with the top left corner as (0, 0). For example, a (9, 9) board is</span>
+<span class="sd">The main observation shape is a function of the board size _N_ and has a shape of (N, N, 17). The first 16 planes hold the last 8 board positions, newest first, two planes per position: the stones of the player who made the move that produced the position, then the stones of</span>
+<span class="sd">their opponent. For the agent about to move, planes 0 and 1 are therefore its opponent's stones and its own stones, planes 2 and 3 its own stones and its opponent's, and so on. Planes for positions before the start of the game are all 0. The last plane, (:, :, 16), is all 0 if the observing</span>
+<span class="sd">agent is `black_0` or all 1 if it is `white_0`. The state of the board is represented with the top left corner as (0, 0). For example, a (9, 9) board is</span>
 <span class="sd">```</span>
 <span class="sd">   0 1 2 3 4 5 6 7 8</span>
 <span class="sd"> 0 . . . . . . . . .  0</span>
@@ -441,11 +444,12 @@
 <span class="sd">   0 1 2 3 4 5 6 7 8</span>
 <span class="sd">```</span>
 
-<span class="sd">|  Plane  | Description                                               |</span>
-<span class="sd">|:-------:|-----------------------------------------------------------|</span>
-<span class="sd">|    0    | Current Player's stones&lt;br&gt;_'`0`: no stone, `1`: stone_   |</span>
-<span class="sd">|    1    | Opponent Player's stones&lt;br&gt;_'`0`: no stone, `1`: stone_  |</span>
-<span class="sd">|    2    | Player&lt;br&gt;_'`0`: white, `1`: black_                       |</span>
+<span class="sd">|  Plane   | Description                                                                          |</span>
+<span class="sd">|:--------:|--------------------------------------------------------------------------------------|</span>
+<span class="sd">|    0     | Stones of the player who made the most recent move&lt;br&gt;_'`0`: no stone, `1`: stone_   |</span>
+<span class="sd">|    1     | Stones of that player's opponent&lt;br&gt;_'`0`: no stone, `1`: stone_                     |</span>
+<span class="sd">| 2 ... 15 | The same two planes for each of the 7 earlier positions, newest first                |</span>
+<span class="sd">|    16    | Observing agent&lt;br&gt;_'`0`: `black_0`, `1`: `white_0`_                                 |</span>
 
 <span class="sd">While rendering, the board coordinate system is [GTP](http://www.lysator.liu.se/~gunnar/gtp/).</span>
 
@@ -473,12 +477,13 @@
 
 <span class="sd">### Rewards</span>
 
-<span class="sd">| Winner | Loser |</span>
-<span class="sd">| :----: | :---: |</span>
-<span class="sd">| +1     | -1    |</span>
+<span class="sd">| Winner | Loser | Draw |</span>
+<span class="sd">| :----: | :---: | :--: |</span>
+<span class="sd">| +1     | -1    | 0    |</span>
 
 <span class="sd">### Version History</span>
 
+<span class="sd">* v6: Fixed rewards for drawn games</span>
 <span class="sd">* v5: Changed observation space to proper AlphaZero style frame stacking (1.11.0)</span>
 <span class="sd">* v4: Fixed bug in how black and white pieces were saved in observation space (1.10.0)</span>
 <span class="sd">* v3: Fixed bug in arbitrary calls to observe() (1.8.0)</span>
@@ -530,7 +535,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">raw_env</span><span class="p">(</span><span class="n">AECEnv</span><span class="p">,</span> <span class="n">EzPickle</span><span class="p">):</span>
     <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"render_modes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"rgb_array"</span><span class="p">],</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"go_v5"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"go_v6"</span><span class="p">,</span>
         <span class="s2">"is_parallelizable"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"render_fps"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
     <span class="p">}</span>
@@ -657,7 +662,7 @@
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">actions</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_encode_rewards</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">result</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">result</span><span class="p">,</span> <span class="o">-</span><span class="n">result</span><span class="p">]</span>
 
 <div class="viewcode-block" id="raw_env.observe">
 <a class="viewcode-back" href="../../../../../environments/classic/go/#pettingzoo.classic.go.go.raw_env.observe">[docs]</a>
@@ -960,10 +965,12 @@
         })()
       </script>
 
-    <script src="../../../../../_static/documentation_options.js?v=a7653905"></script>
+    <script src="../../../../../_static/documentation_options.js?v=5497551f"></script>
     <script src="../../../../../_static/doctools.js?v=9a2dae69"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../../_static/scripts/celshast.js?v=704c8ef9"></script>
+    <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../../_static/copybutton.js?v=ccdb6887"></script>
     
     <script defer src="https://farama.org/assets/docs/shared.js"></script>
 
