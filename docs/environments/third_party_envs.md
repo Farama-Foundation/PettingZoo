@@ -174,6 +174,14 @@ Vision-based quadrotor swarm navigation in [AirSim](https://github.com/microsoft
 Implementation of the game [Chinese Checkers](https://en.wikipedia.org/wiki/Chinese_checkers).
 
 
+### [tradefloor](https://github.com/simoncoombes/tradefloor)
+
+[![PettingZoo version dependency](https://img.shields.io/badge/PettingZoo-v1.28.0-blue)]()
+[![GitHub stars](https://img.shields.io/github/stars/simoncoombes/tradefloor)]()
+
+A simulated stock market in which each company has a limit order book and an economy runs underneath. `tradefloor.marl.MarketEnv` is a Parallel environment with several trading accounts in one market: every agent chooses before any executes, their orders fill against the same books in a seeded order, so one agent's buying moves the price the next one pays, and each seed replays exactly. Install with `pip install "tradefloor[rl]" pettingzoo`.
+
+
 ___
 
 ## Environments using older versions of PettingZoo
