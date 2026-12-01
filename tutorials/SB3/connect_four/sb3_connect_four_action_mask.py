@@ -177,7 +177,7 @@ def eval_action_mask(env_id, num_games=100, render_mode=None, **env_kwargs):
 
 
 if __name__ == "__main__":
-    env_id = "classic/connect_four-v3"
+    env_id = "classic/connect_four"
 
     env_kwargs = {}
 

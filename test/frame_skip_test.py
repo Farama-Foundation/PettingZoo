@@ -8,7 +8,7 @@ from gymnasium.spaces import Box, Discrete
 from gymnasium.utils import seeding
 
 from pettingzoo.butterfly import pistonball_v6
-from pettingzoo.classic import tictactoe_v3
+from pettingzoo.classic import tictactoe_v4
 from pettingzoo.test import api_test, parallel_api_test
 from pettingzoo.test.example_envs import (
     generated_agents_env_v0,
@@ -276,7 +276,7 @@ def test_aec_rejects_parallel_env():
 @pytest.mark.parametrize(
     "make_env",
     [
-        tictactoe_v3.env,
+        tictactoe_v4.env,
         lambda: pistonball_v6.env(continuous=False),
         generated_agents_env_v0.env,
         lambda: TurnAEC(done_at=30, kill={7: "agent_1"}, add_at=3),

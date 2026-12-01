@@ -37,14 +37,14 @@ from pettingzoo.butterfly import (
 )
 from pettingzoo.classic import (
     chess_v6,
-    connect_four_v3,
+    connect_four_v4,
     go_v6,
     hanabi_v5,
     leduc_holdem_v4,
     rps_v2,
     texas_holdem_no_limit_v6,
     texas_holdem_v4,
-    tictactoe_v3,
+    tictactoe_v4,
 )
 from pettingzoo.sisl import multiwalker_v10, pursuit_v6
 from pettingzoo.test import max_cycles_test, parallel_api_test
@@ -91,10 +91,10 @@ parameterized_envs = [
         cooperative_pong_v6,
         {"bounce_randomness": True, "max_cycles": 50},
     ],
-    ["classic/connect_four_v3", connect_four_v3, {}],
+    ["classic/connect_four_v4", connect_four_v4, {}],
     ["classic/rps_v2", rps_v2, {}],
     ["classic/chess_v6", chess_v6, {}],
-    ["classic/tictactoe_v3", tictactoe_v3, {}],
+    ["classic/tictactoe_v4", tictactoe_v4, {}],
     ["atari/boxing_v2", boxing_v2, {"max_cycles": 50}],
     ["atari/boxing_v2", boxing_v2, {"obs_type": "grayscale_image", "max_cycles": 50}],
     ["atari/boxing_v2", boxing_v2, {"obs_type": "ram", "max_cycles": 50}],

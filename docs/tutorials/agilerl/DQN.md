@@ -644,7 +644,8 @@ Before we go any further in this tutorial, it would be helpful to define and set
    }
 
    # Define the connect four environment
-   env = make("aec", "classic/connect_four-v3")
+   env = make("aec", "classic/connect_four")
+   env_name = env.metadata["name"]
    env.reset()
 
    # Configure the algo input arguments
@@ -818,7 +819,7 @@ At regular intervals, we evaluate the performance, or 'fitness',  of the agents 
                # set the wandb project where this run will be logged
                project="AgileRL",
                name="{}-EvoHPO-{}-{}Opposition-CNN-{}".format(
-                  "connect_four_v3",
+                  env_name,
                   INIT_HP["ALGO"],
                   LESSON["opponent"],
                   datetime.now().strftime("%m%d%Y%H%M%S"),
@@ -826,7 +827,7 @@ At regular intervals, we evaluate the performance, or 'fitness',  of the agents 
                # track hyperparameters and run metadata
                config={
                   "algo": "Evo HPO Rainbow DQN",
-                  "env": "connect_four_v3",
+                  "env": env_name,
                   "INIT_HP": INIT_HP,
                   "lesson": LESSON,
                },

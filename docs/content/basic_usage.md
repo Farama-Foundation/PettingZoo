@@ -174,7 +174,7 @@ In the usual `agent_iter` loop you do not need an extra done check: the iterator
 ```python
 from pettingzoo import make
 
-env = make("aec", "classic/connect_four-v3")
+env = make("aec", "classic/connect_four-v4")
 env.reset(seed=42)
 
 for agent in env.agent_iter():

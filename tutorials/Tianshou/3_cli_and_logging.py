@@ -144,7 +144,7 @@ def get_agents(
 
 
 def get_env(render_mode=None):
-    return PettingZooEnv(make("aec", "classic/tictactoe-v3", render_mode=render_mode))
+    return PettingZooEnv(make("aec", "classic/tictactoe", render_mode=render_mode))
 
 
 def train_agent(

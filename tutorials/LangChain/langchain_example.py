@@ -39,7 +39,7 @@ def rock_paper_scissors():
 def tic_tac_toe():
     from pettingzoo import make
 
-    env = make("aec", "classic/tictactoe-v3", render_mode="human")
+    env = make("aec", "classic/tictactoe", render_mode="human")
     agents = {
         name: ActionMaskAgent(name=name, model=ChatOpenAI(temperature=0.2), env=env)
         for name in env.possible_agents
