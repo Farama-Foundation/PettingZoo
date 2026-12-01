@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from pettingzoo import AECEnv
-from pettingzoo.classic import rps_v2, tictactoe_v3
+from pettingzoo.classic import rps_v2, tictactoe_v4
 from pettingzoo.utils.conversions import turn_based_aec_to_parallel
 
 
@@ -40,7 +40,7 @@ def test_turn_based_step_with_no_initial_agents():
 @pytest.mark.parametrize(
     ("env_fn", "kwargs", "actions", "final_rewards", "terminated"),
     [
-        (tictactoe_v3.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
+        (tictactoe_v4.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
         (rps_v2.env, {"max_cycles": 1}, [0, 1], [-1, 1], False),
     ],
     ids=["termination", "truncation"],

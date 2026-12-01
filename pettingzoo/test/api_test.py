@@ -49,11 +49,11 @@ try:
         env.reset()
         return env.agents[0]
 
-    from pettingzoo.classic import connect_four_v3
+    from pettingzoo.classic import connect_four_v4
 
     @pytest.fixture
     def action_mask():
-        env = connect_four_v3.env()
+        env = connect_four_v4.env()
         env.reset()
         return env.observation_space(env.agents[0]).sample()["action_mask"]
 

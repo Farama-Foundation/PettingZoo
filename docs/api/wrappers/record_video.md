@@ -47,7 +47,7 @@ When evaluating a trained agent, you typically want to record several episodes t
 ```
 
 ```python
-from pettingzoo.classic import connect_four_v3
+from pettingzoo.classic import connect_four_v4
 from pettingzoo.utils.wrappers import RecordVideo
 import numpy as np
 
@@ -55,7 +55,7 @@ import numpy as np
 num_eval_episodes = 4
 
 # rgb_array is needed for video recording
-env = connect_four_v3.env(render_mode="rgb_array")
+env = connect_four_v4.env(render_mode="rgb_array")
 
 # Add video recording for every episode
 env = RecordVideo(
@@ -136,7 +136,7 @@ During training, you'll run hundreds or thousands of episodes, so recording ever
 ```python
 import logging
 
-from pettingzoo.classic import connect_four_v3
+from pettingzoo.classic import connect_four_v4
 from pettingzoo.utils.wrappers import RecordVideo
 
 # Training configuration
@@ -147,7 +147,7 @@ num_training_episodes = 10_000  # Total training episodes
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 
 # Create environment with periodic video recording
-env = connect_four_v3.env(render_mode="rgb_array")
+env = connect_four_v4.env(render_mode="rgb_array")
 env = RecordVideo(
     env,
     video_folder="connect-four-training",
