@@ -26,3 +26,16 @@ def test_save_observation_preserves_image_pixels(tmp_path, shape):
     with Image.open(tmp_path / str(env) / f"{env.agent_selection}.png") as image:
         assert image.mode == ("RGB" if len(shape) == 3 and shape[2] == 3 else "L")
         np.testing.assert_array_equal(np.asarray(image), expected)
+
+
+def test_save_observation_uses_working_directory_at_call_time(tmp_path, monkeypatch):
+    env = DummyAEC(
+        Box(0, 255, shape=(2, 3), dtype=np.uint8),
+        dict.fromkeys(AGENTS, np.zeros((2, 3), dtype=np.uint8)),
+    )
+    env.reset()
+    monkeypatch.chdir(tmp_path)
+
+    save_observation(env)
+
+    assert (tmp_path / str(env) / f"{env.agent_selection}.png").is_file()
