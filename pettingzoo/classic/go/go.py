@@ -69,7 +69,7 @@ agent is `black_0` or all 1 if it is `white_0`. The state of the board is repres
 | 2 ... 15 | The same two planes for each of the 7 earlier positions, newest first                |
 |    16    | Observing agent<br>_'`0`: `black_0`, `1`: `white_0`_                                 |
 
-While rendering, the board coordinate system is [GTP](http://www.lysator.liu.se/~gunnar/gtp/).
+While rendering, the board coordinate system is [GTP](https://www.gnu.org/software/gnugo/gnugo_19.html).
 
 
 #### Legal Actions Mask
