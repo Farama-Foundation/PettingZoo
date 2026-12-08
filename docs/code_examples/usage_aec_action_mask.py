@@ -1,6 +1,6 @@
 from pettingzoo import make
 
-env = make("aec", "classic/connect_four-v3", render_mode="human")
+env = make("aec", "classic/connect_four-v4", render_mode="human")
 env.reset(seed=42)
 
 for agent in env.agent_iter():

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from pettingzoo.butterfly import pistonball_v6
-from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v3
+from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v4
 from pettingzoo.utils.wrappers import (
     BaseParallelWrapper,
     BaseWrapper,
@@ -88,7 +88,7 @@ def test_multi_episode_env_rejects_non_positive_num_episodes(num_episodes: int) 
         num_episodes: a value that cannot describe a number of episodes
     """
     with pytest.raises(ValueError, match="must be at least 1"):
-        MultiEpisodeEnv(tictactoe_v3.env(), num_episodes=num_episodes)
+        MultiEpisodeEnv(tictactoe_v4.env(), num_episodes=num_episodes)
 
     with pytest.raises(ValueError, match="must be at least 1"):
         MultiEpisodeParallelEnv(pistonball_v6.parallel_env(), num_episodes=num_episodes)
@@ -128,7 +128,7 @@ def test_terminate_illegal() -> None:
     """
     # not using env() because we need to ensure that the env is
     # wrapped by TerminateIllegalWrapper
-    raw_env = tictactoe_v3.raw_env()
+    raw_env = tictactoe_v4.raw_env()
     env = TerminateIllegalWrapper(raw_env, illegal_reward=-1)
 
     _do_game(env, 42)
@@ -162,18 +162,18 @@ def test_capture_stdout_leaves_env_metadata_unchanged() -> None:
     `metadata` is a class attribute shared by every instance of an environment, so
     mutating it in place hands later instances a render mode they do not implement.
     """
-    render_modes = tictactoe_v3.raw_env.metadata["render_modes"]
+    render_modes = tictactoe_v4.raw_env.metadata["render_modes"]
     original = list(render_modes)
     assert "ansi" not in original
 
     try:
-        wrapper = CaptureStdoutWrapper(tictactoe_v3.env(render_mode="human"))
+        wrapper = CaptureStdoutWrapper(tictactoe_v4.env(render_mode="human"))
         assert "ansi" in wrapper.metadata["render_modes"]
-        assert tictactoe_v3.raw_env.metadata["render_modes"] == original
+        assert tictactoe_v4.raw_env.metadata["render_modes"] == original
 
         # a second wrapper must not accumulate another entry either
-        CaptureStdoutWrapper(tictactoe_v3.env(render_mode="human"))
-        assert tictactoe_v3.raw_env.metadata["render_modes"] == original
+        CaptureStdoutWrapper(tictactoe_v4.env(render_mode="human"))
+        assert tictactoe_v4.raw_env.metadata["render_modes"] == original
     finally:
         render_modes[:] = original
 

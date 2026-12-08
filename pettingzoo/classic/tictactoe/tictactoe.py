@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/tictactoe-v3")`         |
+| Creation           | `make("aec", "classic/tictactoe-v4")`         |
 |--------------------|-----------------------------------------------|
 | Actions            | Discrete                                      |
 | Parallel API       | Yes                                           |
@@ -33,8 +33,7 @@ self-play.
 
 #### Legal Actions Mask
 
-The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the game ends, both agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 ### Action Space
 
@@ -61,6 +60,7 @@ If the game ends in a draw, both players will receive a reward of 0.
 
 ### Version History
 
+* v4: Return an all-zero action mask after the game ends.
 * v3: Fixed bug in arbitrary calls to observe() (1.8.0)
 * v2: Legal action mask in observation replaced illegal move list in infos (1.5.0)
 * v1: Bumped version of all environments due to adoption of new agent iteration scheme where all agents are iterated over after they are done (1.4.0)
@@ -112,7 +112,7 @@ def env(**kwargs):
 class raw_env(AECEnv):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "tictactoe_v3",
+        "name": "tictactoe_v4",
         "is_parallelizable": False,
         "render_fps": 1,
     }
@@ -186,9 +186,12 @@ class raw_env(AECEnv):
     def _get_mask(self, agent):
         action_mask = np.zeros(9, dtype=np.int8)
 
-        # Per the documentation, the mask of any agent other than the
-        # currently selected one is all zeros.
-        if agent == self.agent_selection:
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
             for i in self.board.legal_moves():
                 action_mask[i] = 1
 

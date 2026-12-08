@@ -15,7 +15,7 @@ pytest.importorskip("sb3_contrib")
 # These environments do better than random even after the minimum number of timesteps
 EASY_ENVS = [
     "classic/texas_holdem_no_limit-v6",  # texas holdem human rendered game ends instantly, but with random actions it works fine
-    "classic/tictactoe-v3",
+    "classic/tictactoe",
     "classic/leduc_holdem-v4",
 ]
 
