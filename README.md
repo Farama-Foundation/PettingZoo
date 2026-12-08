@@ -1,7 +1,11 @@
 [![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://badge.fury.io/py/pettingzoo) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 <p align="center">
-    <a href = "https://pettingzoo.farama.org/" target = "_blank"><img src="https://raw.githubusercontent.com/Farama-Foundation/PettingZoo/main/readme-logo-grey.png" width="500px"/> </a>
+    <a href = "https://pettingzoo.farama.org/" target = "_blank"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/_static/img/pettingzoo-text-transparent-white.png">
+      <source media="(prefers-color-scheme: light)" srcset="docs/_static/img/pettingzoo-text-transparent.png">
+      <img alt="PettingZoo" src="https://raw.githubusercontent.com/Farama-Foundation/PettingZoo/main/docs/_static/img/pettingzoo-text-transparent.png" width="500px">
+    </picture> </a>
 </p>
 
 PettingZoo is a Python library for conducting research in multi-agent reinforcement learning, akin to a multi-agent version of [Gymnasium](https://github.com/Farama-Foundation/Gymnasium).
