@@ -585,6 +585,33 @@ def test_refreshes_when_underlying_space_changes():
     assert updated_par.dtype == np.float32
 
 
+@pytest.mark.parametrize("parallel", [False, True])
+def test_refreshes_near_equal_replacement_bounds(parallel):
+    old = Box(0.0, 1.0, shape=(2, 2), dtype=np.float32)
+    new = Box(0.0, 1.000005, shape=(2, 2), dtype=np.float32)
+    assert old == new
+
+    cls = DummyParallel if parallel else DummyAEC
+    wrapper = ResizeObservationParallelV2 if parallel else ResizeObservationV2
+    inner = cls(spaces=old)
+    env = wrapper(inner, x_size=3, y_size=3)
+
+    first = env.observation_space("agent_0")
+    assert env.observation_space("agent_0") is first
+
+    inner._spaces = dict.fromkeys(AGENTS, new)
+    inner._obs_sequence = [dict.fromkeys(AGENTS, new.high.copy())]
+    if parallel:
+        observations, _ = env.reset()
+        observation = observations["agent_0"]
+    else:
+        env.reset()
+        observation = env.observe("agent_0")
+
+    assert new.contains(inner._obs_sequence[0]["agent_0"])
+    assert env.observation_space("agent_0").contains(observation)
+
+
 def test_accepts_numpy_integer_sizes():
     env = ResizeObservationV2(DummyAEC(), x_size=np.int64(3), y_size=np.int32(2))
     assert env.x_size == 3

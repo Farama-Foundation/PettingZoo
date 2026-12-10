@@ -195,7 +195,7 @@ class ResizeObservationV2(BaseWrapper[AgentID, Any, ActionType]):
     def observation_space(self, agent: AgentID) -> Box:
         source = self.env.observation_space(agent)
         cached = self._obs_spaces.get(agent)
-        if cached is not None and (cached[0] is source or cached[0] == source):
+        if cached is not None and cached[0] is source:
             return cached[1]
         resized = _resized_space(
             source, self.x_size, self.y_size, self.linear_interp, agent
@@ -257,7 +257,7 @@ class ResizeObservationParallelV2(BaseParallelWrapper[AgentID, Any, ActionType])
     def observation_space(self, agent: AgentID) -> Box:
         source = self.env.observation_space(agent)
         cached = self._obs_spaces.get(agent)
-        if cached is not None and (cached[0] is source or cached[0] == source):
+        if cached is not None and cached[0] is source:
             return cached[1]
         resized = _resized_space(
             source, self.x_size, self.y_size, self.linear_interp, agent
