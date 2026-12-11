@@ -92,3 +92,24 @@ def test_turn_based_step_after_dead_agents(
             step.assert_not_called()
     finally:
         env.close()
+
+
+def test_turn_based_reset_reports_active_agent_without_touching_aec_infos():
+    aec_env = tictactoe_v3.env()
+    env = turn_based_aec_to_parallel(aec_env)
+    try:
+        _, infos = env.reset(seed=42)
+        assert set(infos) == set(env.agents)
+        assert all(
+            info["active_agent"] == aec_env.agent_selection for info in infos.values()
+        )
+        # the AEC env's own info dicts must stay untouched
+        assert all("active_agent" not in info for info in aec_env.infos.values())
+
+        _, _, _, _, infos = env.step({aec_env.agent_selection: 0})
+        assert all(
+            info["active_agent"] == aec_env.agent_selection for info in infos.values()
+        )
+        assert all("active_agent" not in info for info in aec_env.infos.values())
+    finally:
+        env.close()
