@@ -50,18 +50,15 @@ class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
         current_agent = self.agent_selection
         if self._prev_obs is None:
             self.observe(self.agent_selection)
-        if isinstance(self._prev_obs, dict):
-            assert "action_mask" in self._prev_obs, (
-                f"`action_mask` not found in dictionary observation: {self._prev_obs}. Action mask must either be in `observation['action_mask']` or `info['action_mask']` to use TerminateIllegalWrapper."
-            )
+        if isinstance(self._prev_obs, dict) and "action_mask" in self._prev_obs:
             _prev_action_mask = self._prev_obs["action_mask"]
-
-        else:
-            assert self._prev_info is not None
-            assert "action_mask" in self._prev_info, (
-                f"`action_mask` not found in info for non-dictionary observation: {self._prev_info}. Action mask must either be in observation['action_mask'] or info['action_mask'] to use TerminateIllegalWrapper."
-            )
+        elif isinstance(self._prev_info, dict) and "action_mask" in self._prev_info:
             _prev_action_mask = self._prev_info["action_mask"]
+        else:
+            raise AssertionError(
+                f"`action_mask` not found in observation ({self._prev_obs}) or info ({self._prev_info}). "
+                "Action mask must either be in `observation['action_mask']` or `info['action_mask']` to use TerminateIllegalWrapper."
+            )
         self._prev_obs = None
         self._prev_info = None
         if self._terminated and (
