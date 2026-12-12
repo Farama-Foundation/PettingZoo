@@ -65,7 +65,8 @@ def parallel_to_aec(
     """Converts a Parallel environment to an AEC environment.
 
     In the case of an existing AEC environment wrapped using a `aec_to_parallel_wrapper`, this function will return the original AEC environment.
-    Otherwise, it will apply the `parallel_to_aec_wrapper` to convert the environment.
+    Otherwise, `parallel_to_aec_wrapper` collects actions until all agents have acted.
+    It copies pending actions so a policy can reuse its output buffer between turns.
     """
     if isinstance(par_env, aec_to_parallel_wrapper):
         return par_env.aec_env
@@ -365,8 +366,8 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             assert action is None
             self._was_dead_step(action)
             return
-        self._actions[self.agent_selection] = action
         if self._agent_selector.is_last():
+            self._actions[self.agent_selection] = action
             obss, rews, terminations, truncations, infos = self.env.step(self._actions)
 
             self._observations = copy.copy(obss)
@@ -390,6 +391,9 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
 
             self._deads_step_first()
         else:
+            # The caller may reuse a buffer, even inside a Dict or Tuple action,
+            # before the last agent triggers the parallel step.
+            self._actions[self.agent_selection] = copy.deepcopy(action)
             if self._agent_selector.is_first():
                 self._clear_rewards()
 
