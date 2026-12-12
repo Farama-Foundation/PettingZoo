@@ -92,3 +92,22 @@ def test_turn_based_step_after_dead_agents(
             step.assert_not_called()
     finally:
         env.close()
+
+
+def test_turn_based_agents_is_a_copy_after_step():
+    aec_env = tictactoe_v3.env()
+    env = turn_based_aec_to_parallel(aec_env)
+    try:
+        env.reset(seed=42)
+        env.step({aec_env.agent_selection: 0})
+        agents_after_first_step = env.agents
+        snapshot = agents_after_first_step[:]
+        assert env.agents is not aec_env.agents
+
+        for action in [3, 1, 4, 2]:
+            env.step({aec_env.agent_selection: action})
+        assert aec_env.agents == []
+        assert agents_after_first_step == snapshot
+        assert env.agents is not aec_env.agents
+    finally:
+        env.close()

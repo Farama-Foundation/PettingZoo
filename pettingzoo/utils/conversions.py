@@ -223,7 +223,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         ):
             self.aec_env.step(None)
 
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override
@@ -525,7 +525,7 @@ class turn_based_aec_to_parallel_wrapper(
 
         for agent in self.aec_env.agents:
             infos[agent]["active_agent"] = self.aec_env.agent_selection
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override
