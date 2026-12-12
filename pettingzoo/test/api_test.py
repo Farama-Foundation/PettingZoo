@@ -319,14 +319,10 @@ def test_observation_action_spaces(env, agent_0):
 
 
 def test_reward(reward):
-    if (
-        not (isinstance(reward, int) or isinstance(reward, float))
-        and not isinstance(np.dtype(reward), np.dtype)
-        and not isinstance(reward, np.ndarray)
-    ):
+    if not isinstance(reward, (int, float, np.number, np.bool_, np.ndarray)):
         warnings.warn("Reward should be int, float, NumPy dtype or NumPy array")
     if isinstance(reward, np.ndarray):
-        if isinstance(reward, np.ndarray) and reward.shape != (1,):
+        if reward.shape not in ((), (1,)):
             raise AssertionError("Rewards can only be one number")
         if np.isinf(reward):
             raise AssertionError("Reward must be finite")
@@ -345,7 +341,7 @@ def test_rewards_terminations_truncations(env, agent_0):
             "Agent's values in truncations must be True or False"
         )
         float(
-            env.rewards[agent]
+            np.asarray(env.rewards[agent]).item()
         )  # "Rewards for each agent must be convertible to float
         test_reward(env.rewards[agent])
 
@@ -523,7 +519,7 @@ def play_test(env, observation_0, num_cycles):
             "Info from last() and infos[agent] do not match"
         )
         float(
-            env.rewards[agent]
+            np.asarray(env.rewards[agent]).item()
         )  # "Rewards for each agent must be convertible to float
         test_reward(reward)
         observation = env.step(action)
