@@ -23,7 +23,8 @@ def _unpad_action(space: Space[Any], action: Any) -> Any:
         start = int(space.start)
         return action if start <= int(action) < start + int(space.n) else space.start
     assert isinstance(space, Box)
-    return np.asarray(action)[tuple(slice(0, dim) for dim in space.shape)]
+    unpadded = np.asarray(action)[tuple(slice(0, dim) for dim in space.shape)]
+    return np.clip(unpadded, space.low, space.high)
 
 
 class PadActionSpaceV1(BaseWrapper[AgentID, ObsType, Any]):
@@ -35,10 +36,10 @@ class PadActionSpaceV1(BaseWrapper[AgentID, ObsType, Any]):
     them. Every agent then reports that same space.
 
     Before an action reaches the wrapped environment it is mapped back into the
-    acting agent's own space: a Box action is sliced to the agent's original shape,
-    and a Discrete action outside the agent's own range becomes its first action
-    (``0`` for a space starting at zero). ``None`` actions of dead agents pass
-    through.
+    acting agent's own space: a Box action is sliced to the agent's original shape
+    and clipped to its bounds. A Discrete action outside the agent's own range
+    becomes its first action (``0`` for a space starting at zero). ``None`` actions
+    of dead agents pass through.
 
     Box spaces have to agree on dtype and number of dimensions. Anything other than Box
     and Discrete, or a mix of both, is rejected.
@@ -85,9 +86,9 @@ class PadActionSpaceParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     all of them. Every agent then reports that same space.
 
     Before the actions reach the wrapped environment, each one is mapped back into
-    its agent's own space: a Box action is sliced to the agent's original shape, and
-    a Discrete action outside the agent's own range becomes its first action (``0``
-    for a space starting at zero).
+    its agent's own space: a Box action is sliced to the agent's original shape and
+    clipped to its bounds. A Discrete action outside the agent's own range becomes
+    its first action (``0`` for a space starting at zero).
 
     Box spaces have to agree on dtype and number of dimensions. Anything other than Box
     and Discrete, or a mix of both, is rejected.
