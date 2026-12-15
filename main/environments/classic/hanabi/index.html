@@ -443,7 +443,8 @@ played card does not satisfy these conditions, a life token is placed. The game 
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">colors</span></code>: Number of colors the cards can take (affects size of deck)</p>
 <p><code class="docutils literal notranslate"><span class="pre">ranks</span></code>: Number of ranks the cards can take (affects size of deck)</p>
-<p><code class="docutils literal notranslate"><span class="pre">hand_size</span></code>: Size of player’s hands. Standard game is (4 if players &gt;= 4 else 5)</p>
+<p><code class="docutils literal notranslate"><span class="pre">hand_size</span></code>: Size of player’s hands. Standard game is (4 if players &gt;= 4 else 5). All hands are dealt from the deck at the start, so <code class="docutils literal notranslate"><span class="pre">players</span> <span class="pre">*</span> <span class="pre">hand_size</span></code> can be at most the deck size,
+<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">colors</span> <span class="pre">*</span> <span class="pre">ranks</span></code> (each color has three 1s, one card of the highest rank and two of every rank in between)</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_information_tokens</span></code>: Maximum number of information tokens (more tokens makes the game easier by allowing more information to be revealed)</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_life_tokens</span></code>: Maximum number of life tokens (more tokens makes the game easier by allowing more information to be revealed)</p>
 <p><code class="docutils literal notranslate"><span class="pre">observation_type</span></code>:
@@ -752,7 +753,8 @@ size, and the discard pile.</p>
 <li><p>colors: int, Number of colors in [2,5].</p></li>
 <li><p>ranks: int, Number of ranks in [2,5].</p></li>
 <li><p>players: int, Number of players in [2,5].</p></li>
-<li><p>hand_size: int, Hand size in [2,5].</p></li>
+<li><p>hand_size: int, Hand size in [2,5]. players * hand_size must not
+exceed the number of cards in the deck, 2 * colors * ranks.</p></li>
 <li><p>max_information_tokens: int, Number of information tokens (&gt;=0).</p></li>
 <li><p>max_life_tokens: int, Number of life tokens (&gt;=1).</p></li>
 <li><dl class="simple">
@@ -771,21 +773,11 @@ size, and the discard pile.</p>
 “players”: 2,
 “max_information_tokens”: 8,
 “max_life_tokens”: 3,
-“hand_size”: (4 if players &gt;= 4 else 5)
+“hand_size”: (4 if players &gt;= 4 else 5),
 “observation_type”: “card_knowledge”,
-“hand_size”: 2,
 }</p>
 </dd>
 <dt>Hanabi-Small<span class="classifier">{</span></dt><dd><p>“colors”: 2,
-“ranks”: 5,
-“players”: 2,
-“max_information_tokens”: 3,
-“hand_size”: 2,
-“max_life_tokens”: 1,
-“observation_type”: “card_knowledge”,
-}</p>
-</dd>
-<dt>Hanabi-Very-Small<span class="classifier">{</span></dt><dd><p>“colors”: 1,
 “ranks”: 5,
 “players”: 2,
 “max_information_tokens”: 3,

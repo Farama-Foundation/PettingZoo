@@ -36,7 +36,8 @@ max_information_tokens=8, max_life_tokens=3, observation_type="minimal")
 
 `ranks`: Number of ranks the cards can take (affects size of deck)
 
-`hand_size`: Size of player’s hands. Standard game is (4 if players >= 4 else 5)
+`hand_size`: Size of player’s hands. Standard game is (4 if players >= 4 else 5). All hands are dealt from the deck at the start, so `players * hand_size` can be at most the deck size,
+`2 * colors * ranks` (each color has three 1s, one card of the highest rank and two of every rank in between)
 
 `max_information_tokens`: Maximum number of information tokens (more tokens makes the game easier by allowing more information to be revealed)
 
@@ -198,7 +199,8 @@ Parameter descriptions :
 : - colors: int, Number of colors in [2,5].
   - ranks: int, Number of ranks in [2,5].
   - players: int, Number of players in [2,5].
-  - hand_size: int, Hand size in [2,5].
+  - hand_size: int, Hand size in [2,5]. players \* hand_size must not
+    exceed the number of cards in the deck, 2 \* colors \* ranks.
   - max_information_tokens: int, Number of information tokens (>=0).
   - max_life_tokens: int, Number of life tokens (>=1).
   - observation_type: str.
@@ -214,23 +216,12 @@ Common game configurations:
     “players”: 2,
     “max_information_tokens”: 8,
     “max_life_tokens”: 3,
-    “hand_size”: (4 if players >= 4 else 5)
+    “hand_size”: (4 if players >= 4 else 5),
     “observation_type”: “card_knowledge”,
-    “hand_size”: 2,
     }
   <br/>
   Hanabi-Small
   : “colors”: 2,
-    “ranks”: 5,
-    “players”: 2,
-    “max_information_tokens”: 3,
-    “hand_size”: 2,
-    “max_life_tokens”: 1,
-    “observation_type”: “card_knowledge”,
-    }
-  <br/>
-  Hanabi-Very-Small
-  : “colors”: 1,
     “ranks”: 5,
     “players”: 2,
     “max_information_tokens”: 3,

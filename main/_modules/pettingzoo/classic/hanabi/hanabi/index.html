@@ -423,7 +423,8 @@
 
 <span class="sd">`ranks`: Number of ranks the cards can take (affects size of deck)</span>
 
-<span class="sd">`hand_size`: Size of player's hands. Standard game is (4 if players &gt;= 4 else 5)</span>
+<span class="sd">`hand_size`: Size of player's hands. Standard game is (4 if players &gt;= 4 else 5). All hands are dealt from the deck at the start, so `players * hand_size` can be at most the deck size,</span>
+<span class="sd">`2 * colors * ranks` (each color has three 1s, one card of the highest rank and two of every rank in between)</span>
 
 <span class="sd">`max_information_tokens`: Maximum number of information tokens (more tokens makes the game easier by allowing more information to be revealed)</span>
 
@@ -613,7 +614,8 @@
 <span class="sd">              - colors: int, Number of colors in [2,5].</span>
 <span class="sd">              - ranks: int, Number of ranks in [2,5].</span>
 <span class="sd">              - players: int, Number of players in [2,5].</span>
-<span class="sd">              - hand_size: int, Hand size in [2,5].</span>
+<span class="sd">              - hand_size: int, Hand size in [2,5]. players * hand_size must not</span>
+<span class="sd">                exceed the number of cards in the deck, 2 * colors * ranks.</span>
 <span class="sd">              - max_information_tokens: int, Number of information tokens (&gt;=0).</span>
 <span class="sd">              - max_life_tokens: int, Number of life tokens (&gt;=1).</span>
 <span class="sd">              - observation_type: str.</span>
@@ -629,23 +631,12 @@
 <span class="sd">                "players": 2,</span>
 <span class="sd">                "max_information_tokens": 8,</span>
 <span class="sd">                "max_life_tokens": 3,</span>
-<span class="sd">                "hand_size": (4 if players &gt;= 4 else 5)</span>
+<span class="sd">                "hand_size": (4 if players &gt;= 4 else 5),</span>
 <span class="sd">                "observation_type": "card_knowledge",</span>
-<span class="sd">                "hand_size": 2,</span>
 <span class="sd">                }</span>
 
 <span class="sd">            Hanabi-Small : {</span>
 <span class="sd">                "colors": 2,</span>
-<span class="sd">                "ranks": 5,</span>
-<span class="sd">                "players": 2,</span>
-<span class="sd">                "max_information_tokens": 3,</span>
-<span class="sd">                "hand_size": 2,</span>
-<span class="sd">                "max_life_tokens": 1,</span>
-<span class="sd">                "observation_type": "card_knowledge",</span>
-<span class="sd">                }</span>
-
-<span class="sd">            Hanabi-Very-Small : {</span>
-<span class="sd">                "colors": 1,</span>
 <span class="sd">                "ranks": 5,</span>
 <span class="sd">                "players": 2,</span>
 <span class="sd">                "max_information_tokens": 3,</span>
@@ -773,14 +764,18 @@
                 <span class="sa">f</span><span class="s2">"Config parameter </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2"> is out of bounds. See description in hanabi.py."</span>
             <span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">players</span> <span class="o">&lt;=</span> <span class="n">colors</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Config parameter colors: </span><span class="si">{</span><span class="n">colors</span><span class="si">}</span><span class="s2"> is smaller than players: </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2">, which is not allowed. See description in hanabi.py."</span>
-            <span class="p">)</span>
-
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">2</span> <span class="o">&lt;=</span> <span class="n">hand_size</span> <span class="o">&lt;=</span> <span class="mi">5</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"Config parameter </span><span class="si">{</span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> is out of bounds. See description in hanabi.py."</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Each color has three 1s, one card of the highest rank and two of every</span>
+        <span class="c1"># rank in between, so 2 * ranks cards for ranks &gt;= 2. OpenSpiel aborts</span>
+        <span class="c1"># the process if the initial deal needs more cards than the deck has.</span>
+        <span class="n">deck_size</span> <span class="o">=</span> <span class="n">colors</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ranks</span>
+        <span class="k">if</span> <span class="n">players</span> <span class="o">*</span> <span class="n">hand_size</span> <span class="o">&gt;</span> <span class="n">deck_size</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Config parameters players: </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2"> and hand_size: </span><span class="si">{</span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> need </span><span class="si">{</span><span class="n">players</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> cards for the initial deal, but a deck with colors: </span><span class="si">{</span><span class="n">colors</span><span class="si">}</span><span class="s2"> and ranks: </span><span class="si">{</span><span class="n">ranks</span><span class="si">}</span><span class="s2"> has only </span><span class="si">{</span><span class="n">deck_size</span><span class="si">}</span><span class="s2"> cards. See description in hanabi.py."</span>
             <span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">max_information_tokens</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">):</span>
