@@ -3,9 +3,10 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
-from gymnasium.spaces import Box, Discrete
+from gymnasium.spaces import Box, Discrete, MultiBinary, MultiDiscrete
 
 from pettingzoo.test.api_test import test_observation_action_spaces as check_spaces
+from pettingzoo.test.state_test import test_state_space as check_state_space
 from pettingzoo.utils.env import AECEnv
 
 AGENTS = ["player_0", "player_1"]
@@ -64,3 +65,23 @@ def test_different_action_space_classes_warn():
         }
     )
     assert any("class of action spaces" in m for m in msgs)
+
+
+def test_multi_discrete_and_multi_binary_action_spaces_do_not_warn_type():
+    # Any gymnasium space is a valid action space; api_test should not suggest
+    # Box or Discrete instead. See issue #1259.
+    for space in (MultiDiscrete([3, 4]), MultiBinary(3)):
+        msgs = _space_warnings({"player_0": space, "player_1": space})
+        assert not any("probably should be" in m for m in msgs), msgs
+
+
+class DummyStateEnv:
+    def __init__(self, state_space):
+        self.state_space = state_space
+
+
+def test_non_box_state_space_does_not_warn_type():
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        check_state_space(DummyStateEnv(MultiDiscrete([3, 4])))
+    assert not any("probably should be" in str(w.message) for w in caught)
