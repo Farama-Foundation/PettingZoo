@@ -41,6 +41,11 @@ class PadActionSpaceV1(BaseWrapper[AgentID, ObsType, Any]):
     becomes its first action (``0`` for a space starting at zero). ``None`` actions
     of dead agents pass through.
 
+    The wrapper gives the caller no indication that it clipped a Box action. A
+    replay buffer that stores the submitted action can record values that differ
+    from what the wrapped environment received. NaN values in the retained
+    dimensions pass through unchanged.
+
     Box spaces have to agree on dtype and number of dimensions. Anything other than Box
     and Discrete, or a mix of both, is rejected.
 
@@ -89,6 +94,11 @@ class PadActionSpaceParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     its agent's own space: a Box action is sliced to the agent's original shape and
     clipped to its bounds. A Discrete action outside the agent's own range becomes
     its first action (``0`` for a space starting at zero).
+
+    The wrapper gives the caller no indication that it clipped a Box action. A
+    replay buffer that stores the submitted action can record values that differ
+    from what the wrapped environment received. NaN values in the retained
+    dimensions pass through unchanged.
 
     Box spaces have to agree on dtype and number of dimensions. Anything other than Box
     and Discrete, or a mix of both, is rejected.
