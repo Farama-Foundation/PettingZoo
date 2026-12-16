@@ -123,6 +123,8 @@ def make(
     merged_kwargs.update(kwargs)
 
     # Resolve max_cycles: explicit arg > spec default; -1 means don't pass it
+    if max_cycles is not None:
+        merged_kwargs.pop("max_cycles", None)
     effective_max_cycles = max_cycles if max_cycles is not None else env_spec.max_cycles
     if effective_max_cycles is not None and effective_max_cycles != -1:
         merged_kwargs.setdefault("max_cycles", effective_max_cycles)
