@@ -157,6 +157,8 @@ class NanRandomParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     Numeric scalars and arrays are supported. Actions without NaNs pass through
     unchanged, and the input dictionary is not modified. The advertised action
     spaces are not modified. Seeding works as in :class:`NanRandomV1`.
+    Replacements are drawn in the environment's agent order, regardless of
+    the order of the action dictionary.
 
     :param env: The parallel environment to wrap.
     """
@@ -185,16 +187,21 @@ class NanRandomParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
         dict[AgentID, bool],
         dict[AgentID, dict[str, Any]],
     ]:
-        replaced = {}
-        for agent, action in actions.items():
+        # Assign seeded draws in agent order. Keep extra keys for the env to validate.
+        replaced = {
+            agent: actions[agent]
+            for agent in getattr(self.env, "agents", ())
+            if agent in actions
+        }
+        replaced.update(actions)
+        for agent, action in replaced.items():
             if _has_nan(action):
                 mask = _action_mask(
                     self._observations.get(agent), self._infos.get(agent)
                 )
-                action = _replace_nan(
+                replaced[agent] = _replace_nan(
                     action, self.env.action_space(agent), mask, agent, self._np_random
                 )
-            replaced[agent] = action
         observations, rewards, terminations, truncations, infos = self.env.step(
             replaced
         )
