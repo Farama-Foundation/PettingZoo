@@ -106,7 +106,7 @@ def make(
         env_type: Either ``"aec"`` or ``"parallel"``.
         id: The environment ID string or an ``EnvSpec`` instance.
         max_cycles: Maximum number of cycles before truncation. Overrides the
-            value stored in the ``EnvSpec``. Pass ``-1`` to disable.
+            value stored in the ``EnvSpec``. Pass ``-1`` to use the env's own default.
         **kwargs: Additional keyword arguments passed to the entry point
             (overrides defaults in the spec).
 
