@@ -24,6 +24,7 @@ jobs:
                   python-version: '3.12'
             - name: Install dependencies
               run: |
+                  sudo apt-get update
                   sudo apt-get install python3-opengl xvfb
                   pip install -e .[all]
                   pip install -e .[testing]
