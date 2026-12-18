@@ -383,11 +383,19 @@ def _test_observation_space_compatibility(
             _test_observation_space_compatibility(
                 expected[key], seen[key], recursed_keys + [key]
             )
+    elif isinstance(expected, gymnasium.spaces.Tuple):
+        for index, (space, value) in enumerate(zip(expected.spaces, seen, strict=True)):
+            _test_observation_space_compatibility(
+                space, value, recursed_keys + [str(index)]
+            )
     else:
-        # done recursing, now the actual space types should match
-        assert expected.dtype == seen.dtype, (
-            f"dtype for observation at [{']['.join(recursed_keys)}] is {seen.dtype}, but observation space specifies {expected.dtype}."
-        )
+        # Space.contains already validated values without a dtype, such as
+        # Python integers and tuples.
+        seen_dtype = getattr(seen, "dtype", None)
+        if expected.dtype is not None and seen_dtype is not None:
+            assert expected.dtype == seen_dtype, (
+                f"dtype for observation at [{']['.join(recursed_keys)}] is {seen_dtype}, but observation space specifies {expected.dtype}."
+            )
 
 
 def play_test(env, observation_0, num_cycles):
