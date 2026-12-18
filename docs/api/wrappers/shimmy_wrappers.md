@@ -59,7 +59,7 @@ for agent in env.agent_iter():
 ```
 
 
-To load a Melting Pot [prisoner's dilemma in the matrix](https://github.com/deepmind/meltingpot/blob/main/docs/substrate_scenario_details.md#prisoners-dilemma-in-the-matrix) substrate:
+To load a Melting Pot [prisoner's dilemma in the matrix](https://github.com/google-deepmind/meltingpot/blob/main/meltingpot/configs/substrates/prisoners_dilemma_in_the_matrix__arena.py) substrate:
 
 ```python notest
 from shimmy import MeltingPotCompatibilityV0
