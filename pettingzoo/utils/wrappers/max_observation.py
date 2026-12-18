@@ -54,10 +54,11 @@ def _check_possible_agents(wrapper: Any) -> None:
 
 
 def _reduce(history: deque[Any]) -> Any:
-    # np.array copies, so a caller never gets a handle on the stored history and
-    # cannot corrupt it. functools.reduce alone returns the stored frame itself
-    # when the history holds only one.
-    return np.array(functools.reduce(np.maximum, history))
+    # With one frame, reduce returns the stored observation itself. Otherwise
+    # maximum allocates a fresh result, and only scalar results need wrapping.
+    if len(history) == 1:
+        return np.array(history[0])
+    return np.asarray(functools.reduce(np.maximum, history))
 
 
 class MaxObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
