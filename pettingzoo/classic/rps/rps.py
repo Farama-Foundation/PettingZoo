@@ -302,9 +302,7 @@ class raw_env(AECEnv, EzPickle):
                     spock,
                     (
                         (screen_width / 2)
-                        + offset(
-                            (i + 1) % 2, screen_height / 9, screen_height * 7 / 126
-                        ),
+                        + offset(i % 2, screen_height / 9, screen_height * 7 / 126),
                         (screen_height * 7 / 24)
                         + ((screen_height / 7) * np.floor(i / 2)),
                     ),
@@ -314,9 +312,7 @@ class raw_env(AECEnv, EzPickle):
                     lizard,
                     (
                         (screen_width / 2)
-                        + offset(
-                            (i + 1) % 2, screen_height / 9, screen_height * 7 / 126
-                        ),
+                        + offset(i % 2, screen_height / 9, screen_height * 7 / 126),
                         (screen_height * 7 / 24)
                         + ((screen_height / 7) * np.floor(i / 2)),
                     ),
