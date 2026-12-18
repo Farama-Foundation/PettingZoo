@@ -58,8 +58,9 @@ release_notes/index
 Contribute to the Docs <https://github.com/Farama-Foundation/PettingZoo/tree/master/docs/>
 ```
 
-```{project-logo} _static/img/pettingzoo-text.png
+```{project-logo} _static/img/pettingzoo-text-transparent.png
 :alt: PettingZoo Logo
+:class: farama-black-logo-invert
 ```
 
 ```{project-heading}
