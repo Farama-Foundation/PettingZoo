@@ -41,3 +41,12 @@ sphinx-autobuild -b dirhtml . _build
 ## Test the documentation
 The plugin [pytest-markdown-docs](https://github.com/modal-labs/pytest-markdown-docs) allows us to test our documentation to ensure that example code runs successfully. To test, run the following command:
 pytest docs --markdown-docs -m markdown-docs
+
+## Agent and LLM support
+
+The website is also published for LLMs and agents: `docs/_extra/llms.txt` (an index of the documentation, update it when adding or renaming pages) and `docs/_extra/robots.txt` are copied to the site root, `sphinx-sitemap` generates `sitemap.xml`, and the docs workflows build a markdown copy of every page (e.g., `api/aec/` → `api/aec.md`) with:
+
+```
+sphinx-build -b markdown -d _build/.doctrees docs _build_md
+rsync -a --include='*/' --include='*.md' --exclude='*' --prune-empty-dirs _build_md/ _build/
+```
