@@ -1,0 +1,51 @@
+# PettingZoo
+
+> PettingZoo is a standard API for multi-agent reinforcement learning environments, the multi-agent counterpart of Gymnasium, with a collection of reference environments (Atari, Butterfly, Classic and SISL). It provides the Agent Environment Cycle (AEC) API, where agents act one at a time, and the Parallel API, where all agents act simultaneously.
+
+Key points for using PettingZoo:
+
+- Install with `pip install pettingzoo`; environment families need extra dependencies, e.g., `pip install "pettingzoo[classic]"`, or `pip install "pettingzoo[all]"` for all of them.
+- Create environments with `pettingzoo.make`: `make("aec", "classic/chess-v6")` or `make("parallel", "butterfly/pistonball-v6")`. Environment IDs have the form `<family>/<name>-v<version>`; not every environment has a Parallel version (see `pettingzoo.parallel_registry`). The older `from pettingzoo.butterfly import pistonball_v6; pistonball_v6.env()` style is deprecated.
+- AEC loop: `env.reset(seed=42)`, then `for agent in env.agent_iter(): observation, reward, termination, truncation, info = env.last(); env.step(action)`, passing `action = None` once the agent is terminated or truncated.
+- Parallel loop: `observations, infos = env.reset()`, then `while env.agents: observations, rewards, terminations, truncations, infos = env.step(actions)`, where each value is a dictionary keyed by agent name.
+- Spaces are per agent: `env.action_space(agent)` and `env.observation_space(agent)`. Classic environments include an action mask of legal moves in the observation (`observation["action_mask"]`).
+- The MPE and MAgent environments moved to their own packages, [MPE2](https://mpe2.farama.org) and [MAgent2](https://magent2.farama.org).
+
+Every page is also available as markdown by replacing the trailing `/` of its URL with `.md` (e.g., https://pettingzoo.farama.org/api/aec.md), as linked below. These URLs are for the latest release; the docs for the main branch and older releases are at `https://pettingzoo.farama.org/main/` and `https://pettingzoo.farama.org/v<version>/`.
+
+## Introduction
+
+- [Basic Usage](https://pettingzoo.farama.org/content/basic_usage.md): Installation, creating environments with `make`, the interaction loop and the full environment API
+- [Environment Creation](https://pettingzoo.farama.org/content/environment_creation.md): Creating new environments, with useful wrappers, utilities and tests
+- [Testing Environments](https://pettingzoo.farama.org/content/environment_tests.md): API, parallel API, seed, max-cycles, render, performance and save-observation tests
+
+## API
+
+- [AEC API](https://pettingzoo.farama.org/api/aec.md): The `AECEnv` class, its methods and attributes, and action masking
+- [Parallel API](https://pettingzoo.farama.org/api/parallel.md): The `ParallelEnv` class for simultaneous-move environments
+- [Wrappers](https://pettingzoo.farama.org/api/wrappers.md): [PettingZoo wrappers](https://pettingzoo.farama.org/api/wrappers/pz_wrappers.md) (AEC/Parallel conversion and utility wrappers), [SuperSuit wrappers](https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers.md) (preprocessing) and [Shimmy compatibility wrappers](https://pettingzoo.farama.org/api/wrappers/shimmy_wrappers.md) (OpenSpiel, DeepMind Control Soccer and Melting Pot)
+- [Utils](https://pettingzoo.farama.org/api/utils.md): `average_total_reward`, `save_observation`, `capture_stdout`, `AgentSelector` and `EnvLogger`
+
+## Environments
+
+- [Atari](https://pettingzoo.farama.org/environments/atari.md): Multi-player Atari 2600 games, based on the Arcade Learning Environment (e.g., [Pong](https://pettingzoo.farama.org/environments/atari/pong.md), [Space Invaders](https://pettingzoo.farama.org/environments/atari/space_invaders.md))
+- [Butterfly](https://pettingzoo.farama.org/environments/butterfly.md): Cooperative visual environments made with Pygame: [Cooperative Pong](https://pettingzoo.farama.org/environments/butterfly/cooperative_pong.md), [Knights Archers Zombies](https://pettingzoo.farama.org/environments/butterfly/knights_archers_zombies.md) and [Pistonball](https://pettingzoo.farama.org/environments/butterfly/pistonball.md)
+- [Classic](https://pettingzoo.farama.org/environments/classic.md): Turn-based board and card games: [Chess](https://pettingzoo.farama.org/environments/classic/chess.md), [Connect Four](https://pettingzoo.farama.org/environments/classic/connect_four.md), [Go](https://pettingzoo.farama.org/environments/classic/go.md), [Hanabi](https://pettingzoo.farama.org/environments/classic/hanabi.md), [Leduc Hold'em](https://pettingzoo.farama.org/environments/classic/leduc_holdem.md), [Rock Paper Scissors](https://pettingzoo.farama.org/environments/classic/rps.md), [Texas Hold'em](https://pettingzoo.farama.org/environments/classic/texas_holdem.md), [Texas Hold'em No Limit](https://pettingzoo.farama.org/environments/classic/texas_holdem_no_limit.md) and [Tic Tac Toe](https://pettingzoo.farama.org/environments/classic/tictactoe.md)
+- [SISL](https://pettingzoo.farama.org/environments/sisl.md): Cooperative continuous control environments: [Multiwalker](https://pettingzoo.farama.org/environments/sisl/multiwalker.md) and [Pursuit](https://pettingzoo.farama.org/environments/sisl/pursuit.md)
+- [MAgent (moved to MAgent2)](https://pettingzoo.farama.org/environments/magent.md) and [MPE (moved to MPE2)](https://pettingzoo.farama.org/environments/mpe.md): Where these environments moved and how to migrate
+- [Third-Party Environments](https://pettingzoo.farama.org/environments/third_party_envs.md): Environments built on the PettingZoo API by other projects
+
+## Tutorials
+
+- [Custom Environment Tutorial](https://pettingzoo.farama.org/tutorials/custom_environment/index.md): Creating a custom environment from scratch: [repository structure](https://pettingzoo.farama.org/tutorials/custom_environment/1-project-structure.md), [environment logic](https://pettingzoo.farama.org/tutorials/custom_environment/2-environment-logic.md), [action masking](https://pettingzoo.farama.org/tutorials/custom_environment/3-action-masking.md) and [testing](https://pettingzoo.farama.org/tutorials/custom_environment/4-testing-your-environment.md)
+- [CleanRL Tutorial](https://pettingzoo.farama.org/tutorials/cleanrl/index.md): [Implementing PPO](https://pettingzoo.farama.org/tutorials/cleanrl/implementing_PPO.md) and [advanced PPO](https://pettingzoo.farama.org/tutorials/cleanrl/advanced_PPO.md) on Pistonball
+- [Stable-Baselines3 Tutorial](https://pettingzoo.farama.org/tutorials/sb3/index.md): [PPO for Knights-Archers-Zombies](https://pettingzoo.farama.org/tutorials/sb3/kaz.md) and [action masked PPO for Connect Four](https://pettingzoo.farama.org/tutorials/sb3/connect_four.md)
+- [Tianshou Tutorial](https://pettingzoo.farama.org/tutorials/tianshou/index.md): [Basic API usage](https://pettingzoo.farama.org/tutorials/tianshou/beginner.md), [training agents](https://pettingzoo.farama.org/tutorials/tianshou/intermediate.md) and [CLI and logging](https://pettingzoo.farama.org/tutorials/tianshou/advanced.md)
+- [Ray RLlib Tutorial](https://pettingzoo.farama.org/tutorials/rllib/index.md): [PPO for Pistonball](https://pettingzoo.farama.org/tutorials/rllib/pistonball.md) and [DQN for Simple Poker](https://pettingzoo.farama.org/tutorials/rllib/holdem.md)
+- [AgileRL Tutorial](https://pettingzoo.farama.org/tutorials/agilerl/index.md): [DQN with curriculum learning and self-play](https://pettingzoo.farama.org/tutorials/agilerl/DQN.md), [MADDPG](https://pettingzoo.farama.org/tutorials/agilerl/MADDPG.md) and [MATD3](https://pettingzoo.farama.org/tutorials/agilerl/MATD3.md)
+- [LangChain Tutorial](https://pettingzoo.farama.org/tutorials/langchain/index.md): [Creating LLM agents](https://pettingzoo.farama.org/tutorials/langchain/langchain.md) that interact with PettingZoo environments
+
+## Optional
+
+- [Release notes](https://pettingzoo.farama.org/release_notes/index.md)
+- [Source code](https://github.com/Farama-Foundation/PettingZoo)
