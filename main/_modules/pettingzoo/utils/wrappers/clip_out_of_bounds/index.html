@@ -491,9 +491,10 @@
     <span class="n">action_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">action_array</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="n">EnvLogger</span><span class="o">.</span><span class="n">error_nan_action</span><span class="p">()</span>
-    <span class="k">assert</span> <span class="n">space</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">action_array</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"action should have shape </span><span class="si">{</span><span class="n">space</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, has shape </span><span class="si">{</span><span class="n">action_array</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
-    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">action_array</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"action should have shape </span><span class="si">{</span><span class="n">space</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">, has shape </span><span class="si">{</span><span class="n">action_array</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
     <span class="n">EnvLogger</span><span class="o">.</span><span class="n">warn_action_out_of_bound</span><span class="p">(</span>
         <span class="n">action</span><span class="o">=</span><span class="n">action</span><span class="p">,</span> <span class="n">action_space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">backup_policy</span><span class="o">=</span><span class="s2">"clipping to space"</span>
     <span class="p">)</span>
