@@ -11,7 +11,7 @@ To follow this tutorial, you will need to install the dependencies shown below. 
 ```text
 pettingzoo[classic,butterfly]>=1.27.0
 Pillow>=9.4.0
-ray[rllib]==2.56.0
+ray[rllib]==2.57.0
 SuperSuit>=3.9.0
 torch>=1.13.1
 tensorflow-probability>=0.19.0
