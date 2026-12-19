@@ -53,7 +53,7 @@ if __name__ == "__main__":
 
     path = "./models/DQN/lesson3_trained_agent.pt"  # Path to saved agent checkpoint
 
-    env = make("aec", "classic/connect_four-v3", render_mode="rgb_array")
+    env = make("aec", "classic/connect_four", render_mode="rgb_array")
     env.reset()
 
     # Configure the algo input arguments

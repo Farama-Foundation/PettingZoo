@@ -576,7 +576,7 @@ if __name__ == "__main__":
         }
 
         # Define the connect four environment
-        env = make("aec", "classic/connect_four-v3")
+        env = make("aec", "classic/connect_four")
         env.reset()
 
         # Configure the algo input arguments
