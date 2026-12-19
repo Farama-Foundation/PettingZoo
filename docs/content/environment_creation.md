@@ -60,7 +60,7 @@ env = make("parallel", "custom/rps-v0", render_mode="human")
 
 ## Using Wrappers
 
-A wrapper is an environment transformation that takes in an environment as input, and outputs a new environment that is similar to the input environment, but with some transformation or validation applied. PettingZoo provides [wrappers to convert environments](../api/wrappers/pz_wrappers.md#conversion-wrappers) back and forth between the AEC API and the Parallel API and a set of simple [utility wrappers](../api/wrappers/pz_wrappers.md#utility-wrappers) which provide input validation and other convenient reusable logic. PettingZoo also includes [wrappers](../api/wrappers/supersuit_wrappers.md) via the SuperSuit companion package (`pip install supersuit`).
+A wrapper is an environment transformation that takes in an environment as input, and outputs a new environment that is similar to the input environment, but with some transformation or validation applied. PettingZoo provides [wrappers to convert environments](../api/wrappers/pz_wrappers.md#conversion-wrappers) back and forth between the AEC API and the Parallel API and a set of simple [utility wrappers](../api/wrappers/pz_wrappers.md#utility-wrappers) which provide input validation and other convenient reusable logic. PettingZoo also provides [preprocessing wrappers](../api/wrappers/supersuit_wrappers.md) for tasks such as frame stacking and color reduction.
 
 ```python
 from pettingzoo import make

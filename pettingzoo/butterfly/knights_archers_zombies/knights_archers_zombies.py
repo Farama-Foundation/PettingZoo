@@ -625,11 +625,9 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
     def state(self) -> StateType:
         """Returns the state of the global environment."""
         if not self.vector_state:
-            # this makes a copy of the state, only including the
-            # expected size. It is intentionally done without using
-            # the .copy() function to accommodate a future case where
-            # the screen may be larger than the expected size.
-            state: StateTypeImage = pygame.surfarray.pixels3d(self.screen)[
+            # Vector environments retain the state across steps. A pixels3d view
+            # would keep the screen locked and prevent the next draw.
+            state: StateTypeImage = pygame.surfarray.array3d(self.screen)[
                 : const.SCREEN_WIDTH, : const.SCREEN_HEIGHT, :
             ]
             state = np.rot90(state, k=3)

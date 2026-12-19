@@ -66,9 +66,9 @@ For the complete API documentation, please see https://pettingzoo.farama.org/api
 
 In certain environments, it's a valid to assume that agents take their actions at the same time. For these games, we offer a secondary API to allow for parallel actions, documented at https://pettingzoo.farama.org/api/parallel/
 
-## SuperSuit
+## Preprocessing
 
-SuperSuit is a library that includes all commonly used wrappers in RL (frame stacking, observation, normalization, etc.) for PettingZoo and Gymnasium environments with a nice API. We developed it in lieu of wrappers built into PettingZoo. https://github.com/Farama-Foundation/SuperSuit
+PettingZoo includes [wrappers](https://pettingzoo.farama.org/api/wrappers/) for frame stacking, color reduction, reward clipping and other common transformations. Import them with `from pettingzoo.utils import wrappers`.
 
 ## Environment Versioning
 

@@ -8,12 +8,11 @@ Author: Jet (https://github.com/jjshoots)
 
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.optim as optim
-from supersuit import color_reduction_v0, frame_stack_v1, resize_v1
+from torch import nn, optim
 from torch.distributions.categorical import Categorical
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
 
 
 class Agent(nn.Module):
@@ -105,9 +104,9 @@ if __name__ == "__main__":
         continuous=False,
         max_cycles=max_cycles,
     )
-    env = color_reduction_v0(env)
-    env = resize_v1(env, frame_size[0], frame_size[1])
-    env = frame_stack_v1(env, stack_size=stack_size)
+    env = wrappers.ColorReductionObservationParallelV1(env)
+    env = wrappers.ResizeObservationParallelV2(env, frame_size[0], frame_size[1])
+    env = wrappers.FrameStackV3(env, stack_size=stack_size, initial="zeros")
     num_agents = len(env.possible_agents)
     num_actions = env.action_space(env.possible_agents[0]).n
     observation_size = env.observation_space(env.possible_agents[0]).shape
@@ -262,9 +261,9 @@ if __name__ == "__main__":
     env = make(
         "parallel", "butterfly/pistonball-v6", render_mode="human", continuous=False
     )
-    env = color_reduction_v0(env)
-    env = resize_v1(env, 64, 64)
-    env = frame_stack_v1(env, stack_size=4)
+    env = wrappers.ColorReductionObservationParallelV1(env)
+    env = wrappers.ResizeObservationParallelV2(env, 64, 64)
+    env = wrappers.FrameStackV3(env, stack_size=4, initial="zeros")
 
     agent.eval()
 
