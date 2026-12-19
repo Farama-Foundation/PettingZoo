@@ -1,6 +1,80 @@
 <!doctype html>
 <html class="no-js" lang="en" data-content_root="../../">
   <head><meta charset="utf-8"/>
+    
+      <script>
+  (() => {
+    const measurementId = "G-Q4EGMJ3R24";
+    const storageKey = "acceptedCookieAlert";
+    let enabled = false;
+
+    const enableAnalytics = () => {
+      if (enabled) return;
+      enabled = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      // Queue configuration before loading Google's async script, so it cannot
+      // observe an unconfigured tag. Nothing is sent before the visitor allows it.
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId);
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+      document.head.appendChild(script);
+    };
+
+    let consent = null;
+    try {
+      consent = localStorage.getItem(storageKey);
+    } catch (_) {
+      // When storage is blocked, require a choice for each page visit.
+    }
+    if (consent === "true") {
+      enableAnalytics();
+      return;
+    }
+    if (consent === "false") return;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxElem = document.createElement("div");
+      boxElem.classList.add("cookie-alert");
+      const containerElem = document.createElement("div");
+      containerElem.classList.add("cookie-alert__container");
+      const textElem = document.createElement("p");
+      textElem.innerHTML = 'This page uses <a href="https://analytics.google.com/">Google Analytics</a> to collect statistics.';
+      containerElem.appendChild(textElem);
+
+      const choose = (allowed) => {
+        try {
+          localStorage.setItem(storageKey, String(allowed));
+        } catch (_) {
+          // Still honor the choice on this page if it cannot be persisted.
+        }
+        boxElem.remove();
+        if (allowed) enableAnalytics();
+      };
+      const declineBtn = Object.assign(document.createElement("button"), {
+        innerText: "Deny",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__decline",
+        type: "button",
+      });
+      declineBtn.addEventListener("click", () => choose(false));
+      const acceptBtn = Object.assign(document.createElement("button"), {
+        innerText: "Allow",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__accept",
+        type: "button",
+      });
+      acceptBtn.addEventListener("click", () => choose(true));
+      containerElem.appendChild(declineBtn);
+      containerElem.appendChild(acceptBtn);
+      boxElem.appendChild(containerElem);
+      document.body.appendChild(boxElem);
+    }, { once: true });
+  })();
+</script>
+    
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="">
@@ -12,7 +86,7 @@
 <link rel="alternate" type="text/markdown" href="../utils.md" /><link rel="index" title="Index" href="../../genindex/" /><link rel="search" title="Search" href="../../search/" /><link rel="next" title="Atari" href="../../environments/atari/" /><link rel="prev" title="Shimmy Compatibility Wrappers" href="../wrappers/shimmy_wrappers/" />
         <link rel="canonical" href="https://pettingzoo.farama.org/api/utils/" />
 
-    <link rel="shortcut icon" href="../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.3 -->
+    <link rel="shortcut icon" href="../../_static/favicon.svg"/><!-- Generated with Sphinx 9.1.1 and Celshast 0.0.4 -->
         <title>Utils - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/celshast.css?v=c1bb3f29" />
@@ -440,7 +514,7 @@ games.</p>
 <p>Base class which is used by <a class="reference external" href="https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.CaptureStdoutWrapper">CaptureStdoutWrapper</a>. Captures system standard out as a string value in a variable.</p>
 <dl class="py class" id="module-pettingzoo.utils.capture_stdout">
 <dt class="sig sig-object py" id="pettingzoo.utils.capture_stdout.capture_stdout">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.capture_stdout.</span></span><span class="sig-name descname"><span class="pre">capture_stdout</span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/capture_stdout/#capture_stdout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.capture_stdout.capture_stdout" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.capture_stdout.</span></span><span class="sig-name descname"><span class="pre">capture_stdout</span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/capture_stdout/#capture_stdout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.capture_stdout.capture_stdout" title="Link to this definition">¶</a></dt>
 <dd><p>Class allowing to capture stdout.</p>
 <p class="rubric">Example</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.capture_stdout</span><span class="w"> </span><span class="kn">import</span> <span class="n">capture_stdout</span>
@@ -461,7 +535,7 @@ games.</p>
 <p>Note: while many PettingZoo environments use AgentSelector to manage agent cycling internally, it is not intended to be used externally when interacting with an environment. Instead, use <code class="docutils literal notranslate"><span class="pre">for</span> <span class="pre">agent</span> <span class="pre">in</span> <span class="pre">env.agent_iter()</span></code> (see <a class="reference external" href="https://pettingzoo.farama.org/api/aec/#usage">AEC API Usage</a>).</p>
 <dl class="py class" id="module-pettingzoo.utils.agent_selector">
 <dt class="sig sig-object py" id="pettingzoo.utils.agent_selector.AgentSelector">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.agent_selector.</span></span><span class="sig-name descname"><span class="pre">AgentSelector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent_order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/agent_selector/#AgentSelector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.agent_selector.AgentSelector" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.agent_selector.</span></span><span class="sig-name descname"><span class="pre">AgentSelector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent_order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/agent_selector/#AgentSelector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.agent_selector.AgentSelector" title="Link to this definition">¶</a></dt>
 <dd><p>Outputs an agent in the given order whenever agent_select is called.</p>
 <p>Can reinitialize to a new order.</p>
 <p class="rubric">Example</p>
@@ -514,7 +588,7 @@ games.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.agent_selector.agent_selector">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.agent_selector.</span></span><span class="sig-name descname"><span class="pre">agent_selector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/agent_selector/#agent_selector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.agent_selector.agent_selector" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.agent_selector.</span></span><span class="sig-name descname"><span class="pre">agent_selector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/agent_selector/#agent_selector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.agent_selector.agent_selector" title="Link to this definition">¶</a></dt>
 <dd><p>Deprecated version of AgentSelector. Use that instead.</p>
 </dd></dl>
 
@@ -524,94 +598,94 @@ games.</p>
 <p>EnvLogger provides functionality for common warnings and errors for environments, and allows for custom messages. It is used internally in <a class="reference internal" href="../wrappers/pz_wrappers/"><span class="doc std std-doc">PettingZoo Wrappers</span></a>.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.env_logger.</span></span><span class="sig-name descname"><span class="pre">EnvLogger</span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.env_logger.</span></span><span class="sig-name descname"><span class="pre">EnvLogger</span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger" title="Link to this definition">¶</a></dt>
 <dd><p>Used for logging warnings and errors for environments.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_agent_iter_before_reset">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_agent_iter_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_agent_iter_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_agent_iter_before_reset" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_agent_iter_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_agent_iter_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_agent_iter_before_reset" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">reset()</span> <span class="pre">needs</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">called</span> <span class="pre">before</span> <span class="pre">agent_iter().</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_nan_action">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_nan_action</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_nan_action"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_nan_action" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_nan_action</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_nan_action"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_nan_action" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">step()</span> <span class="pre">cannot</span> <span class="pre">take</span> <span class="pre">in</span> <span class="pre">a</span> <span class="pre">nan</span> <span class="pre">action.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_observe_before_reset">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_observe_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_observe_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_observe_before_reset" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_observe_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_observe_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_observe_before_reset" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">reset()</span> <span class="pre">needs</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">called</span> <span class="pre">before</span> <span class="pre">observe.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_possible_agents_attribute_missing">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_possible_agents_attribute_missing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_possible_agents_attribute_missing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_possible_agents_attribute_missing" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_possible_agents_attribute_missing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_possible_agents_attribute_missing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_possible_agents_attribute_missing" title="Link to this definition">¶</a></dt>
 <dd><p>Warns: <code class="docutils literal notranslate"><span class="pre">[ERROR]:</span> <span class="pre">This</span> <span class="pre">environment</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">support</span> <span class="pre">{attribute}.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_render_before_reset">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_render_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_render_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_render_before_reset" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_render_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_render_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_render_before_reset" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">reset()</span> <span class="pre">needs</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">called</span> <span class="pre">before</span> <span class="pre">render.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_state_before_reset">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_state_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_state_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_state_before_reset" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_state_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_state_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_state_before_reset" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">reset()</span> <span class="pre">needs</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">called</span> <span class="pre">before</span> <span class="pre">state.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.error_step_before_reset">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">error_step_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_step_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_step_before_reset" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">error_step_before_reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.error_step_before_reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.error_step_before_reset" title="Link to this definition">¶</a></dt>
 <dd><p>Error: <code class="docutils literal notranslate"><span class="pre">reset()</span> <span class="pre">needs</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">called</span> <span class="pre">before</span> <span class="pre">step.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.flush">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">flush</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.flush"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.flush" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">flush</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.flush"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.flush" title="Link to this definition">¶</a></dt>
 <dd><p>Flushes EnvLogger output.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.get_logger">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">get_logger</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Logger</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.get_logger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.get_logger" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_logger</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Logger</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.get_logger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.get_logger" title="Link to this definition">¶</a></dt>
 <dd><p>Returns the logger object.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.mqueue">
-<span class="sig-name descname"><span class="pre">mqueue</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></em><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.mqueue" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">mqueue</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[]</span></span><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.mqueue" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.suppress_output">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">suppress_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.suppress_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.suppress_output" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">suppress_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.suppress_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.suppress_output" title="Link to this definition">¶</a></dt>
 <dd><p>Suppresses EnvLogger output.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.unsuppress_output">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">unsuppress_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.unsuppress_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.unsuppress_output" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">unsuppress_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.unsuppress_output"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.unsuppress_output" title="Link to this definition">¶</a></dt>
 <dd><p>Resets EnvLogger output to be printed.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.warn_action_out_of_bound">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">warn_action_out_of_bound</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">action</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">action_space</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Space</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backup_policy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_action_out_of_bound"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_action_out_of_bound" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">warn_action_out_of_bound</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">action</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">action_space</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Space</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backup_policy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_action_out_of_bound"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_action_out_of_bound" title="Link to this definition">¶</a></dt>
 <dd><p>Warns: <code class="docutils literal notranslate"><span class="pre">[WARNING]:</span> <span class="pre">Received</span> <span class="pre">an</span> <span class="pre">action</span> <span class="pre">{action}</span> <span class="pre">that</span> <span class="pre">was</span> <span class="pre">outside</span> <span class="pre">action</span> <span class="pre">space</span> <span class="pre">{action_space}.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.warn_on_illegal_move">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">warn_on_illegal_move</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_on_illegal_move"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_on_illegal_move" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">warn_on_illegal_move</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_on_illegal_move"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_on_illegal_move" title="Link to this definition">¶</a></dt>
 <dd><p>Warns: <code class="docutils literal notranslate"><span class="pre">[WARNING]:</span> <span class="pre">Illegal</span> <span class="pre">move</span> <span class="pre">made,</span> <span class="pre">game</span> <span class="pre">terminating</span> <span class="pre">with</span> <span class="pre">current</span> <span class="pre">player</span> <span class="pre">losing.</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.utils.env_logger.EnvLogger.warn_step_after_terminated_truncated">
-<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">warn_step_after_terminated_truncated</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_step_after_terminated_truncated"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_step_after_terminated_truncated" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">warn_step_after_terminated_truncated</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env_logger/#EnvLogger.warn_step_after_terminated_truncated"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env_logger.EnvLogger.warn_step_after_terminated_truncated" title="Link to this definition">¶</a></dt>
 <dd><p>Warns: <code class="docutils literal notranslate"><span class="pre">[WARNING]:</span> <span class="pre">step()</span> <span class="pre">called</span> <span class="pre">after</span> <span class="pre">all</span> <span class="pre">agents</span> <span class="pre">are</span> <span class="pre">terminated</span> <span class="pre">or</span> <span class="pre">truncated.</span> <span class="pre">Should</span> <span class="pre">reset()</span> <span class="pre">first.</span></code>.</p>
 </dd></dl>
 
@@ -767,64 +841,9 @@ games.</p>
       document.getElementById("farama-close-menu").addEventListener("click", toggleMenu);
     </script>
 
-    
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q4EGMJ3R24"></script>
-      <script>
-        const enableGtag = () => {
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-Q4EGMJ3R24');
-        }
-        (() => {
-            if (!localStorage.getItem("acceptedCookieAlert")) {
-                const boxElem = document.createElement("div");
-                boxElem.classList.add("cookie-alert");
-                const containerElem = document.createElement("div");
-                containerElem.classList.add("cookie-alert__container");
-                const textElem = document.createElement("p");
-                textElem.innerHTML = `This page uses <a href="https://analytics.google.com/">
-                                    Google Analytics</a> to collect statistics.`;
-                                    containerElem.appendChild(textElem);
-
-                const declineBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Deny",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__decline",
-                  }
-                );
-                declineBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", false);
-                  boxElem.remove();
-                });
-
-                const acceptBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Allow",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__accept",
-                  }
-                );
-                acceptBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", true);
-                  boxElem.remove();
-                  enableGtag();
-                });
-
-                containerElem.appendChild(declineBtn);
-                containerElem.appendChild(acceptBtn);
-                boxElem.appendChild(containerElem);
-                document.body.appendChild(boxElem);
-            } else if (localStorage.getItem("acceptedCookieAlert") === "true") {
-              enableGtag();
-            }
-        })()
-      </script>
-
     <script src="../../_static/documentation_options.js?v=5497551f"></script>
-    <script src="../../_static/doctools.js?v=9a2dae69"></script>
-    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/celshast.js?v=87571037"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=ccdb6887"></script>

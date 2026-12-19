@@ -262,9 +262,9 @@ choice (such as `wandb`) by logging the episode return, episode length, and path
 
 ## More Information
 
-* [Training an agent]() - Learn how to build the agents you’re recording
-* [Basic usage]() - Understand PettingZoo fundamentals
+* [Training an agent](train_agent) - Learn how to build the agents you’re recording
+* [Basic usage](basic_usage) - Understand PettingZoo fundamentals
 * More training tutorials - Advanced training techniques
-* [Custom environments]() - Create your own environments to record
+* [Custom environments](create_custom_env) - Create your own environments to record
 
 Recording agent behavior is an essential skill for RL practitioners. It helps you understand what your agents are actually learning, debug training issues, and communicate results effectively. Start with simple recording setups and gradually add more sophisticated analysis as your projects grow in complexity!
