@@ -79,41 +79,34 @@ Most games have two players, with the exception of Warlords and a couple of Pong
 
 The ALE has been studied extensively and a few notable problems have been identified:
 
-* **Determinism**: The Atari console is deterministic, and so agents can theoretically memorize precise sequences of actions that will maximize the end score. This is not ideal, so we encourage the use of [SuperSuit's](https://github.com/Farama-Foundation/SuperSuit) `sticky_actions` wrapper (example below). This is the recommended approach of  *"Machado et al. (2018), "Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents"*
+* **Determinism**: The Atari console is deterministic, and so agents can theoretically memorize precise sequences of actions that will maximize the end score. This is not ideal, so we encourage the use of `StickyActionV1` wrapper (example below). This is the recommended approach of  *"Machado et al. (2018), "Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents"*
 * **Frame flickering**: Atari games often do not render every sprite every frame due to hardware restrictions. Instead, sprites (such as the knights in Joust) are sometimes rendered every other frame or even (in Wizard of Wor) every 3 frames. The standard way of handling this computing the pixel-wise maximum of the previous 2 observations (see example below for implementation).
 
 ### Preprocessing
 
-We encourage the use of the [supersuit](https://github.com/Farama-Foundation/SuperSuit) library for preprocessing. The unique dependencies for this set of environments can be installed via:
+Once you have installed the Atari environments and ROMs, you can compose PettingZoo wrappers to preprocess observations and actions.
 
- ````bash
-pip install supersuit
- ````
-
-Here is some example usage for the Atari preprocessing:
-
-``` python
-import supersuit
+```python
+from pettingzoo.utils import wrappers
 from pettingzoo import make
 
 env = make("aec", "atari/space_invaders-v2")
 
 # as per openai baseline's MaxAndSKip wrapper, maxes over the last 2 frames
 # to deal with frame flickering
-env = supersuit.max_observation_v0(env, 2)
+env = wrappers.MaxObservationV1(env, 2)
 
 # repeat_action_probability is set to 0.25 to introduce non-determinism to the system
-env = supersuit.sticky_actions_v0(env, repeat_action_probability=0.25)
+env = wrappers.StickyActionV1(env, repeat_action_probability=0.25)
 
 # skip frames for faster processing and less control
-# to be compatible with gym, use frame_skip(env, (2,5))
-env = supersuit.frame_skip_v0(env, 4)
+env = wrappers.FrameSkipV1(env, 4)
 
 # downscale observation for faster processing
-env = supersuit.resize_v1(env, 84, 84)
+env = wrappers.ResizeObservationV2(env, 84, 84)
 
 # allow agent to see everything on the screen despite Atari's flickering screen problem
-env = supersuit.frame_stack_v1(env, 4)
+env = wrappers.FrameStackV3(env, 4, initial="zeros")
 ```
 
 ### Common Parameters
