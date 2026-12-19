@@ -225,6 +225,21 @@ combined in their space order. Each agent keeps its own observation space.
 These classes replace SuperSuit's `flatten_v0`. Import them from
 `pettingzoo.utils.wrappers` and wrap the environment for the corresponding API.
 
+### Resizing observations
+
+`ResizeObservationV2` (AEC) and `ResizeObservationParallelV2` (Parallel) resize
+each agent's 2D `(H, W)` or 3D `(H, W, C)` `Box` image observation to target
+width `x_size` and height `y_size`, producing shape `(y_size, x_size)` or
+`(y_size, x_size, C)` while preserving the channel count and dtype. Set
+`linear_interp=True` (default) for bilinear interpolation or
+`linear_interp=False` for nearest-neighbor sampling. Each agent's observation
+space bounds are transformed with the same resize operation, and non-image or
+empty observation spaces are rejected.
+
+These classes replace SuperSuit's `resize_v1`. Import them from
+`pettingzoo.utils.wrappers` and wrap the environment with `x_size=...` and
+`y_size=...`.
+
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.wrappers
 
@@ -266,6 +281,8 @@ These classes replace SuperSuit's `flatten_v0`. Import them from
 .. autoclass:: RescaleObservationParallelV1
 .. autoclass:: ReshapeObservationV1
 .. autoclass:: ReshapeObservationParallelV1
+.. autoclass:: ResizeObservationV2
+.. autoclass:: ResizeObservationParallelV2
 .. autoclass:: ScaleActionV1
 .. autoclass:: ScaleActionParallelV1
 .. autoclass:: StickyActionV1
