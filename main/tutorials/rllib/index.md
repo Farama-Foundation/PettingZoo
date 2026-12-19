@@ -12,7 +12,7 @@ It is a part of [Ray](https://github.com/ray-project/ray), a popular library for
 
 See the [documentation](https://docs.ray.io/en/latest/rllib/index.html) for more information.
 
-* [PettingZoo Env](https://docs.ray.io/en/latest/rllib/rllib-env.html#pettingzoo-multi-agent-environments)
+* [PettingZoo Env](https://docs.ray.io/en/latest/rllib/multi-agent-envs.html#farama-pettingzoo)
 * [Implemented Algorithms](https://docs.ray.io/en/latest/rllib/rllib-algorithms.html)
 
 ## Examples using PettingZoo:

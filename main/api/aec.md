@@ -82,8 +82,8 @@ The [*Agent Environment Cycle*](https://arxiv.org/abs/2009.13051) (AEC) model wa
 
 - Large number of agents (see [Magent2](https://magent2.farama.org/))
 - Variable number of agents (see [Knights, Archers, Zombies](../environments/butterfly/knights_archers_zombies.md))
-- Action and observation spaces of any type (e.g., [Box](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Box), [Discrete](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Discrete), [MultiDiscrete](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.MultiDiscrete), [MultiBinary](https://gymnasium.farama.org/api/spaces/fundamental/#multibinary), [Text](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Text))
-- Nested action and observation spaces (e.g., [Dict](https://gymnasium.farama.org/api/spaces/composite/#dict), [Tuple](https://gymnasium.farama.org/api/spaces/composite/#tuple), [Sequence](https://gymnasium.farama.org/api/spaces/composite/#sequence), [Graph](https://gymnasium.farama.org/api/spaces/composite/#graph))
+- Action and observation spaces of any type (e.g., [Box](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Box), [Discrete](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Discrete), [MultiDiscrete](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.MultiDiscrete), [MultiBinary](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.MultiBinary), [Text](https://gymnasium.farama.org/api/spaces/fundamental/#gymnasium.spaces.Text))
+- Nested action and observation spaces (e.g., [Dict](https://gymnasium.farama.org/api/spaces/composite/#gymnasium.spaces.Dict), [Tuple](https://gymnasium.farama.org/api/spaces/composite/#gymnasium.spaces.Tuple), [Sequence](https://gymnasium.farama.org/api/spaces/composite/#gymnasium.spaces.Sequence), [Graph](https://gymnasium.farama.org/api/spaces/composite/#gymnasium.spaces.Graph))
 - Support for action masking (see [Classic](../environments/classic.md) environments)
 - Action and observation spaces which can change over time, and differ per agent (see [generated_agents](https://github.com/Farama-Foundation/PettingZoo/blob/master/pettingzoo/test/example_envs/generated_agents_env_v0.py) and [variable_env_test](https://github.com/Farama-Foundation/PettingZoo/blob/master/test/variable_env_test.py))
 - Changing turn order and evolving environment dynamics (e.g., games with multiple stages, reversing turns)
@@ -92,7 +92,7 @@ In an AEC environment, agents act sequentially, receiving updated observations a
 
 ![image](_static/img/aec_cycle_figure.png)
 
-This is in contrast to the [*Partially Observable Stochastic Game*](https://en.wikipedia.org/wiki/Game_theory#Stochastic_outcomes_(and_relation_to_other_fields)) (POSG) model, represented in our [Parallel API](parallel.md), where agents act simultaneously and can only receive observations and rewards at the end of a cycle.
+This is in contrast to the [*Partially Observable Stochastic Game*](https://en.wikipedia.org/wiki/Game_theory) (POSG) model, represented in our [Parallel API](parallel.md), where agents act simultaneously and can only receive observations and rewards at the end of a cycle.
 This makes it difficult to represent sequential games, and results in race conditions–where agents choose to take actions which are mutually exclusive. This causes environment behavior to differ depending on internal resolution of agent order, resulting in hard-to-detect bugs if even a single race condition is not caught and handled by the environment (e.g., through tie-breaking).
 
 The AEC model is similar to [*Extensive Form Games*](https://en.wikipedia.org/wiki/Extensive-form_game) (EFGs) model, used in DeepMind’s [OpenSpiel](https://github.com/deepmind/open_spiel).

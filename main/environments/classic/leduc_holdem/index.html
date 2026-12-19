@@ -434,7 +434,7 @@ Another round follows. At the end, the player with the best hand wins and receiv
 <section id="observation-space">
 <h2>Observation Space<a class="headerlink" href="#observation-space" title="Link to this heading">¶</a></h2>
 <p>The observation is a dictionary which contains an <code class="docutils literal notranslate"><span class="pre">'observation'</span></code> element which is the usual RL observation described below, and an  <code class="docutils literal notranslate"><span class="pre">'action_mask'</span></code> which holds the legal moves, described in the Legal Actions Mask section.</p>
-<p>As described by <a class="reference external" href="https://github.com/datamllab/rlcard/blob/master/docs/games#leduc-holdem">RLCard</a>, the first 3 entries of the main observation space correspond to the player’s hand (J, Q, and K) and the next 3 represent the public cards. Indexes 6 to 19 and 20 to 33 encode the number of chips by
+<p>As described by <a class="reference external" href="https://rlcard.org/games.html#state-representation-of-leduc-hold-em">RLCard</a>, the first 3 entries of the main observation space correspond to the player’s hand (J, Q, and K) and the next 3 represent the public cards. Indexes 6 to 19 and 20 to 33 encode the number of chips by
 the current player and the opponent, respectively.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
