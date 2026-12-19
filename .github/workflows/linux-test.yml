@@ -2,6 +2,8 @@
 name: Python tests
 
 on:
+    schedule:
+        - cron: '23 5 * * 1'  # Mondays at 05:23 UTC
     push:
         branches: [main]
     pull_request:
@@ -15,7 +17,7 @@ jobs:
         runs-on: ubuntu-24.04
         strategy:
             matrix:
-                python-version: ['3.11', '3.12', '3.13', '3.14']
+                python-version: ${{ fromJSON(github.event_name == 'schedule' && '["3.11", "3.12", "3.13", "3.14"]' || '["3.11", "3.14"]') }}
         steps:
             - uses: actions/checkout@v7
             - name: Set up Python ${{ matrix.python-version }}
