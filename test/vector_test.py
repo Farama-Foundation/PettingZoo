@@ -7,10 +7,13 @@ import numpy as np
 import pytest
 from gymnasium.error import ClosedEnvironmentError
 from gymnasium.spaces import Box, Dict, Discrete
-from gymnasium.vector import AutoresetMode
 
 from pettingzoo.utils.env import ParallelEnv
-from pettingzoo.utils.vector import AsyncParallelVectorEnv, SyncParallelVectorEnv
+from pettingzoo.utils.vector import (
+    AsyncParallelVectorEnv,
+    AutoresetMode,
+    SyncParallelVectorEnv,
+)
 from pettingzoo.utils.wrappers import BlackDeathParallelV4
 
 

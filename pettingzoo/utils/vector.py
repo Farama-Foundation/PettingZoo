@@ -7,17 +7,29 @@ import os
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from copy import deepcopy
+from enum import Enum
 from typing import Any
 
 import cloudpickle
 import gymnasium.spaces
 import numpy as np
 from gymnasium.error import ClosedEnvironmentError
-from gymnasium.vector import AutoresetMode, VectorEnv
+from gymnasium.vector import VectorEnv
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from typing_extensions import override
 
 from pettingzoo.utils.env import AgentID, ParallelEnv
+
+try:
+    from gymnasium.vector import AutoresetMode
+except ImportError:
+
+    class AutoresetMode(Enum):
+        """Fallback AutoresetMode enum when running with gymnasium<1.1.0."""
+
+        NEXT_STEP = "NextStep"
+        SAME_STEP = "SameStep"
+        DISABLED = "Disabled"
 
 
 def _validate_world(
