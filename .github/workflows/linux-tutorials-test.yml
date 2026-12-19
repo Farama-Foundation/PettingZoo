@@ -12,7 +12,7 @@ permissions:
 
 jobs:
     tutorial-test:
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-latest
         strategy:
             fail-fast: false
 
@@ -46,7 +46,7 @@ jobs:
                   for f in *.py; do xvfb-run -a -s "-screen 0 1024x768x24" python "$f"; done
 
     agilerl-tutorial-test:
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-latest
         strategy:
             fail-fast: false
             matrix:
