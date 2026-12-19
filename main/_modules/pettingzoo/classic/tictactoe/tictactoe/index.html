@@ -453,6 +453,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cache</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span>
@@ -465,6 +466,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentSelector</span><span class="p">,</span> <span class="n">wrappers</span>
 
 
+<span class="nd">@cache</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_image</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return a pygame image loaded from the given path."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">path</span> <span class="k">as</span> <span class="n">os_path</span>
@@ -663,49 +665,17 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_initialize_rendering</span><span class="p">()</span>
 
-        <span class="n">screen_height</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">screen_height</span>
-        <span class="n">screen_width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">screen_height</span>
-
-        <span class="c1"># Setup dimensions for 'x' and 'o' marks</span>
-        <span class="n">tile_size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">screen_height</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
-
-        <span class="c1"># Load and blit the board image for the game</span>
-        <span class="n">board_img</span> <span class="o">=</span> <span class="n">get_image</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"img"</span><span class="p">,</span> <span class="s2">"board.png"</span><span class="p">))</span>
-        <span class="n">board_img</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span>
-            <span class="n">board_img</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">screen_width</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">screen_height</span><span class="p">))</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span><span class="n">board_img</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
-
-        <span class="c1"># Load and blit actions for the game</span>
-        <span class="k">def</span><span class="w"> </span><span class="nf">getSymbol</span><span class="p">(</span><span class="nb">input</span><span class="p">):</span>
-            <span class="k">if</span> <span class="nb">input</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">return</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="nb">input</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="k">return</span> <span class="s2">"cross"</span>
-            <span class="k">return</span> <span class="s2">"circle"</span>
-
-        <span class="n">board_state</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">getSymbol</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">board</span><span class="o">.</span><span class="n">squares</span><span class="p">))</span>
-
-        <span class="n">mark_pos</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-            <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-                <span class="n">mark</span> <span class="o">=</span> <span class="n">board_state</span><span class="p">[</span><span class="n">mark_pos</span><span class="p">]</span>
-                <span class="n">mark_pos</span> <span class="o">+=</span> <span class="mi">1</span>
-
-                <span class="k">if</span> <span class="n">mark</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                    <span class="k">continue</span>
-
-                <span class="n">mark_img</span> <span class="o">=</span> <span class="n">get_image</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"img"</span><span class="p">,</span> <span class="n">mark</span> <span class="o">+</span> <span class="s2">".png"</span><span class="p">))</span>
-                <span class="n">mark_img</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">mark_img</span><span class="p">,</span> <span class="p">(</span><span class="n">tile_size</span><span class="p">,</span> <span class="n">tile_size</span><span class="p">))</span>
-
-                <span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span>
-                    <span class="n">mark_img</span><span class="p">,</span>
-                    <span class="p">(</span>
-                        <span class="p">(</span><span class="n">screen_width</span> <span class="o">/</span> <span class="mf">3.1</span><span class="p">)</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="p">(</span><span class="n">screen_width</span> <span class="o">/</span> <span class="mi">17</span><span class="p">),</span>
-                        <span class="p">(</span><span class="n">screen_width</span> <span class="o">/</span> <span class="mf">3.145</span><span class="p">)</span> <span class="o">*</span> <span class="n">y</span> <span class="o">+</span> <span class="p">(</span><span class="n">screen_height</span> <span class="o">/</span> <span class="mi">19</span><span class="p">),</span>
-                    <span class="p">),</span>
-                <span class="p">)</span>
+        <span class="c1"># Compose at the artwork's native resolution so the grid and marks scale together.</span>
+        <span class="n">board</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">Surface</span><span class="p">((</span><span class="mi">76</span><span class="p">,</span> <span class="mi">76</span><span class="p">))</span>
+        <span class="n">board</span><span class="o">.</span><span class="n">fill</span><span class="p">((</span><span class="mi">250</span><span class="p">,</span> <span class="mi">250</span><span class="p">,</span> <span class="mi">246</span><span class="p">))</span>
+        <span class="n">board</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span><span class="n">get_image</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"img"</span><span class="p">,</span> <span class="s2">"board.png"</span><span class="p">)),</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">action</span><span class="p">,</span> <span class="n">player</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">board</span><span class="o">.</span><span class="n">squares</span><span class="p">):</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"number_</span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"cross"</span><span class="p">,</span> <span class="s2">"circle"</span><span class="p">)[</span><span class="n">player</span><span class="p">]</span>
+            <span class="n">sprite</span> <span class="o">=</span> <span class="n">get_image</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">"img"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.png"</span><span class="p">))</span>
+            <span class="n">column</span><span class="p">,</span> <span class="n">row</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+            <span class="n">center</span> <span class="o">=</span> <span class="p">(</span><span class="mi">18</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">*</span> <span class="n">column</span><span class="p">,</span> <span class="mi">18</span> <span class="o">+</span> <span class="mi">20</span> <span class="o">*</span> <span class="n">row</span><span class="p">)</span>
+            <span class="n">board</span><span class="o">.</span><span class="n">blit</span><span class="p">(</span><span class="n">sprite</span><span class="p">,</span> <span class="n">sprite</span><span class="o">.</span><span class="n">get_rect</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="n">center</span><span class="p">))</span>
+        <span class="n">pygame</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">board</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="o">.</span><span class="n">get_size</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_mode</span> <span class="o">==</span> <span class="s2">"human"</span><span class="p">:</span>
             <span class="n">pygame</span><span class="o">.</span><span class="n">display</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
