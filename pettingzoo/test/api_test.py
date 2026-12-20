@@ -440,6 +440,16 @@ def play_test(env, observation_0, num_cycles):
         )
         accumulated_rewards[agent] = 0
 
+        # step(None) can overwrite the last observation before the bounds check.
+        final_error = None
+        if (
+            (terminated or truncated)
+            and env.num_agents == 1
+            and prev_observe is not None
+            and not env.observation_space(agent).contains(prev_observe)
+        ):
+            final_error = "Out of bounds observation: " + str(prev_observe)
+
         env.step(action)
 
         if terminated or truncated:
@@ -472,6 +482,7 @@ def play_test(env, observation_0, num_cycles):
             )
 
         if not env.agents:
+            assert final_error is None, final_error
             break
 
         assert env.observation_space(agent).contains(prev_observe), (
