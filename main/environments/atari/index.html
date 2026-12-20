@@ -803,40 +803,50 @@
 <h2>Environment Details<a class="headerlink" href="#environment-details" title="Link to this heading">¶</a></h2>
 <p>The ALE has been studied extensively and a few notable problems have been identified:</p>
 <ul class="simple">
-<li><p><strong>Determinism</strong>: The Atari console is deterministic, and so agents can theoretically memorize precise sequences of actions that will maximize the end score. This is not ideal, so we encourage the use of <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">SuperSuit’s</a> <code class="docutils literal notranslate"><span class="pre">sticky_actions</span></code> wrapper (example below). This is the recommended approach of  <em>“Machado et al. (2018), “Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents”</em></p></li>
+<li><p><strong>Determinism</strong>: The Atari console is deterministic, and so agents can theoretically memorize precise sequences of actions that will maximize the end score. PettingZoo’s <code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code> wrapper introduces randomness by occasionally repeating a previous action (see example below). This follows the recommendation in <em>Machado et al. (2018), “Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents”</em>.</p></li>
 <li><p><strong>Frame flickering</strong>: Atari games often do not render every sprite every frame due to hardware restrictions. Instead, sprites (such as the knights in Joust) are sometimes rendered every other frame or even (in Wizard of Wor) every 3 frames. The standard way of handling this computing the pixel-wise maximum of the previous 2 observations (see example below for implementation).</p></li>
 </ul>
 </section>
 <section id="preprocessing">
 <h2>Preprocessing<a class="headerlink" href="#preprocessing" title="Link to this heading">¶</a></h2>
-<p>We encourage the use of the <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">supersuit</a> library for preprocessing. The unique dependencies for this set of environments can be installed via:</p>
+<p>PettingZoo includes native wrappers for several common Atari preprocessing steps.
+The resizing step below still uses <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">SuperSuit</a> until a native resize wrapper is available (tracked in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/issues/1471">#1471</a>).
+Install SuperSuit if you need the resizing step:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>supersuit
 </pre></div>
 </div>
-<p>Here is some example usage for the Atari preprocessing:</p>
+<p>Here is an AEC environment preprocessing example using the native wrappers where available:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">supersuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FrameSkipV1</span><span class="p">,</span>
+    <span class="n">FrameStackV3</span><span class="p">,</span>
+    <span class="n">MaxObservationV1</span><span class="p">,</span>
+    <span class="n">StickyActionV1</span><span class="p">,</span>
+<span class="p">)</span>
 
 <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"atari/space_invaders-v2"</span><span class="p">)</span>
 
-<span class="c1"># as per openai baseline's MaxAndSKip wrapper, maxes over the last 2 frames</span>
-<span class="c1"># to deal with frame flickering</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">max_observation_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="c1"># Take the pixel-wise maximum of the last two observations to reduce flickering.</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">MaxObservationV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">memory</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 
-<span class="c1"># repeat_action_probability is set to 0.25 to introduce non-determinism to the system</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">sticky_actions_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">repeat_action_probability</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+<span class="c1"># Occasionally repeat an agent's previous action to introduce nondeterminism.</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">StickyActionV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">repeat_action_probability</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
 
-<span class="c1"># skip frames for faster processing and less control</span>
-<span class="c1"># to be compatible with gym, use frame_skip(env, (2,5))</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">frame_skip_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="c1"># Repeat each action for four of that agent's turns to skip frames.</span>
+<span class="c1"># FrameSkipV1 (AEC) takes a fixed integer; FrameSkipParallelV1 also supports a range.</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">FrameSkipV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">num_frames</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 
-<span class="c1"># downscale observation for faster processing</span>
+<span class="c1"># Resize to 84 x 84 (still requires SuperSuit until the native port is ready).</span>
 <span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">resize_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">84</span><span class="p">,</span> <span class="mi">84</span><span class="p">)</span>
 
-<span class="c1"># allow agent to see everything on the screen despite Atari's flickering screen problem</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">frame_stack_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+<span class="c1"># Stack four frames; zero padding preserves SuperSuit frame_stack_v1 behavior.</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">stack_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Omit the SuperSuit import and resizing call if you do not need smaller images;
+the remaining preprocessing steps use only PettingZoo. The imports above use
+<code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code>, where the native wrappers are currently exposed.</p>
 </section>
 <section id="common-parameters">
 <h2>Common Parameters<a class="headerlink" href="#common-parameters" title="Link to this heading">¶</a></h2>
