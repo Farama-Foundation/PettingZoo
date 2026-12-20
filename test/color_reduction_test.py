@@ -245,6 +245,33 @@ def test_full_mode_returns_uint8_for_a_float_space():
     assert np.array_equal(obs, np.zeros((2, 2), dtype=np.uint8))
 
 
+def test_full_mode_widens_only_pixels_that_wrap():
+    high = np.array([[[256, 256, 256], [10, 20, 30]]], dtype=np.uint16)
+    space = Box(low=0, high=high, dtype=np.uint16)
+    image = np.array([[[200, 200, 200], [10, 20, 30]]], dtype=np.uint16)
+    env = ColorReductionObservationV1(
+        DummyAEC(space=space, obs=dict.fromkeys(AGENTS, image))
+    )
+    env.reset(seed=0)
+
+    reduced = env.observation_space("agent_0")
+    assert np.array_equal(reduced.high, [[255, 18]])
+    assert reduced.contains(env.observe("agent_0"))
+
+
+def test_parallel_full_mode_handles_negative_float_bounds():
+    space = Box(low=-1.0, high=1.0, shape=(2, 2, 3), dtype=np.float32)
+    env = ColorReductionObservationParallelV1(
+        DummyParallel(space=space, obs=float_obs())
+    )
+    obs, _ = env.reset(seed=0)
+
+    reduced = env.observation_space("agent_0")
+    assert np.all(reduced.low == 0)
+    assert np.all(reduced.high == 255)
+    assert reduced.contains(obs["agent_0"])
+
+
 def test_observation_does_not_alias_the_env_buffer():
     inner = DummyAEC()
     env = ColorReductionObservationV1(inner, "R")
