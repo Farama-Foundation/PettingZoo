@@ -14,7 +14,7 @@ permissions:
 
 jobs:
     linux-test:
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-latest
         strategy:
             matrix:
                 python-version: ${{ fromJSON(github.event_name == 'schedule' && '["3.11", "3.12", "3.13", "3.14"]' || '["3.11", "3.14"]') }}

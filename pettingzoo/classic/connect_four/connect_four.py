@@ -242,44 +242,20 @@ class raw_env(AECEnv, EzPickle):
             elif self.render_mode == "rgb_array":
                 self.screen = pygame.Surface((screen_width, screen_height))
 
-        # Load and scale all of the necessary images
-        tile_size = (screen_width * (91 / 99)) / 7
+        # Compose the supplied sprites in their native resolution, then scale once.
+        canvas = pygame.Surface((136, 120))
+        canvas.fill((250, 250, 246))
+        canvas.blit(get_image(os.path.join("img", "Connect4Board.png")), (8, 8))
+        chips = {
+            1: get_image(os.path.join("img", "C4RedPiece.png")),
+            2: get_image(os.path.join("img", "C4YellowPiece.png")),
+        }
+        for i, piece in enumerate(self.board):
+            if piece:
+                row, col = divmod(i, 7)
+                canvas.blit(chips[piece], (14 + 16 * col, 14 + 16 * row))
 
-        red_chip = get_image(os.path.join("img", "C4RedPiece.png"))
-        red_chip = pygame.transform.scale(
-            red_chip, (int(tile_size * (9 / 13)), int(tile_size * (9 / 13)))
-        )
-
-        black_chip = get_image(os.path.join("img", "C4BlackPiece.png"))
-        black_chip = pygame.transform.scale(
-            black_chip, (int(tile_size * (9 / 13)), int(tile_size * (9 / 13)))
-        )
-
-        board_img = get_image(os.path.join("img", "Connect4Board.png"))
-        board_img = pygame.transform.scale(
-            board_img, ((int(screen_width)), int(screen_height))
-        )
-
-        self.screen.blit(board_img, (0, 0))
-
-        # Blit the necessary chips and their positions
-        for i in range(42):
-            if self.board[i] == 1:
-                self.screen.blit(
-                    red_chip,
-                    (
-                        (i % 7) * (tile_size) + (tile_size * (6 / 13)),
-                        int(i / 7) * (tile_size) + (tile_size * (6 / 13)),
-                    ),
-                )
-            elif self.board[i] == 2:
-                self.screen.blit(
-                    black_chip,
-                    (
-                        (i % 7) * (tile_size) + (tile_size * (6 / 13)),
-                        int(i / 7) * (tile_size) + (tile_size * (6 / 13)),
-                    ),
-                )
+        self.screen.blit(pygame.transform.scale(canvas, self.screen.get_size()), (0, 0))
 
         if self.render_mode == "human":
             pygame.event.pump()
