@@ -156,6 +156,17 @@ def test_terminate_illegal() -> None:
     assert len(set(agent_selections)) == 1, "agent_selection mismatch"
 
 
+def test_terminate_illegal_terminates_without_truncating() -> None:
+    """An illegal move ends the game, so every agent is terminated, not truncated."""
+    env = TerminateIllegalWrapper(tictactoe_v3.raw_env(), illegal_reward=-1)
+    env.reset(seed=0)
+    env.step(0)
+    env.step(0)  # square 0 is already taken
+
+    assert env.terminations == {"player_1": True, "player_2": True}
+    assert env.truncations == {"player_1": False, "player_2": False}
+
+
 def test_capture_stdout_leaves_env_metadata_unchanged() -> None:
     """Wrapping an environment must not add "ansi" to its own metadata.
 
