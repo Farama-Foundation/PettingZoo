@@ -619,6 +619,18 @@
 <a class="reference external" href="#"><span class="xref myst"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Victris-AI/victris-arena-sdk" /></span></a></p>
 <p>A tile-based 1v1 fighting game with fog of war, a shrinking zone and pickups. <code class="docutils literal notranslate"><span class="pre">ArenaParallelEnv</span></code> is a two-agent Parallel API environment for self-play: both fighters act every tick, their turns resolve together, and each agent’s info carries its action mask. It runs the same match code as the game’s <a class="reference external" href="https://victrisarena.com">public ranked ladder</a>, where trained policies can play rated matches against other people’s bots. Install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;victris-arena-sim[pettingzoo]&quot;</span></code> (MIT).</p>
 </section>
+<section id="tradefloor">
+<h3><a class="reference external" href="https://github.com/simoncoombes/tradefloor">tradefloor</a><a class="headerlink" href="#tradefloor" title="Link to this heading">¶</a></h3>
+<p><a class="reference external" href="#"><span class="xref myst"><img alt="PettingZoo version dependency" src="https://img.shields.io/badge/PettingZoo-v1.28.0-blue" /></span></a>
+<a class="reference external" href="#"><span class="xref myst"><img alt="GitHub stars" src="https://img.shields.io/github/stars/simoncoombes/tradefloor" /></span></a></p>
+<p>A simulated stock market in which each company has a limit order book and an economy runs underneath. <code class="docutils literal notranslate"><span class="pre">tradefloor.marl.MarketEnv</span></code> is a Parallel environment with several trading accounts in one market: every agent chooses before any executes, their orders fill against the same books in a seeded order, so one agent’s buying moves the price the next one pays, and each seed replays exactly. Install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;tradefloor[rl]&quot;</span> <span class="pre">pettingzoo</span></code>.</p>
+</section>
+<section id="second-strike">
+<h3><a class="reference external" href="https://github.com/KyleClouthier/secondstrike-envs">SECOND STRIKE</a><a class="headerlink" href="#second-strike" title="Link to this heading">¶</a></h3>
+<p><a class="reference external" href="#"><span class="xref myst"><img alt="PettingZoo version dependency" src="https://img.shields.io/badge/PettingZoo-%3E%3D1.24-blue" /></span></a>
+<a class="reference external" href="#"><span class="xref myst"><img alt="GitHub stars" src="https://img.shields.io/github/stars/KyleClouthier/secondstrike-envs" /></span></a></p>
+<p>A real-time world war on a map of the real Earth for LLM agents, as a PettingZoo Parallel environment. Several agents each command a nation in one shared war, against each other and 42 AI nations: they expand, make and break pacts, negotiate in natural language and decide whether to use nuclear weapons under a shared doomsday clock. Observations and actions are JSON text, and rewards come from the game server’s record of the war (land held, survival, pacts kept, whether the agent ended the world).</p>
+</section>
 </section>
 <hr class="docutils" />
 <section id="environments-using-older-versions-of-pettingzoo">
@@ -788,6 +800,8 @@
 <li><a class="reference internal" href="#drone-swarm-rl-airsim-sb3">Drone Swarm RL (AirSim + SB3)</a></li>
 <li><a class="reference internal" href="#chinese-checkers">Chinese Checkers</a></li>
 <li><a class="reference internal" href="#victris-arena">Victris Arena</a></li>
+<li><a class="reference internal" href="#tradefloor">tradefloor</a></li>
+<li><a class="reference internal" href="#second-strike">SECOND STRIKE</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#environments-using-older-versions-of-pettingzoo">Environments using older versions of PettingZoo</a><ul>

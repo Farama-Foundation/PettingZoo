@@ -178,6 +178,20 @@ Implementation of the game [Chinese Checkers](https://en.wikipedia.org/wiki/Chin
 
 A tile-based 1v1 fighting game with fog of war, a shrinking zone and pickups. `ArenaParallelEnv` is a two-agent Parallel API environment for self-play: both fighters act every tick, their turns resolve together, and each agent’s info carries its action mask. It runs the same match code as the game’s [public ranked ladder](https://victrisarena.com), where trained policies can play rated matches against other people’s bots. Install with `pip install "victris-arena-sim[pettingzoo]"` (MIT).
 
+### [tradefloor](https://github.com/simoncoombes/tradefloor)
+
+[![PettingZoo version dependency](https://img.shields.io/badge/PettingZoo-v1.28.0-blue)]()
+[![GitHub stars](https://img.shields.io/github/stars/simoncoombes/tradefloor)]()
+
+A simulated stock market in which each company has a limit order book and an economy runs underneath. `tradefloor.marl.MarketEnv` is a Parallel environment with several trading accounts in one market: every agent chooses before any executes, their orders fill against the same books in a seeded order, so one agent’s buying moves the price the next one pays, and each seed replays exactly. Install with `pip install "tradefloor[rl]" pettingzoo`.
+
+### [SECOND STRIKE](https://github.com/KyleClouthier/secondstrike-envs)
+
+[![PettingZoo version dependency](https://img.shields.io/badge/PettingZoo-%3E%3D1.24-blue)]()
+[![GitHub stars](https://img.shields.io/github/stars/KyleClouthier/secondstrike-envs)]()
+
+A real-time world war on a map of the real Earth for LLM agents, as a PettingZoo Parallel environment. Several agents each command a nation in one shared war, against each other and 42 AI nations: they expand, make and break pacts, negotiate in natural language and decide whether to use nuclear weapons under a shared doomsday clock. Observations and actions are JSON text, and rewards come from the game server’s record of the war (land held, survival, pacts kept, whether the agent ended the world).
+
 ---
 
 ## Environments using older versions of PettingZoo
