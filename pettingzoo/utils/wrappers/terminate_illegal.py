@@ -77,7 +77,7 @@ class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
             EnvLogger.warn_on_illegal_move()
             self.env.unwrapped._cumulative_rewards[self.agent_selection] = 0
             self.env.unwrapped.terminations = dict.fromkeys(self.agents, True)
-            self.env.unwrapped.truncations = dict.fromkeys(self.agents, True)
+            self.env.unwrapped.truncations = dict.fromkeys(self.agents, False)
             self.env.unwrapped.rewards = dict.fromkeys(self.truncations, 0)
             self.env.unwrapped.rewards[current_agent] = float(self._illegal_value)
             self.env.unwrapped._accumulate_rewards()

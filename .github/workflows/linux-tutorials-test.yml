@@ -12,12 +12,13 @@ permissions:
 
 jobs:
     tutorial-test:
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-latest
         strategy:
             fail-fast: false
 
             matrix:
-                python-version: ['3.11', '3.12', '3.13', '3.14']
+                # Exercise each tutorial once on PRs and check the oldest and newest versions on main.
+                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.14"]') }}
                 tutorial: [Tianshou, CustomEnvironment, CleanRL, SB3/connect_four, SB3/kaz, SB3/test]  # TODO: fix tutorials and add back Ray.
         steps:
             - uses: actions/checkout@v7
@@ -45,7 +46,7 @@ jobs:
                   for f in *.py; do xvfb-run -a -s "-screen 0 1024x768x24" python "$f"; done
 
     agilerl-tutorial-test:
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-latest
         strategy:
             fail-fast: false
             matrix:
