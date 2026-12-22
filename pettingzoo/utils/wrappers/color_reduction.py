@@ -21,13 +21,10 @@ def _check_mode(mode: str) -> None:
     )
 
 
-def _grayscale(obs: np.ndarray) -> np.ndarray:
-    return np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS
-
-
 def _reduce(obs: np.ndarray, mode: str) -> np.ndarray:
     if mode == "full":
-        return _grayscale(obs).astype(np.uint8)
+        gray = np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS
+        return np.clip(gray, 0, 255).astype(np.uint8)
     return np.asarray(obs)[:, :, _CHANNELS[mode]].copy()
 
 
@@ -42,17 +39,8 @@ def _reduced_space(
         "color reduction needs a 3d Box observation space with a last dimension of "
         f"size 3, got {space} for agent {agent}"
     )
-    if mode == "full":
-        low = _grayscale(space.low)
-        high = _grayscale(space.high)
-        # The uint8 cast truncates and wraps every 256 values. Across a wrap,
-        # the two cast endpoints no longer bound the intermediate shades.
-        wraps = np.floor(np.trunc(low) / 256) != np.floor(np.trunc(high) / 256)
-        low = np.where(wraps, 0, low).astype(np.uint8)
-        high = np.where(wraps, 255, high).astype(np.uint8)
-    else:
-        low = _reduce(space.low, mode)
-        high = _reduce(space.high, mode)
+    low = _reduce(space.low, mode)
+    high = _reduce(space.high, mode)
     return gymnasium.spaces.Box(low=low, high=high, dtype=low.dtype.type)
 
 
@@ -60,7 +48,7 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
@@ -108,7 +96,7 @@ class ColorReductionObservationParallelV1(
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
