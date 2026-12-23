@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>SISL environments</a>. Please read that page first for general information.
 
-| Creation             | `make("aec", "sisl/multiwalker-v10")`           |
+| Creation             | `make("aec", "sisl/multiwalker-v11")`           |
 |----------------------|------------------------------------------------|
 | Actions              | Continuous                                     |
 | Parallel API         | Yes                                            |
@@ -78,7 +78,7 @@ This table enumerates the observation space:
 ```python
 from pettingzoo import make
 
-make("aec", "sisl/multiwalker-v10", n_walkers=3, position_noise=1e-3, angle_noise=1e-3,
+make("aec", "sisl/multiwalker-v11", n_walkers=3, position_noise=1e-3, angle_noise=1e-3,
 forward_reward=1.0, terminate_reward=-100.0, fall_reward=-10.0, shared_reward=True,
 terminate_on_fall=True, remove_on_fall=True, terrain_length=200, max_cycles=500)
 ```
@@ -109,6 +109,7 @@ terminate_on_fall=True, remove_on_fall=True, terrain_length=200, max_cycles=500)
 
 
 ### Version History
+* v11: Apply `fall_reward` and `terminate_reward` for a fallen walker only once when `terminate_on_fall=False`, instead of on every later step (unreleased)
 * v10: Report max_cycles as truncation, preserving natural terminations (unreleased)
 * v9: Fixed reward sharing and termination logic, refactored rendering to use pygame (1.18.0)
 * v8: Replaced local_ratio, fixed rewards, terrain length as an argument and documentation (1.15.0)
@@ -146,7 +147,7 @@ parallel_env = parallel_wrapper_fn(env)
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "multiwalker_v10",
+        "name": "multiwalker_v11",
         "is_parallelizable": True,
         "render_fps": FPS,
     }

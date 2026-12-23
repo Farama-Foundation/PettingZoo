@@ -80,3 +80,38 @@ def test_time_limit_truncates_survivors_after_an_individual_fall():
         assert env.agents == []
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("remove_on_fall", [True, False])
+def test_fall_penalty_is_applied_once_with_shared_reward(remove_on_fall):
+    fall_reward, terminate_reward, n_walkers = -10.0, -100.0, 3
+    env = make(
+        "parallel",
+        "sisl/multiwalker",
+        n_walkers=n_walkers,
+        max_cycles=10,
+        terminate_on_fall=False,
+        remove_on_fall=remove_on_fall,
+        shared_reward=True,
+        fall_reward=fall_reward,
+        terminate_reward=terminate_reward,
+    )
+    try:
+        env.reset(seed=0)
+        zero_actions = {agent: np.zeros(4, dtype=np.float32) for agent in env.agents}
+        # The hull contact listener sets this flag when an individual walker falls.
+        env.unwrapped.env.fallen_walkers[0] = True
+        _, rewards, terminations, _, _ = env.step(zero_actions)
+        assert terminations == {"walker_0": True, "walker_1": False, "walker_2": False}
+        # The fallen walker's penalty is shared by the team on the step it falls.
+        penalty = (fall_reward + terminate_reward) / n_walkers
+        assert all(abs(reward - penalty) < 1.0 for reward in rewards.values())
+
+        # It must not be charged again on every later step of the survivors.
+        for _ in range(3):
+            survivors = {agent: zero_actions[agent] for agent in env.agents}
+            _, rewards, _, _, _ = env.step(survivors)
+            assert set(rewards) == {"walker_1", "walker_2"}
+            assert all(abs(reward) < 1.0 for reward in rewards.values())
+    finally:
+        env.close()
