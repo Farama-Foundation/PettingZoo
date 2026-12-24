@@ -37,6 +37,8 @@ def bombardment_test(env, cycles=10000):
 
     env.reset()
     observation_0 = copy(env.last()[0])
+    if isinstance(observation_0, dict) and "observation" in observation_0:
+        observation_0 = observation_0["observation"]
     for i in range(cycles):
         if i == cycles / 2:
             print("\t50% through bombardment test")
