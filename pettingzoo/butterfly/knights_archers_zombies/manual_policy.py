@@ -61,12 +61,15 @@ if __name__ == "__main__":
     for agent in env.agent_iter():
         observation, reward, termination, truncation, info = env.last()
 
-        if agent == manual_policy.agent:
+        if termination or truncation:
+            action = None
+        elif agent == manual_policy.agent:
             action = manual_policy(observation, agent)
         else:
             action = env.action_space(agent).sample()
 
         env.step(action)
 
-        if termination or truncation:
+        # start a new game once every agent is done
+        if not env.agents:
             env.reset()

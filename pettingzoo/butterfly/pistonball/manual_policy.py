@@ -53,6 +53,7 @@ if __name__ == "__main__":
 
     env = pistonball_v6.env(render_mode="human")
     env.reset()
+    env.render()  # open the window, ManualPolicy reads its key events
 
     clock = pygame.time.Clock()
     manual_policy = pistonball_v6.ManualPolicy(env)
@@ -62,16 +63,15 @@ if __name__ == "__main__":
 
         observation, reward, termination, truncation, info = env.last()
 
-        if agent == manual_policy.agent:
-            action = manual_policy(observation, agent)
+        if termination or truncation:
+            action = None
+        elif agent == manual_policy.agent:
+            action = np.array([manual_policy(observation, agent)], dtype=np.float32)
         else:
             action = env.action_space(agent).sample()
 
-        action = np.array(action)
-        action = action.reshape(
-            1,
-        )
         env.step(action)
 
-        if termination or truncation:
+        # start a new game once every agent is done
+        if not env.agents:
             env.reset()
