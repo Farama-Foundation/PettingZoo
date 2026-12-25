@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>butterfly environments</a>. Please read that page first for general information.
 
-| Creation             | `make("aec", "butterfly/knights_archers_zombies-v11")`         |
+| Creation             | `make("aec", "butterfly/knights_archers_zombies-v12")`         |
 |----------------------|----------------------------------------------------------------|
 | Actions              | Discrete                                                       |
 | Parallel API         | Yes                                                            |
@@ -130,7 +130,7 @@ Dead agents return all pixels as black.
 ```python
 from pettingzoo import make
 
-make("aec", "butterfly/knights_archers_zombies-v11",
+make("aec", "butterfly/knights_archers_zombies-v12",
   spawn_delay=20,
   num_archers=2,
   num_knights=2,
@@ -167,6 +167,7 @@ make("aec", "butterfly/knights_archers_zombies-v11",
 
 ### Version History
 
+* v12: Agents receive the reward for a kill in the cycle it happens, also when they die or the episode ends in that cycle (unreleased)
 * v11: Code rewrite and numerous fixes (1.25.1)
 * v10: Add vectorizable state space (1.17.0)
 * v9: Code rewrite and numerous fixes (1.16.0)
@@ -254,7 +255,7 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
 
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "knights_archers_zombies_v11",
+        "name": "knights_archers_zombies_v12",
         "is_parallelizable": True,
         "render_fps": const.FPS,
         "has_manual_policy": True,
