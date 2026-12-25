@@ -55,6 +55,10 @@ from pettingzoo.utils.wrappers.reshape import (
     ReshapeObservationParallelV1,
     ReshapeObservationV1,
 )
+from pettingzoo.utils.wrappers.resize import (
+    ResizeObservationParallelV2,
+    ResizeObservationV2,
+)
 from pettingzoo.utils.wrappers.scale_action import (
     ScaleActionParallelV1,
     ScaleActionV1,
@@ -108,6 +112,8 @@ __all__ = [
     "RescaleObservationV1",
     "ReshapeObservationParallelV1",
     "ReshapeObservationV1",
+    "ResizeObservationParallelV2",
+    "ResizeObservationV2",
     "ScaleActionParallelV1",
     "ScaleActionV1",
     "StickyActionParallelV1",
