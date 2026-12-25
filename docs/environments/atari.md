@@ -84,23 +84,15 @@ The ALE has been studied extensively and a few notable problems have been identi
 
 ### Preprocessing
 
-PettingZoo includes native wrappers for several common Atari preprocessing steps.
-The resizing step below still uses [SuperSuit](https://github.com/Farama-Foundation/SuperSuit) until a native resize wrapper is available (tracked in [#1471](https://github.com/Farama-Foundation/PettingZoo/issues/1471)).
-Install SuperSuit if you need the resizing step:
-
-````bash
-pip install supersuit
-````
-
-Here is an AEC environment preprocessing example using the native wrappers where available:
+This example uses PettingZoo's native wrappers to preprocess observations from an AEC environment:
 
 ```python
-import supersuit
 from pettingzoo import make
-from pettingzoo.utils.wrappers import (
+from pettingzoo.wrappers import (
     FrameSkipV1,
     FrameStackV3,
     MaxObservationV1,
+    ResizeObservationV2,
     StickyActionV1,
 )
 
@@ -116,16 +108,14 @@ env = StickyActionV1(env, repeat_action_probability=0.25)
 # FrameSkipV1 (AEC) takes a fixed integer; FrameSkipParallelV1 also supports a range.
 env = FrameSkipV1(env, num_frames=4)
 
-# Resize to 84 x 84 (still requires SuperSuit until the native port is ready).
-env = supersuit.resize_v1(env, 84, 84)
+# Resize each frame before stacking.
+env = ResizeObservationV2(env, x_size=84, y_size=84)
 
 # Stack four frames; zero padding preserves SuperSuit frame_stack_v1 behavior.
 env = FrameStackV3(env, stack_size=4, initial="zeros")
 ```
 
-Omit the SuperSuit import and resizing call if you do not need smaller images;
-the remaining preprocessing steps use only PettingZoo. The imports above use
-`pettingzoo.utils.wrappers`, where the native wrappers are currently exposed.
+For a Parallel environment, use `ResizeObservationParallelV2` for the resizing step.
 
 ### Common Parameters
 
