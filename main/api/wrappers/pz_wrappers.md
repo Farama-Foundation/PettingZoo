@@ -5,6 +5,9 @@ PettingZoo includes the following types of wrappers:
 * [Conversion Wrappers](): wrappers for converting environments between the [AEC](../aec.md) and [Parallel](../parallel.md) APIs
 * [Utility Wrappers](): a set of wrappers which provide convenient reusable logic, such as enforcing turn order or clipping out-of-bounds actions.
 
+Import utility wrappers from `pettingzoo.wrappers`. Existing imports from
+`pettingzoo.utils` and `pettingzoo.utils.wrappers` remain supported.
+
 ## Conversion wrappers
 
 ### AEC to Parallel
@@ -64,7 +67,7 @@ To wrap an AEC environment:
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils import TerminateIllegalWrapper
+from pettingzoo.wrappers import TerminateIllegalWrapper
 
 env = make("aec", "classic/tictactoe-v3")
 env = TerminateIllegalWrapper(env, illegal_reward=-1)
@@ -86,7 +89,7 @@ To wrap a Parallel environment.
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils import BaseParallelWrapper
+from pettingzoo.wrappers import BaseParallelWrapper
 
 parallel_env = make("parallel", "butterfly/pistonball-v6", render_mode="human")
 parallel_env = BaseParallelWrapper(parallel_env)
@@ -110,7 +113,7 @@ environment’s reset and step return values.
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils import ClipOutOfBoundsWrapper
+from pettingzoo.wrappers import ClipOutOfBoundsWrapper
 
 parallel_env = make("parallel", "sisl/multiwalker-v10", render_mode="human")
 parallel_env = ClipOutOfBoundsWrapper(parallel_env)
@@ -133,7 +136,7 @@ For example, action `1` means stay still in discrete Pistonball:
 ```python
 import numpy as np
 from pettingzoo import make
-from pettingzoo.utils.wrappers import NanNoopParallelV1
+from pettingzoo.wrappers import NanNoopParallelV1
 
 env = NanNoopParallelV1(
     make("parallel", "butterfly/pistonball-v6", continuous=False),
@@ -159,7 +162,7 @@ For example, every NaN below becomes a random legal Connect Four move:
 ```python
 import numpy as np
 from pettingzoo import make
-from pettingzoo.utils.wrappers import NanRandomV1
+from pettingzoo.wrappers import NanRandomV1
 
 env = NanRandomV1(make("aec", "classic/connect_four-v3"))
 env.reset(seed=42)
@@ -177,7 +180,7 @@ Actions without NaNs pass through unchanged, even if the mask forbids them, and 
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils.wrappers import FrameSkipParallelV1
+from pettingzoo.wrappers import FrameSkipParallelV1
 
 env = FrameSkipParallelV1(
     make("parallel", "butterfly/pistonball-v6", continuous=False), num_frames=4
@@ -205,7 +208,7 @@ zero-like value from the agent’s space; dictionary observations containing
 `observation` and `action_mask` use an all-ones initial action mask.
 
 These classes replace SuperSuit’s `delay_observations_v0`. Import them from
-`pettingzoo.utils.wrappers` and wrap the corresponding environment with
+`pettingzoo.wrappers` and wrap the corresponding environment with
 `delay=...`. Rewards, termination flags, infos, and observation spaces are
 unchanged. An action mask is delayed with its observation, so a historical mask
 may differ from the environment’s current legal actions.
@@ -219,7 +222,7 @@ Discrete observations become one-hot arrays, and Dict and Tuple components are
 combined in their space order. Each agent keeps its own observation space.
 
 These classes replace SuperSuit’s `flatten_v0`. Import them from
-`pettingzoo.utils.wrappers` and wrap the environment for the corresponding API.
+`pettingzoo.wrappers` and wrap the environment for the corresponding API.
 
 ### Resizing observations
 
@@ -233,16 +236,16 @@ space bounds are transformed with the same resize operation, and non-image or
 empty observation spaces are rejected.
 
 These classes replace SuperSuit’s `resize_v1`. Import them from
-`pettingzoo.utils.wrappers` and wrap the environment with `x_size=...` and
+`pettingzoo.wrappers` and wrap the environment with `x_size=...` and
 `y_size=...`.
 
-### *class* pettingzoo.utils.wrappers.BaseWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.BaseWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Creates a wrapper around env parameter.
 
 All AECEnv wrappers should inherit from this base class
 
-### *class* pettingzoo.utils.wrappers.BlackDeathParallelV4(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, Any, ActionType])
+### *class* pettingzoo.wrappers.BlackDeathParallelV4(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, Any, ActionType])
 
 Keep the reset-time agent set visible until the whole episode ends.
 
@@ -264,24 +267,24 @@ the fixed agent set exposed by this wrapper.
 * **Parameters:**
   **env** – The Parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.TerminateIllegalWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], illegal_reward: float)
+### *class* pettingzoo.wrappers.TerminateIllegalWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], illegal_reward: float)
 
 This wrapper terminates the game with the current player losing in case of illegal values.
 
 * **Parameters:**
   **illegal_reward** – number that is the value of the player making an illegal move.
 
-### *class* pettingzoo.utils.wrappers.CaptureStdoutWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.CaptureStdoutWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Takes an environment which prints to terminal, and gives it an ansi render mode where it captures the terminal output and returns it as a string instead.
 
-### *class* pettingzoo.utils.wrappers.AssertOutOfBoundsWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.AssertOutOfBoundsWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Asserts if the action given to step is outside of the action space.
 
-### *class* pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[Any, Any, Any] | None = None)
+### *class* pettingzoo.wrappers.ClipOutOfBoundsWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[Any, Any, Any] | None = None)
 
-### *class* pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, Any])
+### *class* pettingzoo.wrappers.ClipOutOfBoundsWrapper(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, Any])
 
 Clips the input action to fit in the continuous action space (emitting a warning if it does so).
 
@@ -291,7 +294,7 @@ For Parallel environments, `step` takes an action dictionary and clips each
 agent’s action to that agent’s bounds. In-range actions pass through unchanged;
 NaNs and malformed shapes are rejected. The action spaces are unchanged.
 
-### *class* pettingzoo.utils.wrappers.ClipRewardV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], min_reward: float = -1, max_reward: float = 1)
+### *class* pettingzoo.wrappers.ClipRewardV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], min_reward: float = -1, max_reward: float = 1)
 
 Clips each agent’s per-step reward into `[min_reward, max_reward]`.
 
@@ -304,7 +307,7 @@ reports the sum of clipped steps. That is SuperSuit’s `clip_reward_v0`.
   * **min_reward** – Lower bound, inclusive. Default `-1`.
   * **max_reward** – Upper bound, inclusive. Default `1`.
 
-### *class* pettingzoo.utils.wrappers.ClipRewardParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], min_reward: float = -1, max_reward: float = 1)
+### *class* pettingzoo.wrappers.ClipRewardParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], min_reward: float = -1, max_reward: float = 1)
 
 Clips each agent’s per-step reward into `[min_reward, max_reward]`.
 
@@ -316,7 +319,7 @@ This one clips the reward dict that `step()` returns.
   * **min_reward** – Lower bound, inclusive. Default `-1`.
   * **max_reward** – Upper bound, inclusive. Default `1`.
 
-### *class* pettingzoo.utils.wrappers.OrderEnforcingWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.OrderEnforcingWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Checks if function calls or attribute access are in a disallowed order.
 
@@ -329,7 +332,7 @@ The following are raised:
   render(), step(), observe(), state(), agent_iter()
 * A warning if step() is called when there are no agents remaining.
 
-### *class* pettingzoo.utils.wrappers.NanNoopV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], no_op_action: ActionType)
+### *class* pettingzoo.wrappers.NanNoopV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], no_op_action: ActionType)
 
 Replaces a numeric action containing a NaN with a supplied no-op action.
 
@@ -346,7 +349,7 @@ checked on each replacement. Each replacement receives a copy of the value.
   * **env** – The AEC environment to wrap.
   * **no_op_action** – The no-op action, valid for all affected agents.
 
-### *class* pettingzoo.utils.wrappers.NanNoopParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], no_op_action: ActionType)
+### *class* pettingzoo.wrappers.NanNoopParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], no_op_action: ActionType)
 
 Replaces each numeric action containing a NaN with a supplied no-op action.
 
@@ -354,7 +357,7 @@ Each supplied action is checked independently and a warning is emitted for
 each replacement. Numeric scalars and arrays are supported. Actions without
 NaNs pass through unchanged, and the input dictionary is not modified.
 
-As in [`NanNoopV1`](#pettingzoo.utils.wrappers.NanNoopV1), the same caller-supplied no-op value must be valid
+As in [`NanNoopV1`](#pettingzoo.wrappers.NanNoopV1), the same caller-supplied no-op value must be valid
 in every affected agent’s action space. Known agents are checked at
 construction and the affected agent is checked on each replacement. Each
 replacement receives a copy. The advertised action spaces are not modified.
@@ -363,7 +366,7 @@ replacement receives a copy. The advertised action spaces are not modified.
   * **env** – The parallel environment to wrap.
   * **no_op_action** – The no-op action, valid for all affected agents.
 
-### *class* pettingzoo.utils.wrappers.NanRandomV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.NanRandomV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Replaces a numeric action containing a NaN with a random action.
 
@@ -387,7 +390,7 @@ unseeded stream.
 * **Parameters:**
   **env** – The AEC environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.NanRandomParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.NanRandomParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
 
 Replaces each numeric action containing a NaN with a random action.
 
@@ -395,16 +398,16 @@ Each supplied action is checked independently. A replacement is sampled from
 that agent’s action space, restricted to its `action_mask` when the
 agent’s latest dictionary observation or else its latest info has one, and a
 warning is emitted for each replacement. Masks follow the same rules as in
-[`NanRandomV1`](#pettingzoo.utils.wrappers.NanRandomV1).
+[`NanRandomV1`](#pettingzoo.wrappers.NanRandomV1).
 
 Numeric scalars and arrays are supported. Actions without NaNs pass through
 unchanged, and the input dictionary is not modified. The advertised action
-spaces are not modified. Seeding works as in [`NanRandomV1`](#pettingzoo.utils.wrappers.NanRandomV1).
+spaces are not modified. Seeding works as in [`NanRandomV1`](#pettingzoo.wrappers.NanRandomV1).
 
 * **Parameters:**
   **env** – The parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.NanZerosV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.NanZerosV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Replaces an action containing a NaN with the all-zeros action.
 
@@ -420,7 +423,7 @@ receiving an out-of-space replacement.
 * **Parameters:**
   **env** – The AEC environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.NanZerosParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.NanZerosParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
 
 Replaces an action containing a NaN with the all-zeros action.
 
@@ -436,7 +439,7 @@ receiving an out-of-space replacement.
 * **Parameters:**
   **env** – The parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.AgentIndicatorV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], type_only: bool = False)
+### *class* pettingzoo.wrappers.AgentIndicatorV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], type_only: bool = False)
 
 Adds an agent indicator to each observation.
 
@@ -447,7 +450,7 @@ their type.
   * **env** – The AEC environment to wrap.
   * **type_only** – Whether to indicate agent types instead of individual agents.
 
-### *class* pettingzoo.utils.wrappers.AgentIndicatorParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], type_only: bool = False)
+### *class* pettingzoo.wrappers.AgentIndicatorParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], type_only: bool = False)
 
 Adds an agent indicator to each observation.
 
@@ -458,7 +461,7 @@ their type.
   * **env** – The parallel environment to wrap.
   * **type_only** – Whether to indicate agent types instead of individual agents.
 
-### *class* pettingzoo.utils.wrappers.ColorReductionObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], mode: str = 'full')
+### *class* pettingzoo.wrappers.ColorReductionObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], mode: str = 'full')
 
 Reduces an image observation to a single channel.
 
@@ -471,7 +474,7 @@ the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W)
   * **env** – The AEC environment to wrap.
   * **mode** – One of “full”, “R”, “G”, “B”.
 
-### *class* pettingzoo.utils.wrappers.ColorReductionObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], mode: str = 'full')
+### *class* pettingzoo.wrappers.ColorReductionObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], mode: str = 'full')
 
 Reduces an image observation to a single channel.
 
@@ -484,7 +487,7 @@ the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W)
   * **env** – The parallel environment to wrap.
   * **mode** – One of “full”, “R”, “G”, “B”.
 
-### *class* pettingzoo.utils.wrappers.DelayObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], delay: int)
+### *class* pettingzoo.wrappers.DelayObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], delay: int)
 
 Add a fixed, per-agent delay to observations from an AEC environment.
 
@@ -504,7 +507,7 @@ Histories are cleared whenever the environment is reset.
   * **delay** – The number of that agent’s observation updates to delay. Must be
     a non-negative integer.
 
-### *class* pettingzoo.utils.wrappers.DelayObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], delay: int)
+### *class* pettingzoo.wrappers.DelayObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], delay: int)
 
 Add a fixed, per-agent delay to observations from a Parallel environment.
 
@@ -520,7 +523,7 @@ illegal. Histories are cleared whenever the environment is reset.
   * **delay** – The number of that agent’s observation updates to delay. Must be
     a non-negative integer.
 
-### *class* pettingzoo.utils.wrappers.DtypeObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], dtype: Any)
+### *class* pettingzoo.wrappers.DtypeObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], dtype: Any)
 
 Recasts each agent’s observation to `dtype`.
 
@@ -537,7 +540,7 @@ observations. Both match SuperSuit’s `dtype_v0`.
   * **env** – The AEC environment to wrap.
   * **dtype** – Anything `numpy.dtype` accepts, e.g. `np.float32`.
 
-### *class* pettingzoo.utils.wrappers.DtypeObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], dtype: Any)
+### *class* pettingzoo.wrappers.DtypeObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], dtype: Any)
 
 Recasts each agent’s observation to `dtype`.
 
@@ -554,21 +557,21 @@ observations. Both match SuperSuit’s `dtype_v0`.
   * **env** – The parallel environment to wrap.
   * **dtype** – Anything `numpy.dtype` accepts, e.g. `np.float32`.
 
-### *class* pettingzoo.utils.wrappers.FlattenObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.FlattenObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Flattens each agent’s observation into a 1D array.
 
 * **Parameters:**
   **env** – The AEC environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.FlattenObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.FlattenObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
 
 Flattens each agent’s observation into a 1D array.
 
 * **Parameters:**
   **env** – The parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.FrameSkipV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], num_frames: int)
+### *class* pettingzoo.wrappers.FrameSkipV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], num_frames: int)
 
 Repeats each agent’s action for `num_frames` of that agent’s turns.
 
@@ -587,13 +590,13 @@ Agents added during replaying appear in `agents` and get their first turn
 from the caller.
 
 `num_frames=1` leaves the environment unchanged. Unlike
-[`FrameSkipParallelV1`](#pettingzoo.utils.wrappers.FrameSkipParallelV1), only a fixed count is supported.
+[`FrameSkipParallelV1`](#pettingzoo.wrappers.FrameSkipParallelV1), only a fixed count is supported.
 
 * **Parameters:**
   * **env** – The AEC environment to wrap.
   * **num_frames** – Number of turns each supplied action is used for, at least 1.
 
-### *class* pettingzoo.utils.wrappers.FrameSkipParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], num_frames: int | tuple[int, int], default_action: ActionType | None = None)
+### *class* pettingzoo.wrappers.FrameSkipParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], num_frames: int | tuple[int, int], default_action: ActionType | None = None)
 
 Repeats each step’s actions for several steps of the wrapped environment.
 
@@ -620,7 +623,7 @@ are not reported.
     range with `1 <= low <= high`.
   * **default_action** – Action used for agents added partway through a call.
 
-### *class* pettingzoo.utils.wrappers.FrameStackV3(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[Any, Any, Any] | [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[Any, Any, Any] | None = None, stack_size: int = 4, stack_dim: int = -1, initial: str = 'first_obs')
+### *class* pettingzoo.wrappers.FrameStackV3(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[Any, Any, Any] | [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[Any, Any, Any] | None = None, stack_size: int = 4, stack_dim: int = -1, initial: str = 'first_obs')
 
 Stacks each agent’s last `stack_size` observations into one observation.
 
@@ -660,7 +663,7 @@ Either way, an agent that comes back starts a fresh history.
   * **stack_dim** – The axis to stack along, `-1` (last) or `0` (first).
   * **initial** – `"first_obs"` or `"zeros"`, what fills the history at first.
 
-### *class* pettingzoo.utils.wrappers.MaxObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], memory: int)
+### *class* pettingzoo.wrappers.MaxObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], memory: int)
 
 Replaces each agent’s observation with the elementwise max over its last `memory` observations.
 
@@ -673,7 +676,7 @@ Ported from SuperSuit’s max_observation_v0; the version suffix continues that 
   * **env** – The AEC environment to wrap.
   * **memory** – How many observations to take the max over. Must be a positive int.
 
-### *class* pettingzoo.utils.wrappers.MaxObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], memory: int)
+### *class* pettingzoo.wrappers.MaxObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], memory: int)
 
 Replaces each agent’s observation with the elementwise max over its last `memory` observations.
 
@@ -686,12 +689,12 @@ Ported from SuperSuit’s max_observation_v0; the version suffix continues that 
   * **env** – The parallel environment to wrap.
   * **memory** – How many observations to take the max over. Must be a positive int.
 
-### *class* pettingzoo.utils.wrappers.PadActionSpaceV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.PadActionSpaceV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Pads each agent’s action space up to one shared action space.
 
 The shared space covers the action spaces of `possible_agents`, built the same
-way as [`PadObservationsV1`](#pettingzoo.utils.wrappers.PadObservationsV1) builds its observation space: for Box spaces
+way as [`PadObservationsV1`](#pettingzoo.wrappers.PadObservationsV1) builds its observation space: for Box spaces
 the largest size along each axis, for Discrete spaces the range covering all of
 them. Every agent then reports that same space.
 
@@ -710,12 +713,12 @@ numbering.
 * **Parameters:**
   **env** – The AEC environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.PadActionSpaceParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.PadActionSpaceParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
 
 Pads each agent’s action space up to one shared action space.
 
 The shared space covers the action spaces of `possible_agents`, built the same
-way as [`PadObservationsParallelV1`](#pettingzoo.utils.wrappers.PadObservationsParallelV1) builds its observation space: for Box
+way as [`PadObservationsParallelV1`](#pettingzoo.wrappers.PadObservationsParallelV1) builds its observation space: for Box
 spaces the largest size along each axis, for Discrete spaces the range covering
 all of them. Every agent then reports that same space.
 
@@ -733,7 +736,7 @@ numbering.
 * **Parameters:**
   **env** – The parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.PadObservationsV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.PadObservationsV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Pads each agent’s observation up to one shared observation space.
 
@@ -755,7 +758,7 @@ numbering.
 * **Parameters:**
   **env** – The AEC environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.PadObservationsParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
+### *class* pettingzoo.wrappers.PadObservationsParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType])
 
 Pads each agent’s observation up to one shared observation space.
 
@@ -777,7 +780,7 @@ numbering.
 * **Parameters:**
   **env** – The parallel environment to wrap.
 
-### *class* pettingzoo.utils.wrappers.RescaleObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], min_obs: float = 0.0, max_obs: float = 1.0)
+### *class* pettingzoo.wrappers.RescaleObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], min_obs: float = 0.0, max_obs: float = 1.0)
 
 Linearly rescales each agent’s Box observation into a fixed range.
 
@@ -796,7 +799,7 @@ Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that nu
   * **min_obs** – Lower bound of the rescaled observations.
   * **max_obs** – Upper bound of the rescaled observations.
 
-### *class* pettingzoo.utils.wrappers.RescaleObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], min_obs: float = 0.0, max_obs: float = 1.0)
+### *class* pettingzoo.wrappers.RescaleObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], min_obs: float = 0.0, max_obs: float = 1.0)
 
 Linearly rescales each agent’s Box observation into a fixed range.
 
@@ -815,7 +818,7 @@ Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that nu
   * **min_obs** – Lower bound of the rescaled observations.
   * **max_obs** – Upper bound of the rescaled observations.
 
-### *class* pettingzoo.utils.wrappers.ReshapeObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], shape: tuple[int, ...])
+### *class* pettingzoo.wrappers.ReshapeObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], shape: tuple[int, ...])
 
 Reshapes each agent’s observation to the given shape.
 
@@ -826,7 +829,7 @@ Only works on Box observation spaces.
   * **env** – The AEC environment to wrap.
   * **shape** – The new observation shape. Must have as many elements as the old one.
 
-### *class* pettingzoo.utils.wrappers.ReshapeObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], shape: tuple[int, ...])
+### *class* pettingzoo.wrappers.ReshapeObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], shape: tuple[int, ...])
 
 Reshapes each agent’s observation to the given shape.
 
@@ -837,7 +840,7 @@ Only works on Box observation spaces.
   * **env** – The parallel environment to wrap.
   * **shape** – The new observation shape. Must have as many elements as the old one.
 
-### *class* pettingzoo.utils.wrappers.ResizeObservationV2(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
+### *class* pettingzoo.wrappers.ResizeObservationV2(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
 
 Resizes each agent’s 2D or 3D image observation to `(y_size, x_size)`.
 
@@ -857,7 +860,7 @@ numbering.
   * **linear_interp** – Use bilinear interpolation when `True`, or
     nearest-neighbor sampling when `False`.
 
-### *class* pettingzoo.utils.wrappers.ResizeObservationParallelV2(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
+### *class* pettingzoo.wrappers.ResizeObservationParallelV2(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
 
 Resizes each agent’s 2D or 3D image observation to `(y_size, x_size)`.
 
@@ -877,7 +880,7 @@ numbering.
   * **linear_interp** – Use bilinear interpolation when `True`, or
     nearest-neighbor sampling when `False`.
 
-### *class* pettingzoo.utils.wrappers.ScaleActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], scale: float)
+### *class* pettingzoo.wrappers.ScaleActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], scale: float)
 
 Scales the bounds of each agent’s Box action space by a constant factor.
 
@@ -898,7 +901,7 @@ becomes infinite, and actions there stay infinite.
   * **scale** – Non-zero factor applied to the action space bounds. A negative
     scale flips the bounds, so they are swapped to keep the Box valid.
 
-### *class* pettingzoo.utils.wrappers.ScaleActionParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], scale: float)
+### *class* pettingzoo.wrappers.ScaleActionParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], scale: float)
 
 Scales the bounds of each agent’s Box action space by a constant factor.
 
@@ -919,7 +922,7 @@ becomes infinite, and actions there stay infinite.
   * **scale** – Non-zero factor applied to the action space bounds. A negative
     scale flips the bounds, so they are swapped to keep the Box valid.
 
-### *class* pettingzoo.utils.wrappers.StickyActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], repeat_action_probability: float)
+### *class* pettingzoo.wrappers.StickyActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], repeat_action_probability: float)
 
 Repeats an agent’s previous action with probability `repeat_action_probability`.
 
@@ -941,7 +944,7 @@ be reproducible.
   * **repeat_action_probability** – Probability of using the previous action,
     in the interval [0, 1).
 
-### *class* pettingzoo.utils.wrappers.StickyActionParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], repeat_action_probability: float)
+### *class* pettingzoo.wrappers.StickyActionParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], repeat_action_probability: float)
 
 Repeats an agent’s previous action with probability `repeat_action_probability`.
 

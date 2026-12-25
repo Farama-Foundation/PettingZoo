@@ -28,21 +28,17 @@ Recording agent behavior serves several important purposes in RL development:
 - Catch training issues early
 - Create timelapse videos of learning
 
-<!-- py:currentmodule: pettingzoo.utils.wrappers -->
-
 PettingZoo provides `RecordVideo` for AEC environments and `RecordVideoParallel` for Parallel environments. Both wrappers function the same, using the underlying render() function of the environment, but AEC and Parallel environments have different interfaces. They generate MP4 videos from environment renderings. Create the environment with an image-producing render mode such as `rgb_array` and install the optional dependency with `pip install "pettingzoo[other]"`.
 
 We’ll show how to record every episode during evaluation and periodically during training using an AEC environment.
 
 ## Recording Every Episode (Evaluation)
 
-<!-- py:currentmodule: pettingzoo.utils.wrappers -->
-
 When evaluating a trained agent, you typically want to record several episodes to understand average performance and consistency. Here is how to use `RecordVideo` with an AEC environment.
 
 ```python
 from pettingzoo.classic import connect_four_v3
-from pettingzoo.utils.wrappers import RecordVideo
+from pettingzoo.wrappers import RecordVideo
 import numpy as np
 
 # Configuration
@@ -119,8 +115,6 @@ Average player_0 reward: 0.00 ± 1.00
 Average episode length: 40.0 steps
 ```
 
-<!-- py:currentmodule: pettingzoo.utils.wrappers -->
-
 In the script above, `RecordVideo` saves videos with filenames like `eval-episode-0.mp4` in the specified folder. The `episode_trigger=lambda x: True` ensures every episode is recorded. PettingZoo does not include a `RecordEpisodeStatistics` wrapper, so the example collects its own per-episode returns and lengths.
 
 ## Recording During Training (Periodic)
@@ -131,7 +125,7 @@ During training, you’ll run hundreds or thousands of episodes, so recording ev
 import logging
 
 from pettingzoo.classic import connect_four_v3
-from pettingzoo.utils.wrappers import RecordVideo
+from pettingzoo.wrappers import RecordVideo
 
 # Training configuration
 training_period = 250           # Record video every 250 episodes

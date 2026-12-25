@@ -25,7 +25,7 @@ Clips rewards to between lower_bound and upper_bound. This is a popular way of h
 
 Clips Box actions to be within the high and low bounds of the action space. This is a standard transformation applied to environments with continuous action spaces to keep the action passed to the environment within the specified bounds.
 
-PettingZoo provides the native [`ClipOutOfBoundsWrapper`](pz_wrappers.md#pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper) for both AEC and Parallel environments. Unlike `clip_actions_v0`, it warns when clipping and rejects NaN actions.
+PettingZoo provides the native [`ClipOutOfBoundsWrapper`](pz_wrappers.md#pettingzoo.wrappers.ClipOutOfBoundsWrapper) for both AEC and Parallel environments. Unlike `clip_actions_v0`, it warns when clipping and rejects NaN actions.
 
 ### color_reduction_v0(env, mode='full')
 
@@ -43,7 +43,7 @@ flattens observations into a 1D array.
 
 Skips num_frames number of frames by reapplying old actions over and over. Observations skipped over are ignored. Rewards skipped over are accumulated. Like Gymnasium Atari’s frameskip parameter, num_frames can also be a tuple (min_skip, max_skip), which indicates a range of possible skip lengths which are randomly chosen from (in single agent environments only).
 
-PettingZoo provides the native [`FrameSkipV1`](pz_wrappers.md#pettingzoo.utils.wrappers.FrameSkipV1) and [`FrameSkipParallelV1`](pz_wrappers.md#pettingzoo.utils.wrappers.FrameSkipParallelV1) wrappers. The Parallel version also accepts a `(low, high)` range.
+PettingZoo provides the native [`FrameSkipV1`](pz_wrappers.md#pettingzoo.wrappers.FrameSkipV1) and [`FrameSkipParallelV1`](pz_wrappers.md#pettingzoo.wrappers.FrameSkipParallelV1) wrappers. The Parallel version also accepts a `(low, high)` range.
 
 ### delay_observations_v0(env, delay)
 

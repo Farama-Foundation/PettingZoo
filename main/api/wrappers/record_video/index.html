@@ -497,7 +497,7 @@
 <h2>Recording Every Episode (Evaluation)<a class="headerlink" href="#recording-every-episode-evaluation" title="Link to this heading">¶</a></h2>
 <p>When evaluating a trained agent, you typically want to record several episodes to understand average performance and consistency. Here is how to use <code class="xref py py-class docutils literal notranslate"><span class="pre">RecordVideo</span></code> with an AEC environment.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.classic</span><span class="w"> </span><span class="kn">import</span> <span class="n">connect_four_v3</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordVideo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordVideo</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="c1"># Configuration</span>
@@ -580,7 +580,7 @@ Average episode length: 40.0 steps
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.classic</span><span class="w"> </span><span class="kn">import</span> <span class="n">connect_four_v3</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordVideo</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordVideo</span>
 
 <span class="c1"># Training configuration</span>
 <span class="n">training_period</span> <span class="o">=</span> <span class="mi">250</span>           <span class="c1"># Record video every 250 episodes</span>

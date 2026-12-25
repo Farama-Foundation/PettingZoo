@@ -810,19 +810,13 @@
 </section>
 <section id="preprocessing">
 <h2>Preprocessing<a class="headerlink" href="#preprocessing" title="Link to this heading">¶</a></h2>
-<p>PettingZoo includes native wrappers for several common Atari preprocessing steps.
-The resizing step below still uses <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">SuperSuit</a> until a native resize wrapper is available (tracked in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/issues/1471">#1471</a>).
-Install SuperSuit if you need the resizing step:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>supersuit
-</pre></div>
-</div>
-<p>Here is an AEC environment preprocessing example using the native wrappers where available:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">supersuit</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<p>This example uses PettingZoo’s native wrappers to preprocess observations from an AEC environment:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">FrameSkipV1</span><span class="p">,</span>
     <span class="n">FrameStackV3</span><span class="p">,</span>
     <span class="n">MaxObservationV1</span><span class="p">,</span>
+    <span class="n">ResizeObservationV2</span><span class="p">,</span>
     <span class="n">StickyActionV1</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -838,16 +832,14 @@ Install SuperSuit if you need the resizing step:</p>
 <span class="c1"># FrameSkipV1 (AEC) takes a fixed integer; FrameSkipParallelV1 also supports a range.</span>
 <span class="n">env</span> <span class="o">=</span> <span class="n">FrameSkipV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">num_frames</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 
-<span class="c1"># Resize to 84 x 84 (still requires SuperSuit until the native port is ready).</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">supersuit</span><span class="o">.</span><span class="n">resize_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">84</span><span class="p">,</span> <span class="mi">84</span><span class="p">)</span>
+<span class="c1"># Resize each frame before stacking.</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">ResizeObservationV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
 
 <span class="c1"># Stack four frames; zero padding preserves SuperSuit frame_stack_v1 behavior.</span>
 <span class="n">env</span> <span class="o">=</span> <span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">stack_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Omit the SuperSuit import and resizing call if you do not need smaller images;
-the remaining preprocessing steps use only PettingZoo. The imports above use
-<code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code>, where the native wrappers are currently exposed.</p>
+<p>For a Parallel environment, use <code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code> for the resizing step.</p>
 </section>
 <section id="common-parameters">
 <h2>Common Parameters<a class="headerlink" href="#common-parameters" title="Link to this heading">¶</a></h2>
