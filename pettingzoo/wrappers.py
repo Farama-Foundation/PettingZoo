@@ -72,6 +72,10 @@ from pettingzoo.utils.wrappers.transform_action import (
     TransformActionParallelV2,
     TransformActionV2,
 )
+from pettingzoo.utils.wrappers.transform_observation import (
+    TransformObservationParallelV1,
+    TransformObservationV1,
+)
 
 __all__ = [
     "AgentIndicatorParallelV1",
@@ -125,4 +129,6 @@ __all__ = [
     "TerminateIllegalWrapper",
     "TransformActionParallelV2",
     "TransformActionV2",
+    "TransformObservationParallelV1",
+    "TransformObservationV1",
 ]

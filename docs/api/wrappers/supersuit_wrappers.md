@@ -28,6 +28,7 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs. |
 | `color_reduction_v0` | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel. |
 | `dtype_v0` | `DtypeObservationV1` | `DtypeObservationParallelV1` | Cast observations before rescaling. |
+| `observation_lambda_v0` | `TransformObservationV1` | `TransformObservationParallelV1` | Transform observations and their spaces per agent. For monotone Box transforms the space can be inferred. |
 | `flatten_v0` | `FlattenObservationV1` | `FlattenObservationParallelV1` | Flatten observations into vectors. |
 | `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
 | `delay_observations_v0` | `DelayObservationV1` | `DelayObservationParallelV1` | Delay each agent’s observations by a fixed number of steps. |
@@ -49,11 +50,11 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 
 ## Batching games for training
 
-Vector runners manage game instances and resets. Apply preprocessing inside each factory so every game has its own frame history.
+Wrappers transform one game at a time. Vector runners live in `pettingzoo.utils.vector` because they batch multiple games and manage their resets. The SB3 adapter lives separately in `pettingzoo.utils.sb3` so Gymnasium users can run these games without installing SB3. Apply preprocessing inside each factory so every game has its own frame history.
 
 * Replace `pettingzoo_env_to_vec_env_v1(env)` with `SyncParallelVectorEnv([make_game])` from `pettingzoo.utils.vector`.
 * Replace `concat_vec_envs_v1` with a list of factories, one per game. Each game contributes one slot per agent in `possible_agents` order. Use `single_observation_space` and `single_action_space` for the policy.
-* Replace `stable_baselines3_vec_env_v0` or `base_class="stable_baselines3"` with `SB3ParallelVecEnv([make_game] * 8)` from `pettingzoo.utils.sb3`. This optional adapter requires Stable-Baselines3. It runs games synchronously and translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.
+* Replace `stable_baselines3_vec_env_v0` or `base_class="stable_baselines3"` with `SB3ParallelVecEnv([make_game] * 8)` from `pettingzoo.utils.sb3`. This optional adapter requires Stable-Baselines3. It translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.
 
 ```python
 from pettingzoo import make
@@ -68,6 +69,19 @@ assert games.num_envs == 10
 observations, rewards, terminated, truncated, infos = games.step(games.action_space.sample())
 games.close()
 ```
+
+### Training examples
+
+| Tutorial | Runner | Games × agents | Policy slots |
+| --- | --- | --- | --- |
+| CleanRL advanced (Pong) | `SyncParallelVectorEnv` | 8 × 2 by default | 16 |
+| SB3 Knights-Archers-Zombies | `SB3ParallelVecEnv` with `BlackDeathParallelV4` | 8 × 4 | 32 |
+| SB3 Multiwalker | `SB3ParallelVecEnv` | 8 × 3 | 24 |
+| SB3 Pistonball | `SB3ParallelVecEnv` with `num_workers=2` | 4 × 20 | 80 |
+
+CleanRL's `--num-envs` counts agent slots. Use a positive multiple of two for Pong. SB3 exposes the observation and action spaces of a single agent and expects an action batch covering every slot.
+
+By default, SB3 runs games in the training process. To replace Pistonball's `concat_vec_envs_v1(..., 4, num_cpus=2, base_class="stable_baselines3")`, use `SB3ParallelVecEnv([make_game] * 4, num_workers=2)`. This uses `AsyncParallelVectorEnv` to run two games per worker. Put the training entry point under `if __name__ == "__main__":` so spawned processes can import the script safely. Close the adapter when training ends to release the workers.
 
 All slots must have matching observation and action spaces. Agents in a game must finish together. For environments with early departures, apply `BlackDeathParallelV4` inside the factory, as in the [Knights-Archers-Zombies tutorial](../../tutorials/sb3/kaz.md). The adapter resets a whole game together and does not support per-agent reset options.
 

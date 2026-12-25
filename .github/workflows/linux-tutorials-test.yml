@@ -18,7 +18,7 @@ jobs:
 
             matrix:
                 # Exercise each tutorial once on PRs and check the oldest and newest versions on main.
-                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.14"]') }}
+                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.15"]') }}
                 tutorial: [Tianshou, CustomEnvironment, CleanRL, SB3/connect_four, SB3/kaz, SB3/test]  # TODO: fix tutorials and add back Ray.
                 # LangChain runs in its own job below: it needs CPU-only torch and a cached model download.
         steps:
@@ -31,6 +31,10 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install python3-opengl xvfb parallel
+                  # Tianshou needs h5py, which builds from source on Python 3.15.
+                  if [ "${{ matrix.tutorial }}" = "Tianshou" ]; then
+                    sudo apt-get install -y libhdf5-dev pkg-config
+                  fi
                   export PATH=/path/to/parallel:$PATH
                   export root_dir=$(pwd)
                   cd tutorials/${{ matrix.tutorial }}
