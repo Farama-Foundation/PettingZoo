@@ -27,10 +27,9 @@ To follow this tutorial, you will need to install the dependencies shown below. 
 
 ```text
 agilerl==2.2.1; python_version >= '3.11' and python_version < '3.12'
-pettingzoo[classic,atari]>=1.27.0
+pettingzoo[classic,atari]>=1.28.0
 mpe2>=1.0.0
 AutoROM>=0.6.1
-SuperSuit>=3.9.0
 torch>=2.0.1
 numpy>=1.24.2
 tqdm>=4.65.0

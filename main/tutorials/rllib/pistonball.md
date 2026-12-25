@@ -7,10 +7,9 @@ This tutorial shows how to train [Proximal Policy Optimization](https://docs.ray
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-pettingzoo[classic,butterfly]>=1.27.0
+pettingzoo[classic,butterfly]>=1.28.0
 Pillow>=9.4.0
 ray[rllib]==2.57.0
-SuperSuit>=3.9.0
 torch>=1.13.1
 tensorflow-probability>=0.19.0
 ```
@@ -31,7 +30,6 @@ import os
 from pathlib import Path
 
 import ray
-import supersuit as ss
 from ray import tune
 from ray.rllib.algorithms.ppo import PPO, PPOConfig
 from ray.rllib.core.rl_module.default_model_config import DefaultModelConfig
@@ -39,6 +37,7 @@ from ray.rllib.env.wrappers.pettingzoo_env import ParallelPettingZooEnv
 from ray.tune.registry import register_env
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
 
 # Conv stack applied to each agent's (84, 84, 3) observation, as
 # [num_out_channels, kernel, stride, padding] entries. Valid padding preserves
@@ -66,11 +65,11 @@ def env_creator(args):
         ball_elasticity=1.5,
         max_cycles=125,
     )
-    env = ss.color_reduction_v0(env, mode="B")
-    env = ss.dtype_v0(env, "float32")
-    env = ss.resize_v1(env, x_size=84, y_size=84)
-    env = ss.normalize_obs_v0(env, env_min=0, env_max=1)
-    env = ss.frame_stack_v1(env, 3)
+    env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+    env = wrappers.DtypeObservationParallelV1(env, "float32")
+    env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+    env = wrappers.RescaleObservationParallelV1(env, min_obs=0, max_obs=1)
+    env = wrappers.FrameStackV3(env, 3, initial="zeros")
     return env
 
 

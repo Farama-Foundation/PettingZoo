@@ -299,7 +299,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../api/parallel/">Parallel API</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/wrappers/">Wrappers</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/supersuit_wrappers/">Supersuit Wrappers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/supersuit_wrappers/">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -468,25 +468,17 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="sb3-ppo-for-knights-archers-zombies">
 <h1>SB3: PPO for Knights-Archers-Zombies<a class="headerlink" href="#sb3-ppo-for-knights-archers-zombies" title="Link to this heading">¶</a></h1>
-<p>This tutorial shows how to train agents using <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html">Proximal Policy Optimization</a> (PPO) on the <a class="reference internal" href="../../../environments/butterfly/knights_archers_zombies/"><span class="doc std std-doc">Knights-Archers-Zombies</span></a> environment (<a class="reference internal" href="../../../api/aec/"><span class="doc std std-doc">AEC</span></a>).</p>
-<p>We use SuperSuit to create vectorized environments, leveraging multithreading to speed up training (see SB3’s <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html">vector environments documentation</a>).</p>
+<p>This tutorial shows how to train agents using <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html">Proximal Policy Optimization</a> (PPO) on the <a class="reference internal" href="../../../environments/butterfly/knights_archers_zombies/"><span class="doc std std-doc">Knights-Archers-Zombies</span></a> environment using the <a class="reference internal" href="../../../api/parallel/"><span class="doc std std-doc">Parallel API</span></a> for training and the <a class="reference internal" href="../../../api/aec/"><span class="doc std std-doc">AEC API</span></a> for evaluation.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv</span></code> runs eight games synchronously. Each game contributes one <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html">SB3 vector slot</a> per agent, so all agents train the same policy. Wrap each game in <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code> to keep those slots stable. Agents that leave early receive blank observations and zero rewards on subsequent steps until the game ends.</p>
 <p>After training and evaluation, this script will launch a demo game using human rendering. Trained models are saved and loaded from disk (see SB3’s <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/guide/save_format.html">model saving documentation</a>).</p>
-<p>If the observation space is visual (<code class="docutils literal notranslate"><span class="pre">vector_state=False</span></code> in <code class="docutils literal notranslate"><span class="pre">env_kwargs</span></code>), we pre-process using color reduction, resizing, and frame stacking, and use a <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html#stable_baselines3.ppo.CnnPolicy">CNN</a> policy.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This environment has a visual (3-dimensional) observation space, so we use a CNN feature extractor.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This environment allows agents to spawn and die, so it requires using SuperSuit’s Black Death wrapper, which provides blank observations to dead agents rather than removing them from the environment.</p>
-</div>
+<p>The example uses an MLP with <code class="docutils literal notranslate"><span class="pre">obs_method=&quot;vector&quot;</span></code>. For a CNN, set <code class="docutils literal notranslate"><span class="pre">obs_method=&quot;image&quot;</span></code>. Both training and evaluation select the blue channel, resize each frame to 84 × 84 pixels and stack three frames in image mode.</p>
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[butterfly]&gt;=1.27.0
-stable-baselines3&gt;=2.0.0
-supersuit&gt;=3.9.0
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[butterfly]&gt;=1.28.0
+stable-baselines3&gt;=2.2.1
 pillow&gt;=8.0.1
+gymnasium&gt;=1.1.0
 </pre></div>
 </div>
 </section>
@@ -495,9 +487,9 @@ pillow&gt;=8.0.1
 <p>The following code should run without any issues. The comments are designed to help you understand how to use PettingZoo with SB3. If you have any questions, please feel free to ask in the <a class="reference external" href="https://discord.gg/nhvKkYa6qX">Discord server</a>.</p>
 <section id="training-and-evaluation">
 <h3>Training and Evaluation<a class="headerlink" href="#training-and-evaluation" title="Link to this heading">¶</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment using SuperSuit vector envs.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment with a shared policy.</span>
 
-<span class="sd">This environment requires using SuperSuit's Black Death wrapper, to handle agent death.</span>
+<span class="sd">This environment requires using BlackDeathParallelV4 to handle agent death.</span>
 
 <span class="sd">For more information, see https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html</span>
 
@@ -508,44 +500,41 @@ pillow&gt;=8.0.1
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">supersuit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ss</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stable_baselines3</span><span class="w"> </span><span class="kn">import</span> <span class="n">PPO</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stable_baselines3.ppo</span><span class="w"> </span><span class="kn">import</span> <span class="n">CnnPolicy</span><span class="p">,</span> <span class="n">MlpPolicy</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.sb3</span><span class="w"> </span><span class="kn">import</span> <span class="n">SB3ParallelVecEnv</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">train</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10_000</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">):</span>
-    <span class="c1"># Train a single model to play as each agent in an AEC environment</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="n">env_id</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_game</span><span class="p">():</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="n">env_id</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">)</span>
 
-    <span class="c1"># Add black death wrapper so the number of agents stays constant</span>
-    <span class="c1"># MarkovVectorEnv does not support environments with varying numbers of active agents unless black_death is set to True</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">black_death_v3</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+        <span class="c1"># Add black death wrapper so the number of agents stays constant</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">BlackDeathParallelV4</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
 
-    <span class="c1"># Pre-process using SuperSuit</span>
-    <span class="n">visual_observation</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">vector_state</span>
-    <span class="k">if</span> <span class="n">visual_observation</span><span class="p">:</span>
-        <span class="c1"># If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">color_reduction_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">resize_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">frame_stack_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+        <span class="n">visual_observation</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">vector_state</span>
+        <span class="k">if</span> <span class="n">visual_observation</span><span class="p">:</span>
+            <span class="c1"># If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking</span>
+            <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
+            <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationParallelV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
+            <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">env</span>
 
-    <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
-    <span class="n">env_name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"pettingzoo_env"</span><span class="p">))</span>
-
+    <span class="n">env</span> <span class="o">=</span> <span class="n">SB3ParallelVecEnv</span><span class="p">([</span><span class="n">make_game</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
+    <span class="n">env_name</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Starting training on </span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">pettingzoo_env_to_vec_env_v1</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">concat_vec_envs_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">num_cpus</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">base_class</span><span class="o">=</span><span class="s2">"stable_baselines3"</span><span class="p">)</span>
-
-    <span class="c1"># Use a CNN policy if the observation space is visual</span>
+    <span class="n">visual_observation</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span>
     <span class="n">model</span> <span class="o">=</span> <span class="n">PPO</span><span class="p">(</span>
         <span class="n">CnnPolicy</span> <span class="k">if</span> <span class="n">visual_observation</span> <span class="k">else</span> <span class="n">MlpPolicy</span><span class="p">,</span>
         <span class="n">env</span><span class="p">,</span>
         <span class="n">verbose</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
         <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
     <span class="p">)</span>
 
@@ -564,13 +553,12 @@ pillow&gt;=8.0.1
     <span class="c1"># Evaluate a trained agent vs a random agent</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="n">env_id</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="n">render_mode</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">)</span>
 
-    <span class="c1"># Pre-process using SuperSuit</span>
     <span class="n">visual_observation</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">vector_state</span>
     <span class="k">if</span> <span class="n">visual_observation</span><span class="p">:</span>
         <span class="c1"># If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">color_reduction_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">resize_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">frame_stack_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Starting evaluation on </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">!s}</span><span class="s2"> (num_games=</span><span class="si">{</span><span class="n">num_games</span><span class="si">}</span><span class="s2">, render_mode=</span><span class="si">{</span><span class="n">render_mode</span><span class="si">}</span><span class="s2">)"</span>
@@ -582,7 +570,7 @@ pillow&gt;=8.0.1
         <span class="p">)</span>
     <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"Policy not found."</span><span class="p">)</span>
-        <span class="n">exit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 
     <span class="n">model</span> <span class="o">=</span> <span class="n">PPO</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">latest_policy</span><span class="p">)</span>
 

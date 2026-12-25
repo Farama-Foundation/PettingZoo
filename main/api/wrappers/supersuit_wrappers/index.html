@@ -87,7 +87,7 @@
         <link rel="canonical" href="https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers/" />
 
     <link rel="shortcut icon" href="../../../_static/favicon.svg"/><!-- Generated with Sphinx 9.2.0 and Celshast 0.0.4 -->
-        <title>Supersuit Wrappers - PettingZoo Documentation</title>
+        <title>Preprocessing and migration guide - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/celshast.css?v=c1bb3f29" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -299,7 +299,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../parallel/">Parallel API</a></li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../">Wrappers</a><input checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Supersuit Wrappers</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -465,152 +465,164 @@
           </div>
           <article role="main">
             
-            <section class="tex2jax_ignore mathjax_ignore" id="supersuit-wrappers">
-<h1>Supersuit Wrappers<a class="headerlink" href="#supersuit-wrappers" title="Link to this heading">¶</a></h1>
-<p>The <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">SuperSuit</a> companion package (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">supersuit</span></code>) includes a collection of pre-processing functions which can applied to both <a class="reference internal" href="../../aec/"><span class="doc std std-doc">AEC</span></a> and <a class="reference internal" href="../../parallel/"><span class="doc std std-doc">Parallel</span></a> environments.</p>
-<p>To convert <a class="reference internal" href="../../../environments/atari/space_invaders/"><span class="doc std std-doc">space invaders</span></a> to a greyscale observation space and stack the last 4 frames:</p>
+            <section class="tex2jax_ignore mathjax_ignore" id="preprocessing-and-migration-guide">
+<h1>Preprocessing and migration guide<a class="headerlink" href="#preprocessing-and-migration-guide" title="Link to this heading">¶</a></h1>
+<p>Import preprocessing wrappers from <code class="docutils literal notranslate"><span class="pre">pettingzoo.wrappers</span></code>. Start with the environment, then apply each transformation in the order you want it to run. For example, reducing each RGB frame to grayscale before stacking gives one channel per frame.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">supersuit</span><span class="w"> </span><span class="kn">import</span> <span class="n">color_reduction_v0</span><span class="p">,</span> <span class="n">frame_stack_v1</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
 
 <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"atari/space_invaders-v2"</span><span class="p">)</span>
-
-<span class="n">env</span> <span class="o">=</span> <span class="n">frame_stack_v1</span><span class="p">(</span><span class="n">color_reduction_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="s1">'full'</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"full"</span><span class="p">)</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">observation</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">last</span><span class="p">()</span>
+<span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </pre></div>
 </div>
-<section id="included-functions">
-<h2>Included Functions<a class="headerlink" href="#included-functions" title="Link to this heading">¶</a></h2>
-<p>Supersuit includes the following wrappers:</p>
-<dl class="py function">
-<dt class="sig sig-object py" id="clip_reward_v0">
-<span class="sig-name descname"><span class="pre">clip_reward_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clip_reward_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Clips rewards to between lower_bound and upper_bound. This is a popular way of handling rewards with significant variance of magnitude, especially in Atari environments.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="clip_actions_v0">
-<span class="sig-name descname"><span class="pre">clip_actions_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#clip_actions_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Clips Box actions to be within the high and low bounds of the action space. This is a standard transformation applied to environments with continuous action spaces to keep the action passed to the environment within the specified bounds.</p>
-<p>PettingZoo provides the native <a class="reference internal" href="../pz_wrappers/#pettingzoo.wrappers.ClipOutOfBoundsWrapper" title="pettingzoo.wrappers.ClipOutOfBoundsWrapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></a> for both AEC and Parallel environments. Unlike <code class="docutils literal notranslate"><span class="pre">clip_actions_v0</span></code>, it warns when clipping and rejects NaN actions.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="color_reduction_v0">
-<span class="sig-name descname"><span class="pre">color_reduction_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#color_reduction_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Simplifies color information in graphical ((x,y,3) shaped) environments. <cite>mode=’full’</cite> fully greyscales of the observation. This can be computationally intensive. Arguments of ‘R’, ‘G’ or ‘B’ just take the corresponding R, G or B color channel from observation. This is much faster and is generally sufficient.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="dtype_v0">
-<span class="sig-name descname"><span class="pre">dtype_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dtype_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Recasts your observation as a certain dtype. Many graphical games return <cite>uint8</cite> observations, while neural networks generally want <cite>float16</cite> or <cite>float32</cite>. <cite>dtype</cite> can be anything NumPy would except as a dtype argument (e.g. np.dtype classes or strings).</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="flatten_v0">
-<span class="sig-name descname"><span class="pre">flatten_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#flatten_v0" title="Link to this definition">¶</a></dt>
-<dd><p>flattens observations into a 1D array.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="frame_skip_v0">
-<span class="sig-name descname"><span class="pre">frame_skip_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_frames</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#frame_skip_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Skips <cite>num_frames</cite> number of frames by reapplying old actions over and over. Observations skipped over are ignored. Rewards skipped over are accumulated. Like Gymnasium Atari’s frameskip parameter, <cite>num_frames</cite> can also be a tuple <cite>(min_skip, max_skip)</cite>, which indicates a range of possible skip lengths which are randomly chosen from (in single agent environments only).</p>
-<p>PettingZoo provides the native <a class="reference internal" href="../pz_wrappers/#pettingzoo.wrappers.FrameSkipV1" title="pettingzoo.wrappers.FrameSkipV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameSkipV1</span></code></a> and <a class="reference internal" href="../pz_wrappers/#pettingzoo.wrappers.FrameSkipParallelV1" title="pettingzoo.wrappers.FrameSkipParallelV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></a> wrappers. The Parallel version also accepts a <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> range.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="delay_observations_v0">
-<span class="sig-name descname"><span class="pre">delay_observations_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delay</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#delay_observations_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Delays observation by <cite>delay</cite> frames. Before <cite>delay</cite> frames have been executed, the observation is all zeros. Along with frame_skip, this is the preferred way to implement reaction time for high FPS games.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="sticky_actions_v0">
-<span class="sig-name descname"><span class="pre">sticky_actions_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repeat_action_probability</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#sticky_actions_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Assigns a probability of an old action “sticking” to the environment and not updating as requested. This is to prevent agents from learning predefined action patterns in highly deterministic games like Atari. Note that the stickiness is cumulative, so an action has a repeat_action_probability^2 chance of an action sticking for two turns in a row, etc. This is the recommended way of adding randomness to Atari by <em>“Machado et al. (2018), “Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents”</em></p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="frame_stack_v1">
-<span class="sig-name descname"><span class="pre">frame_stack_v1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_frames</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#frame_stack_v1" title="Link to this definition">¶</a></dt>
-<dd><p>Stacks the most recent frames. For vector games observed via plain vectors (1D arrays), the output is just concatenated to a longer 1D array. 2D or 3D arrays are stacked to be taller 3D arrays. At the start of the game, frames that don’t yet exist are filled with 0s. <cite>num_frames=1</cite> is analogous to not using this function.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="max_observation_v0">
-<span class="sig-name descname"><span class="pre">max_observation_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">memory</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#max_observation_v0" title="Link to this definition">¶</a></dt>
-<dd><p>The resulting observation becomes the max over <cite>memory</cite> number of prior frames. This is important for Atari environments, as many games have elements that are intermitently flashed on the instead of being constant, due to the peculiarities of the console and CRT TVs. The OpenAI baselines MaxAndSkip Atari wrapper is equivalent to doing <cite>memory=2</cite> and then a  <cite>frame_skip</cite> of 4.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="normalize_obs_v0">
-<span class="sig-name descname"><span class="pre">normalize_obs_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">env_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">env_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#normalize_obs_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Linearly scales observations to the range <cite>env_min</cite> (default 0) to <cite>env_max</cite> (default 1), given the known minimum and maximum observation values defined in the observation space. Only works on Box observations with float32 or float64 dtypes and finite bounds. If you wish to normalize another type, you can first apply the dtype wrapper to convert your type to float32 or float64.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="reshape_v0">
-<span class="sig-name descname"><span class="pre">reshape_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#reshape_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Reshapes observations into given shape.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="resize_v1">
-<span class="sig-name descname"><span class="pre">resize_v1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linear_interp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#resize_v1" title="Link to this definition">¶</a></dt>
-<dd><p>Performs interpolation to up-size or down-size observation image using area interpolation by default. Linear interpolation is also available by setting <cite>linear_interp=True</cite> (it’s faster and better for up-sizing). This wrapper is only available for 2D or 3D observations, and only makes sense if the observation is an image.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="nan_noop_v0">
-<span class="sig-name descname"><span class="pre">nan_noop_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#nan_noop_v0" title="Link to this definition">¶</a></dt>
-<dd><p>If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a no operation action in its place. The noop action is accepted as an argument in the <cite>step(action, no_op_action)</cite> function.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="nan_zeros_v0">
-<span class="sig-name descname"><span class="pre">nan_zeros_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#nan_zeros_v0" title="Link to this definition">¶</a></dt>
-<dd><p>If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a zeros action in its place.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="nan_random_v0">
-<span class="sig-name descname"><span class="pre">nan_random_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#nan_random_v0" title="Link to this definition">¶</a></dt>
-<dd><p>If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a random action in its place. The random action will be retrieved from the action mask.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="scale_actions_v0">
-<span class="sig-name descname"><span class="pre">scale_actions_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#scale_actions_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Scales the high and low bounds of the action space by the <cite>scale</cite> argument in __init__(). Additionally, scales any actions by the same value when step() is called.</p>
-</dd></dl>
-
+<section id="migrating-from-supersuit">
+<h2>Migrating from SuperSuit<a class="headerlink" href="#migrating-from-supersuit" title="Link to this heading">¶</a></h2>
+<p>Choose the column matching the API of the environment you wrap. See the <a class="reference internal" href="../pz_wrappers/"><span class="std std-doc">wrapper reference</span></a> for details and the <a class="reference internal" href="../../../environments/atari/#preprocessing"><span class="std std-ref">Atari preprocessing example</span></a> for a longer pipeline.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Former function</p></th>
+<th class="head"><p>AEC class</p></th>
+<th class="head"><p>Parallel class</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clip_reward_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ClipRewardV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ClipRewardParallelV1</span></code></p></td>
+<td><p>Limit rewards with <code class="docutils literal notranslate"><span class="pre">min_reward</span></code> and <code class="docutils literal notranslate"><span class="pre">max_reward</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">clip_actions_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></p></td>
+<td><p>Clip continuous actions to their Box bounds, warn when clipping and reject NaNs.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">color_reduction_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationParallelV1</span></code></p></td>
+<td><p>Convert RGB to grayscale or select a channel.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dtype_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DtypeObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DtypeObservationParallelV1</span></code></p></td>
+<td><p>Cast observations before rescaling.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationParallelV1</span></code></p></td>
+<td><p>Flatten observations into vectors.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></p></td>
+<td><p>Repeat actions and accumulate rewards. The Parallel wrapper also accepts a <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> range.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code></p></td>
+<td><p>Delay each agent’s observations by a fixed number of steps.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">StickyActionParallelV1</span></code></p></td>
+<td><p>Repeat the previous action with a given probability.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">frame_stack_v1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
+<td><p>Stack recent frames oldest first. Use <code class="docutils literal notranslate"><span class="pre">initial=&quot;zeros&quot;</span></code> for zero padding.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_observation_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationParallelV1</span></code></p></td>
+<td><p>Take a rolling elementwise maximum to reduce flicker.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationParallelV1</span></code></p></td>
+<td><p>Map floating-point observations to <code class="docutils literal notranslate"><span class="pre">[min_obs,</span> <span class="pre">max_obs]</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reshape_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationParallelV1</span></code></p></td>
+<td><p>Change the shape while preserving the number of elements.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">resize_v1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationV2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code></p></td>
+<td><p>Set image width (<code class="docutils literal notranslate"><span class="pre">x_size</span></code>) and height (<code class="docutils literal notranslate"><span class="pre">y_size</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code></p></td>
+<td><p>Supply a no-op action to replace NaNs.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanZerosV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanZerosParallelV1</span></code></p></td>
+<td><p>Replace NaN actions with zeros.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanRandomV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code></p></td>
+<td><p>Sample a replacement for a NaN action.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></p></td>
+<td><p>Scale continuous actions.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code></p></td>
+<td><p>Append an agent or agent-type indicator for shared policies.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
+<td><p>Convert to Parallel first</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></p></td>
+<td><p>Keep slots for agents that leave early.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceParallelV1</span></code></p></td>
+<td><p>Give agents a common action space.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></p></td>
+<td><p>Pad observations to a common shape.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
-<section id="included-multi-agent-only-functions">
-<h2>Included Multi-Agent Only Functions<a class="headerlink" href="#included-multi-agent-only-functions" title="Link to this heading">¶</a></h2>
-<dl class="py function">
-<dt class="sig sig-object py" id="agent_indicator_v0">
-<span class="sig-name descname"><span class="pre">agent_indicator_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type_only</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#agent_indicator_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Adds an indicator of the agent ID to the observation, only supports discrete and 1D, 2D, and 3D box. For 1d spaces, the agent ID is converted to a 1-hot vector and appended to the observation (increasing the size of the observation space as necessary). 2d and 3d spaces are treated as images (with channels last) and the ID is converted to <em>n</em> additional channels with the channel that represents the ID as all 1s and the other channel as all 0s (a sort of one hot encoding). This allows MADRL methods like parameter sharing to learn policies for heterogeneous agents since the policy can tell what agent it’s acting on. Set the <cite>type_only</cite> parameter to parse the name of the agent as <cite>&lt;type&gt;_&lt;n&gt;</cite> and have the appended 1-hot vector only identify the type, rather than the specific agent name. This is useful for games where there are many agents in an environment but few types of agents. Agent indication for MADRL was first introduced in <em>Cooperative Multi-Agent Control Using Deep Reinforcement Learning.</em></p>
-</dd></dl>
+<section id="batching-games-for-training">
+<h2>Batching games for training<a class="headerlink" href="#batching-games-for-training" title="Link to this heading">¶</a></h2>
+<p>Vector runners manage game instances and resets. Apply preprocessing inside each factory so every game has its own frame history.</p>
+<ul class="simple">
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">pettingzoo_env_to_vec_env_v1(env)</span></code> with <code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv([make_game])</span></code> from <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.vector</span></code>.</p></li>
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">concat_vec_envs_v1</span></code> with a list of factories, one per game. Each game contributes one slot per agent in <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> order. Use <code class="docutils literal notranslate"><span class="pre">single_observation_space</span></code> and <code class="docutils literal notranslate"><span class="pre">single_action_space</span></code> for the policy.</p></li>
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">stable_baselines3_vec_env_v0</span></code> or <code class="docutils literal notranslate"><span class="pre">base_class=&quot;stable_baselines3&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv([make_game]</span> <span class="pre">*</span> <span class="pre">8)</span></code> from <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.sb3</span></code>. This optional adapter requires Stable-Baselines3. It runs games synchronously and translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.vector</span><span class="w"> </span><span class="kn">import</span> <span class="n">SyncParallelVectorEnv</span>
 
-<dl class="py function">
-<dt class="sig sig-object py" id="black_death_v2">
-<span class="sig-name descname"><span class="pre">black_death_v2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#black_death_v2" title="Link to this definition">¶</a></dt>
-<dd><p>Instead of removing dead actions, observations and rewards are 0 and actions are ignored. This can simplify handling agent death mechanics. The name “black death” does not come from the plague, but from the fact that you see a black image (an image filled with zeros) when you die.</p>
-</dd></dl>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_game</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span> <span class="n">n_pistons</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 
-<dl class="py function">
-<dt class="sig sig-object py" id="pad_action_space_v0">
-<span class="sig-name descname"><span class="pre">pad_action_space_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pad_action_space_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Pads the action spaces of all agents to be be the same as the biggest, per the algorithm posed in <em>Parameter Sharing is Surprisingly Useful for Deep Reinforcement Learning</em>.  This enables MARL methods that require homogeneous action spaces for all agents to work with environments with heterogeneous action spaces. Discrete actions inside the padded region will be set to zero, and Box actions will be cropped down to the original space.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pad_observations_v0">
-<span class="sig-name descname"><span class="pre">pad_observations_v0</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pad_observations_v0" title="Link to this definition">¶</a></dt>
-<dd><p>Pads observations to be of the shape of the largest observation of any agent with 0s, per the algorithm posed in <em>Parameter Sharing is Surprisingly Useful for Deep Reinforcement Learning</em>. This enables MARL methods that require homogeneous observations from all agents to work in environments with heterogeneous observations. This currently supports Discrete and Box observation spaces.</p>
-</dd></dl>
-
+<span class="n">games</span> <span class="o">=</span> <span class="n">SyncParallelVectorEnv</span><span class="p">([</span><span class="n">make_game</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">games</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">games</span><span class="o">.</span><span class="n">num_envs</span> <span class="o">==</span> <span class="mi">10</span>
+<span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">games</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">games</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+<span class="n">games</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>All slots must have matching observation and action spaces. Agents in a game must finish together. For environments with early departures, apply <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code> inside the factory, as in the <a class="reference internal" href="../../../tutorials/sb3/kaz/"><span class="std std-doc">Knights-Archers-Zombies tutorial</span></a>. The adapter resets a whole game together and does not support per-agent reset options.</p>
 </section>
 <section id="citation">
 <h2>Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h2>
@@ -696,34 +708,9 @@
           <div class="toc-tree-container">
             <div class="toc-tree">
               <ul>
-<li><a class="reference internal" href="#">Supersuit Wrappers</a><ul>
-<li><a class="reference internal" href="#included-functions">Included Functions</a><ul>
-<li><a class="reference internal" href="#clip_reward_v0"><code class="docutils literal notranslate"><span class="pre">clip_reward_v0()</span></code></a></li>
-<li><a class="reference internal" href="#clip_actions_v0"><code class="docutils literal notranslate"><span class="pre">clip_actions_v0()</span></code></a></li>
-<li><a class="reference internal" href="#color_reduction_v0"><code class="docutils literal notranslate"><span class="pre">color_reduction_v0()</span></code></a></li>
-<li><a class="reference internal" href="#dtype_v0"><code class="docutils literal notranslate"><span class="pre">dtype_v0()</span></code></a></li>
-<li><a class="reference internal" href="#flatten_v0"><code class="docutils literal notranslate"><span class="pre">flatten_v0()</span></code></a></li>
-<li><a class="reference internal" href="#frame_skip_v0"><code class="docutils literal notranslate"><span class="pre">frame_skip_v0()</span></code></a></li>
-<li><a class="reference internal" href="#delay_observations_v0"><code class="docutils literal notranslate"><span class="pre">delay_observations_v0()</span></code></a></li>
-<li><a class="reference internal" href="#sticky_actions_v0"><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0()</span></code></a></li>
-<li><a class="reference internal" href="#frame_stack_v1"><code class="docutils literal notranslate"><span class="pre">frame_stack_v1()</span></code></a></li>
-<li><a class="reference internal" href="#max_observation_v0"><code class="docutils literal notranslate"><span class="pre">max_observation_v0()</span></code></a></li>
-<li><a class="reference internal" href="#normalize_obs_v0"><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0()</span></code></a></li>
-<li><a class="reference internal" href="#reshape_v0"><code class="docutils literal notranslate"><span class="pre">reshape_v0()</span></code></a></li>
-<li><a class="reference internal" href="#resize_v1"><code class="docutils literal notranslate"><span class="pre">resize_v1()</span></code></a></li>
-<li><a class="reference internal" href="#nan_noop_v0"><code class="docutils literal notranslate"><span class="pre">nan_noop_v0()</span></code></a></li>
-<li><a class="reference internal" href="#nan_zeros_v0"><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0()</span></code></a></li>
-<li><a class="reference internal" href="#nan_random_v0"><code class="docutils literal notranslate"><span class="pre">nan_random_v0()</span></code></a></li>
-<li><a class="reference internal" href="#scale_actions_v0"><code class="docutils literal notranslate"><span class="pre">scale_actions_v0()</span></code></a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#included-multi-agent-only-functions">Included Multi-Agent Only Functions</a><ul>
-<li><a class="reference internal" href="#agent_indicator_v0"><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0()</span></code></a></li>
-<li><a class="reference internal" href="#black_death_v2"><code class="docutils literal notranslate"><span class="pre">black_death_v2()</span></code></a></li>
-<li><a class="reference internal" href="#pad_action_space_v0"><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0()</span></code></a></li>
-<li><a class="reference internal" href="#pad_observations_v0"><code class="docutils literal notranslate"><span class="pre">pad_observations_v0()</span></code></a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#">Preprocessing and migration guide</a><ul>
+<li><a class="reference internal" href="#migrating-from-supersuit">Migrating from SuperSuit</a></li>
+<li><a class="reference internal" href="#batching-games-for-training">Batching games for training</a></li>
 <li><a class="reference internal" href="#citation">Citation</a></li>
 </ul>
 </li>

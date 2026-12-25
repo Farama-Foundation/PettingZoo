@@ -299,7 +299,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../api/parallel/">Parallel API</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/wrappers/">Wrappers</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/supersuit_wrappers/">Supersuit Wrappers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/supersuit_wrappers/">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/wrappers/shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -472,10 +472,9 @@
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic,butterfly]&gt;=1.27.0
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic,butterfly]&gt;=1.28.0
 Pillow&gt;=9.4.0
 ray[rllib]==2.57.0
-SuperSuit&gt;=3.9.0
 torch&gt;=1.13.1
 tensorflow-probability&gt;=0.19.0
 </pre></div>
@@ -495,7 +494,6 @@ tensorflow-probability&gt;=0.19.0
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">ray</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">supersuit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ss</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray</span><span class="w"> </span><span class="kn">import</span> <span class="n">tune</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray.rllib.algorithms.ppo</span><span class="w"> </span><span class="kn">import</span> <span class="n">PPO</span><span class="p">,</span> <span class="n">PPOConfig</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray.rllib.core.rl_module.default_model_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultModelConfig</span>
@@ -503,6 +501,7 @@ tensorflow-probability&gt;=0.19.0
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray.tune.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_env</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
 
 <span class="c1"># Conv stack applied to each agent's (84, 84, 3) observation, as</span>
 <span class="c1"># [num_out_channels, kernel, stride, padding] entries. Valid padding preserves</span>
@@ -530,11 +529,11 @@ tensorflow-probability&gt;=0.19.0
         <span class="n">ball_elasticity</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
         <span class="n">max_cycles</span><span class="o">=</span><span class="mi">125</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">color_reduction_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">dtype_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="s2">"float32"</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">resize_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">normalize_obs_v0</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">env_min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">env_max</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">ss</span><span class="o">.</span><span class="n">frame_stack_v1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">DtypeObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationParallelV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">RescaleObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">min_obs</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_obs</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">env</span>
 
 

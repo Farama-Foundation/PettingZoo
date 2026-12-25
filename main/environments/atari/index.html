@@ -299,7 +299,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../api/parallel/">Parallel API</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/wrappers/">Wrappers</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/wrappers/pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/wrappers/supersuit_wrappers/">Supersuit Wrappers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/wrappers/supersuit_wrappers/">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/wrappers/shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -810,7 +810,7 @@
 </section>
 <section id="preprocessing">
 <h2>Preprocessing<a class="headerlink" href="#preprocessing" title="Link to this heading">¶</a></h2>
-<p>This example uses PettingZoo’s native wrappers to preprocess observations from an AEC environment:</p>
+<p>After installing the Atari environments and ROMs, you can preprocess an AEC environment with PettingZoo’s built-in wrappers.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">FrameSkipV1</span><span class="p">,</span>
@@ -835,7 +835,7 @@
 <span class="c1"># Resize each frame before stacking.</span>
 <span class="n">env</span> <span class="o">=</span> <span class="n">ResizeObservationV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
 
-<span class="c1"># Stack four frames; zero padding preserves SuperSuit frame_stack_v1 behavior.</span>
+<span class="c1"># Stack four frames and pad missing frames with zeros at the start of an episode.</span>
 <span class="n">env</span> <span class="o">=</span> <span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">stack_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
 </pre></div>
 </div>

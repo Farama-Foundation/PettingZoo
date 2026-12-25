@@ -296,7 +296,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../api/parallel/">Parallel API</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/wrappers/">Wrappers</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/wrappers/pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/wrappers/supersuit_wrappers/">Supersuit Wrappers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/wrappers/supersuit_wrappers/">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/wrappers/shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -510,13 +510,6 @@
 </li>
         <li><a href="../api/aec/#pettingzoo.utils.env.AECEnv">AECEnv (class in pettingzoo.utils.env)</a>
 </li>
-        <li>
-    agent_indicator_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#agent_indicator_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/aec/#pettingzoo.utils.env.AECEnv.agent_selection">agent_selection (pettingzoo.utils.env.AECEnv attribute)</a>
 </li>
         <li><a href="../api/utils/#pettingzoo.utils.agent_selector.agent_selector">agent_selector (class in pettingzoo.utils.agent_selector)</a>
@@ -551,62 +544,10 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.BaseWrapper">BaseWrapper (class in pettingzoo.wrappers)</a>
 </li>
-        <li>
-    black_death_v2()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#black_death_v2">built-in function</a>
-</li>
-        </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.BlackDeathParallelV4">BlackDeathParallelV4 (class in pettingzoo.wrappers)</a>
 </li>
-        <li>
-    built-in function
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#agent_indicator_v0">agent_indicator_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#black_death_v2">black_death_v2()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#clip_actions_v0">clip_actions_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#clip_reward_v0">clip_reward_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#color_reduction_v0">color_reduction_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#delay_observations_v0">delay_observations_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#dtype_v0">dtype_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#flatten_v0">flatten_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#frame_skip_v0">frame_skip_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#frame_stack_v1">frame_stack_v1()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#max_observation_v0">max_observation_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_noop_v0">nan_noop_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_random_v0">nan_random_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_zeros_v0">nan_zeros_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#normalize_obs_v0">normalize_obs_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#pad_action_space_v0">pad_action_space_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#pad_observations_v0">pad_observations_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#reshape_v0">reshape_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#resize_v1">resize_v1()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#scale_actions_v0">scale_actions_v0()</a>
-</li>
-          <li><a href="../api/wrappers/supersuit_wrappers/#sticky_actions_v0">sticky_actions_v0()</a>
-</li>
-        </ul></li>
     </ul></td>
   </tr></table>
 </section>
@@ -625,20 +566,6 @@
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.CaptureStdoutWrapper">CaptureStdoutWrapper (class in pettingzoo.wrappers)</a>
 </li>
-        <li>
-    clip_actions_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#clip_actions_v0">built-in function</a>
-</li>
-        </ul></li>
-        <li>
-    clip_reward_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#clip_reward_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ClipOutOfBoundsWrapper">ClipOutOfBoundsWrapper (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ClipRewardParallelV1">ClipRewardParallelV1 (class in pettingzoo.wrappers)</a>
@@ -679,13 +606,6 @@
         </ul></li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    color_reduction_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#color_reduction_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ColorReductionObservationParallelV1">ColorReductionObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ColorReductionObservationV1">ColorReductionObservationV1 (class in pettingzoo.wrappers)</a>
@@ -698,13 +618,6 @@
   <h2>D</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    delay_observations_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#delay_observations_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.DelayObservationParallelV1">DelayObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.DelayObservationV1">DelayObservationV1 (class in pettingzoo.wrappers)</a>
@@ -715,13 +628,6 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../environments/butterfly/knights_archers_zombies/#pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env.draw">draw() (pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env method)</a>
 </li>
-        <li>
-    dtype_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#dtype_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.DtypeObservationParallelV1">DtypeObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.DtypeObservationV1">DtypeObservationV1 (class in pettingzoo.wrappers)</a>
@@ -790,35 +696,14 @@
   <h2>F</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    flatten_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#flatten_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.FlattenObservationParallelV1">FlattenObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.FlattenObservationV1">FlattenObservationV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/utils/#pettingzoo.utils.env_logger.EnvLogger.flush">flush() (pettingzoo.utils.env_logger.EnvLogger static method)</a>
 </li>
-        <li>
-    frame_skip_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#frame_skip_v0">built-in function</a>
-</li>
-        </ul></li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    frame_stack_v1()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#frame_stack_v1">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.FrameSkipParallelV1">FrameSkipParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.FrameSkipV1">FrameSkipV1 (class in pettingzoo.wrappers)</a>
@@ -875,19 +760,10 @@
           <li><a href="../api/parallel/#pettingzoo.utils.env.ParallelEnv.max_num_agents">(pettingzoo.utils.env.ParallelEnv attribute)</a>
 </li>
         </ul></li>
-        <li>
-    max_observation_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#max_observation_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.MaxObservationParallelV1">MaxObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.MaxObservationV1">MaxObservationV1 (class in pettingzoo.wrappers)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     module
 
@@ -903,6 +779,8 @@
           <li><a href="../api/utils/#module-pettingzoo.utils.save_observation">pettingzoo.utils.save_observation</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/utils/#pettingzoo.utils.env_logger.EnvLogger.mqueue">mqueue (pettingzoo.utils.env_logger.EnvLogger attribute)</a>
 </li>
     </ul></td>
@@ -913,50 +791,22 @@
   <h2>N</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    nan_noop_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_noop_v0">built-in function</a>
-</li>
-        </ul></li>
-        <li>
-    nan_random_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_random_v0">built-in function</a>
-</li>
-        </ul></li>
-        <li>
-    nan_zeros_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#nan_zeros_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanNoopParallelV1">NanNoopParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanNoopV1">NanNoopV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanRandomParallelV1">NanRandomParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanRandomV1">NanRandomV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanZerosParallelV1">NanZerosParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.NanZerosV1">NanZerosV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/utils/#pettingzoo.utils.agent_selector.AgentSelector.next">next() (pettingzoo.utils.agent_selector.AgentSelector method)</a>
 </li>
-        <li>
-    normalize_obs_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#normalize_obs_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../environments/butterfly/knights_archers_zombies/#pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env.num_active_arrows">num_active_arrows (pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env property)</a>
 </li>
         <li><a href="../environments/butterfly/knights_archers_zombies/#pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env.num_active_swords">num_active_swords (pettingzoo.butterfly.knights_archers_zombies.knights_archers_zombies.raw_env property)</a>
@@ -1045,20 +895,6 @@
   <h2>P</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li>
-    pad_action_space_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#pad_action_space_v0">built-in function</a>
-</li>
-        </ul></li>
-        <li>
-    pad_observations_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#pad_observations_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.PadActionSpaceParallelV1">PadActionSpaceParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.PadActionSpaceV1">PadActionSpaceV1 (class in pettingzoo.wrappers)</a>
@@ -1078,8 +914,6 @@
           <li><a href="../api/utils/#module-pettingzoo.utils.agent_selector">module</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     pettingzoo.utils.average_total_reward
 
@@ -1087,6 +921,8 @@
           <li><a href="../api/utils/#module-pettingzoo.utils.average_total_reward">module</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     pettingzoo.utils.capture_stdout
 
@@ -1206,6 +1042,8 @@
           <li><a href="../api/utils/#pettingzoo.utils.agent_selector.AgentSelector.reinit">(pettingzoo.utils.agent_selector.AgentSelector method)</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../environments/butterfly/cooperative_pong/#pettingzoo.butterfly.cooperative_pong.cooperative_pong.raw_env.render">render() (pettingzoo.butterfly.cooperative_pong.cooperative_pong.raw_env method)</a>
 
         <ul>
@@ -1238,8 +1076,6 @@
           <li><a href="../api/utils/#pettingzoo.utils.vector.SyncParallelVectorEnv.render">(pettingzoo.utils.vector.SyncParallelVectorEnv method)</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.RescaleObservationParallelV1">RescaleObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.RescaleObservationV1">RescaleObservationV1 (class in pettingzoo.wrappers)</a>
@@ -1278,24 +1114,10 @@
           <li><a href="../api/utils/#pettingzoo.utils.vector.SyncParallelVectorEnv.reset">(pettingzoo.utils.vector.SyncParallelVectorEnv method)</a>
 </li>
         </ul></li>
-        <li>
-    reshape_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#reshape_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ReshapeObservationParallelV1">ReshapeObservationParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ReshapeObservationV1">ReshapeObservationV1 (class in pettingzoo.wrappers)</a>
 </li>
-        <li>
-    resize_v1()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#resize_v1">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ResizeObservationParallelV2">ResizeObservationParallelV2 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ResizeObservationV2">ResizeObservationV2 (class in pettingzoo.wrappers)</a>
@@ -1312,13 +1134,6 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="../api/utils/#pettingzoo.utils.save_observation.save_observation">save_observation() (in module pettingzoo.utils.save_observation)</a>
 </li>
-        <li>
-    scale_actions_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#scale_actions_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ScaleActionParallelV1">ScaleActionParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.ScaleActionV1">ScaleActionV1 (class in pettingzoo.wrappers)</a>
@@ -1381,13 +1196,6 @@
 </li>
         <li><a href="../api/utils/#pettingzoo.utils.vector.AsyncParallelVectorEnv.step_wait">step_wait() (pettingzoo.utils.vector.AsyncParallelVectorEnv method)</a>
 </li>
-        <li>
-    sticky_actions_v0()
-
-        <ul>
-          <li><a href="../api/wrappers/supersuit_wrappers/#sticky_actions_v0">built-in function</a>
-</li>
-        </ul></li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.StickyActionParallelV1">StickyActionParallelV1 (class in pettingzoo.wrappers)</a>
 </li>
         <li><a href="../api/wrappers/pz_wrappers/#pettingzoo.wrappers.StickyActionV1">StickyActionV1 (class in pettingzoo.wrappers)</a>

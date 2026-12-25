@@ -10,12 +10,12 @@ This tutorial is mirrored from [CleanRL](https://github.com/vwxyzjn/cleanrl)’s
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-pettingzoo[butterfly,atari,testing]>=1.27.0
-SuperSuit>=3.9.0
+pettingzoo[butterfly,atari,testing]>=1.28.0
 tensorboard>=2.11.2
 torch>=1.13.1
 imageio
 imageio-ffmpeg
+gymnasium>=1.1.0
 ```
 
 Then, install ROMs using [AutoROM](https://github.com/Farama-Foundation/AutoROM), or specify the path to your Atari rom using the `rom_path` argument (see [Common Parameters](../../environments/atari.md#common-parameters)).
@@ -46,7 +46,7 @@ import time
 import gymnasium as gym
 import imageio
 import numpy as np
-import supersuit as ss
+from pettingzoo.utils import wrappers
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -54,6 +54,7 @@ from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
 from pettingzoo import make
+from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 
 def strtobool(value):
@@ -94,7 +95,7 @@ def parse_args():
     parser.add_argument("--learning-rate", type=float, default=2.5e-4,
         help="the learning rate of the optimizer")
     parser.add_argument("--num-envs", type=int, default=16,
-        help="the number of parallel game environments")
+        help="the number of agent slots across two-player games")
     parser.add_argument("--num-steps", type=int, default=128,
         help="the number of steps to run in each environment per policy rollout")
     parser.add_argument("--anneal-lr", type=lambda x: bool(strtobool(x)), default=True, nargs="?", const=True,
@@ -200,21 +201,24 @@ if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() and args.cuda else "cpu")
 
     # env setup
-    env = make("parallel", f"atari/{args.env_id}")
-    env = ss.max_observation_v0(env, 2)
-    env = ss.frame_skip_v0(env, 4)
-    env = ss.clip_reward_v0(env, lower_bound=-1, upper_bound=1)
-    env = ss.color_reduction_v0(env, mode="B")
-    env = ss.resize_v1(env, x_size=84, y_size=84)
-    env = ss.frame_stack_v1(env, 4)
-    env = ss.agent_indicator_v0(env, type_only=False)
-    env = ss.pettingzoo_env_to_vec_env_v1(env)
-    envs = ss.concat_vec_envs_v1(
-        env, args.num_envs // 2, num_cpus=0, base_class="gymnasium"
-    )
-    envs.single_observation_space = envs.observation_space
-    envs.single_action_space = envs.action_space
-    envs.is_vector_env = True
+    # Each two-player game contributes two adjacent rollout slots.
+    if args.num_envs < 2 or args.num_envs % 2:
+        raise ValueError("--num-envs must be a positive multiple of two")
+
+    def make_game():
+        env = make("parallel", f"atari/{args.env_id}")
+        env = wrappers.MaxObservationParallelV1(env, 2)
+        env = wrappers.FrameSkipParallelV1(env, 4)
+        env = wrappers.ClipRewardParallelV1(env, min_reward=-1, max_reward=1)
+        env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+        env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 4, initial="zeros")
+        env = wrappers.AgentIndicatorParallelV1(env, type_only=False)
+        return env
+
+    envs = SyncParallelVectorEnv([make_game] * (args.num_envs // 2))
+    episode_returns = np.zeros(envs.num_envs)
+    episode_lengths = np.zeros(envs.num_envs, dtype=int)
     if args.capture_video:
         print(
             "capture_video=True, but RecordVideo is disabled for vectorized PettingZoo environments."
@@ -279,23 +283,21 @@ if __name__ == "__main__":
                 torch.Tensor(truncation).to(device),
             )
 
-            # TODO: fix this
-            for idx, item in enumerate(info):
-                player_idx = idx % 2
-                if "episode" in item.keys():
-                    print(
-                        f"global_step={global_step}, {player_idx}-episodic_return={item['episode']['r']}"
-                    )
-                    writer.add_scalar(
-                        f"charts/episodic_return-player{player_idx}",
-                        item["episode"]["r"],
-                        global_step,
-                    )
-                    writer.add_scalar(
-                        f"charts/episodic_length-player{player_idx}",
-                        item["episode"]["l"],
-                        global_step,
-                    )
+            episode_returns += reward
+            episode_lengths += 1
+            for idx in np.flatnonzero(termination | truncation):
+                player_idx = idx % envs.agents_per_world
+                writer.add_scalar(
+                    f"charts/episodic_return-player{player_idx}",
+                    episode_returns[idx],
+                    global_step,
+                )
+                writer.add_scalar(
+                    f"charts/episodic_length-player{player_idx}",
+                    episode_lengths[idx],
+                    global_step,
+                )
+                episode_returns[idx] = episode_lengths[idx] = 0
 
         # bootstrap value if not done
         with torch.no_grad():
@@ -417,10 +419,10 @@ if __name__ == "__main__":
 
         # Create a fresh non-vectorized Atari env with RGB rendering.
         env = make("parallel", f"atari/{env_id}", render_mode="rgb_array")
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 4)
-        env = ss.agent_indicator_v0(env, type_only=False)
+        env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+        env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 4, initial="zeros")
+        env = wrappers.AgentIndicatorParallelV1(env, type_only=False)
 
         frames = []
         obs, infos = env.reset()

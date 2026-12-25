@@ -297,7 +297,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../api/parallel/">Parallel API</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../api/wrappers/">Wrappers</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Wrappers</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../api/wrappers/pz_wrappers/">PettingZoo Wrappers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../../../api/wrappers/supersuit_wrappers/">Supersuit Wrappers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../api/wrappers/supersuit_wrappers/">Preprocessing and migration guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../api/wrappers/shimmy_wrappers/">Shimmy Compatibility Wrappers</a></li>
 </ul>
 </li>
@@ -1104,11 +1104,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StateType</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Returns the state of the global environment."""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">vector_state</span><span class="p">:</span>
-            <span class="c1"># this makes a copy of the state, only including the</span>
-            <span class="c1"># expected size. It is intentionally done without using</span>
-            <span class="c1"># the .copy() function to accommodate a future case where</span>
-            <span class="c1"># the screen may be larger than the expected size.</span>
-            <span class="n">state</span><span class="p">:</span> <span class="n">StateTypeImage</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">surfarray</span><span class="o">.</span><span class="n">pixels3d</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="p">)[</span>
+            <span class="c1"># Vector environments retain the state across steps. A pixels3d view</span>
+            <span class="c1"># would keep the screen locked and prevent the next draw.</span>
+            <span class="n">state</span><span class="p">:</span> <span class="n">StateTypeImage</span> <span class="o">=</span> <span class="n">pygame</span><span class="o">.</span><span class="n">surfarray</span><span class="o">.</span><span class="n">array3d</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">screen</span><span class="p">)[</span>
                 <span class="p">:</span> <span class="n">const</span><span class="o">.</span><span class="n">SCREEN_WIDTH</span><span class="p">,</span> <span class="p">:</span> <span class="n">const</span><span class="o">.</span><span class="n">SCREEN_HEIGHT</span><span class="p">,</span> <span class="p">:</span>
             <span class="p">]</span>
             <span class="n">state</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rot90</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>

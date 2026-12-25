@@ -1,28 +1,22 @@
 # SB3: PPO for Knights-Archers-Zombies
 
-This tutorial shows how to train agents using [Proximal Policy Optimization](https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html) (PPO) on the [Knights-Archers-Zombies](../../environments/butterfly/knights_archers_zombies.md) environment ([AEC](../../api/aec.md)).
+This tutorial shows how to train agents using [Proximal Policy Optimization](https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html) (PPO) on the [Knights-Archers-Zombies](../../environments/butterfly/knights_archers_zombies.md) environment using the [Parallel API](../../api/parallel.md) for training and the [AEC API](../../api/aec.md) for evaluation.
 
-We use SuperSuit to create vectorized environments, leveraging multithreading to speed up training (see SB3’s [vector environments documentation](https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html)).
+`SB3ParallelVecEnv` runs eight games synchronously. Each game contributes one [SB3 vector slot](https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html) per agent, so all agents train the same policy. Wrap each game in `BlackDeathParallelV4` to keep those slots stable. Agents that leave early receive blank observations and zero rewards on subsequent steps until the game ends.
 
 After training and evaluation, this script will launch a demo game using human rendering. Trained models are saved and loaded from disk (see SB3’s [model saving documentation](https://stable-baselines3.readthedocs.io/en/master/guide/save_format.html)).
 
-If the observation space is visual (`vector_state=False` in `env_kwargs`), we pre-process using color reduction, resizing, and frame stacking, and use a [CNN](https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html#stable_baselines3.ppo.CnnPolicy) policy.
-
-#### NOTE
-This environment has a visual (3-dimensional) observation space, so we use a CNN feature extractor.
-
-#### NOTE
-This environment allows agents to spawn and die, so it requires using SuperSuit’s Black Death wrapper, which provides blank observations to dead agents rather than removing them from the environment.
+The example uses an MLP with `obs_method="vector"`. For a CNN, set `obs_method="image"`. Both training and evaluation select the blue channel, resize each frame to 84 × 84 pixels and stack three frames in image mode.
 
 ## Environment Setup
 
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-pettingzoo[butterfly]>=1.27.0
-stable-baselines3>=2.0.0
-supersuit>=3.9.0
+pettingzoo[butterfly]>=1.28.0
+stable-baselines3>=2.2.1
 pillow>=8.0.1
+gymnasium>=1.1.0
 ```
 
 ## Code
@@ -32,9 +26,9 @@ The following code should run without any issues. The comments are designed to h
 ### Training and Evaluation
 
 ```python
-"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment using SuperSuit vector envs.
+"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment with a shared policy.
 
-This environment requires using SuperSuit's Black Death wrapper, to handle agent death.
+This environment requires using BlackDeathParallelV4 to handle agent death.
 
 For more information, see https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html
 
@@ -45,44 +39,41 @@ from __future__ import annotations
 
 import glob
 import os
+import sys
 import time
 
-import supersuit as ss
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy, MlpPolicy
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
+from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
 def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
-    # Train a single model to play as each agent in an AEC environment
-    env = make("parallel", env_id, **env_kwargs)
+    def make_game():
+        env = make("parallel", env_id, **env_kwargs)
 
-    # Add black death wrapper so the number of agents stays constant
-    # MarkovVectorEnv does not support environments with varying numbers of active agents unless black_death is set to True
-    env = ss.black_death_v3(env)
+        # Add black death wrapper so the number of agents stays constant
+        env = wrappers.BlackDeathParallelV4(env)
 
-    # Pre-process using SuperSuit
-    visual_observation = not env.unwrapped.vector_state
-    if visual_observation:
-        # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        visual_observation = not env.unwrapped.vector_state
+        if visual_observation:
+            # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
+            env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+            env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+            env = wrappers.FrameStackV3(env, 3, initial="zeros")
+        return env
 
-    env.reset(seed=seed)
-    env_name = str(env.metadata.get("name", "pettingzoo_env"))
-
+    env = SB3ParallelVecEnv([make_game] * 8)
+    env_name = env.vector.metadata["name"]
     print(f"Starting training on {env_name}.")
-
-    env = ss.pettingzoo_env_to_vec_env_v1(env)
-    env = ss.concat_vec_envs_v1(env, 8, num_cpus=1, base_class="stable_baselines3")
-
-    # Use a CNN policy if the observation space is visual
+    visual_observation = len(env.observation_space.shape) == 3
     model = PPO(
         CnnPolicy if visual_observation else MlpPolicy,
         env,
         verbose=3,
+        seed=seed,
         batch_size=256,
     )
 
@@ -101,13 +92,12 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
     # Evaluate a trained agent vs a random agent
     env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
 
-    # Pre-process using SuperSuit
     visual_observation = not env.unwrapped.vector_state
     if visual_observation:
         # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        env = wrappers.ColorReductionObservationV1(env, mode="B")
+        env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 3, initial="zeros")
 
     print(
         f"\nStarting evaluation on {env.metadata['name']!s} (num_games={num_games}, render_mode={render_mode})"
@@ -119,7 +109,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         )
     except ValueError:
         print("Policy not found.")
-        exit(0)
+        sys.exit(0)
 
     model = PPO.load(latest_policy)
 

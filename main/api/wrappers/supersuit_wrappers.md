@@ -1,111 +1,70 @@
-# Supersuit Wrappers
+# Preprocessing and migration guide
 
-The [SuperSuit](https://github.com/Farama-Foundation/SuperSuit) companion package (`pip install supersuit`) includes a collection of pre-processing functions which can applied to both [AEC](../aec.md) and [Parallel](../parallel.md) environments.
-
-To convert [space invaders](../../environments/atari/space_invaders.md) to a greyscale observation space and stack the last 4 frames:
+Import preprocessing wrappers from `pettingzoo.wrappers`. Start with the environment, then apply each transformation in the order you want it to run. For example, reducing each RGB frame to grayscale before stacking gives one channel per frame.
 
 ```python
 from pettingzoo import make
-from supersuit import color_reduction_v0, frame_stack_v1
+from pettingzoo import wrappers
 
 env = make("aec", "atari/space_invaders-v2")
-
-env = frame_stack_v1(color_reduction_v0(env, 'full'), 4)
+env = wrappers.ColorReductionObservationV1(env, mode="full")
+env = wrappers.FrameStackV3(env, 4, initial="zeros")
+env.reset(seed=0)
+observation, reward, terminated, truncated, info = env.last()
+env.close()
 ```
 
-## Included Functions
+## Migrating from SuperSuit
 
-Supersuit includes the following wrappers:
+Choose the column matching the API of the environment you wrap. See the [wrapper reference](pz_wrappers.md) for details and the [Atari preprocessing example](../../environments/atari.md#preprocessing) for a longer pipeline.
 
-### clip_reward_v0(env, lower_bound=-1, upper_bound=1)
+| Former function                    | AEC class                     | Parallel class                        | Effect                                                                                          |
+|------------------------------------|-------------------------------|---------------------------------------|-------------------------------------------------------------------------------------------------|
+| `clip_reward_v0`                   | `ClipRewardV1`                | `ClipRewardParallelV1`                | Limit rewards with `min_reward` and `max_reward`.                                               |
+| `clip_actions_v0`                  | `ClipOutOfBoundsWrapper`      | `ClipOutOfBoundsWrapper`              | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs.                |
+| `color_reduction_v0`               | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel.                                                   |
+| `dtype_v0`                         | `DtypeObservationV1`          | `DtypeObservationParallelV1`          | Cast observations before rescaling.                                                             |
+| `flatten_v0`                       | `FlattenObservationV1`        | `FlattenObservationParallelV1`        | Flatten observations into vectors.                                                              |
+| `frame_skip_v0`                    | `FrameSkipV1`                 | `FrameSkipParallelV1`                 | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
+| `delay_observations_v0`            | `DelayObservationV1`          | `DelayObservationParallelV1`          | Delay each agent’s observations by a fixed number of steps.                                     |
+| `sticky_actions_v0`                | `StickyActionV1`              | `StickyActionParallelV1`              | Repeat the previous action with a given probability.                                            |
+| `frame_stack_v1`                   | `FrameStackV3`                | `FrameStackV3`                        | Stack recent frames oldest first. Use `initial="zeros"` for zero padding.                       |
+| `max_observation_v0`               | `MaxObservationV1`            | `MaxObservationParallelV1`            | Take a rolling elementwise maximum to reduce flicker.                                           |
+| `normalize_obs_v0`                 | `RescaleObservationV1`        | `RescaleObservationParallelV1`        | Map floating-point observations to `[min_obs, max_obs]`.                                        |
+| `reshape_v0`                       | `ReshapeObservationV1`        | `ReshapeObservationParallelV1`        | Change the shape while preserving the number of elements.                                       |
+| `resize_v1`                        | `ResizeObservationV2`         | `ResizeObservationParallelV2`         | Set image width (`x_size`) and height (`y_size`).                                               |
+| `nan_noop_v0`                      | `NanNoopV1`                   | `NanNoopParallelV1`                   | Supply a no-op action to replace NaNs.                                                          |
+| `nan_zeros_v0`                     | `NanZerosV1`                  | `NanZerosParallelV1`                  | Replace NaN actions with zeros.                                                                 |
+| `nan_random_v0`                    | `NanRandomV1`                 | `NanRandomParallelV1`                 | Sample a replacement for a NaN action.                                                          |
+| `scale_actions_v0`                 | `ScaleActionV1`               | `ScaleActionParallelV1`               | Scale continuous actions.                                                                       |
+| `agent_indicator_v0`               | `AgentIndicatorV1`            | `AgentIndicatorParallelV1`            | Append an agent or agent-type indicator for shared policies.                                    |
+| `black_death_v2`, `black_death_v3` | Convert to Parallel first     | `BlackDeathParallelV4`                | Keep slots for agents that leave early.                                                         |
+| `pad_action_space_v0`              | `PadActionSpaceV1`            | `PadActionSpaceParallelV1`            | Give agents a common action space.                                                              |
+| `pad_observations_v0`              | `PadObservationsV1`           | `PadObservationsParallelV1`           | Pad observations to a common shape.                                                             |
 
-Clips rewards to between lower_bound and upper_bound. This is a popular way of handling rewards with significant variance of magnitude, especially in Atari environments.
+## Batching games for training
 
-### clip_actions_v0(env)
+Vector runners manage game instances and resets. Apply preprocessing inside each factory so every game has its own frame history.
 
-Clips Box actions to be within the high and low bounds of the action space. This is a standard transformation applied to environments with continuous action spaces to keep the action passed to the environment within the specified bounds.
+* Replace `pettingzoo_env_to_vec_env_v1(env)` with `SyncParallelVectorEnv([make_game])` from `pettingzoo.utils.vector`.
+* Replace `concat_vec_envs_v1` with a list of factories, one per game. Each game contributes one slot per agent in `possible_agents` order. Use `single_observation_space` and `single_action_space` for the policy.
+* Replace `stable_baselines3_vec_env_v0` or `base_class="stable_baselines3"` with `SB3ParallelVecEnv([make_game] * 8)` from `pettingzoo.utils.sb3`. This optional adapter requires Stable-Baselines3. It runs games synchronously and translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.
 
-PettingZoo provides the native [`ClipOutOfBoundsWrapper`](pz_wrappers.md#pettingzoo.wrappers.ClipOutOfBoundsWrapper) for both AEC and Parallel environments. Unlike `clip_actions_v0`, it warns when clipping and rejects NaN actions.
+```python
+from pettingzoo import make
+from pettingzoo.utils.vector import SyncParallelVectorEnv
 
-### color_reduction_v0(env, mode='full')
+def make_game():
+    return make("parallel", "butterfly/pistonball-v6", n_pistons=5)
 
-Simplifies color information in graphical ((x,y,3) shaped) environments. mode=’full’ fully greyscales of the observation. This can be computationally intensive. Arguments of ‘R’, ‘G’ or ‘B’ just take the corresponding R, G or B color channel from observation. This is much faster and is generally sufficient.
+games = SyncParallelVectorEnv([make_game] * 2)
+observations, infos = games.reset(seed=0)
+assert games.num_envs == 10
+observations, rewards, terminated, truncated, infos = games.step(games.action_space.sample())
+games.close()
+```
 
-### dtype_v0(env, dtype)
-
-Recasts your observation as a certain dtype. Many graphical games return uint8 observations, while neural networks generally want float16 or float32. dtype can be anything NumPy would except as a dtype argument (e.g. np.dtype classes or strings).
-
-### flatten_v0(env)
-
-flattens observations into a 1D array.
-
-### frame_skip_v0(env, num_frames)
-
-Skips num_frames number of frames by reapplying old actions over and over. Observations skipped over are ignored. Rewards skipped over are accumulated. Like Gymnasium Atari’s frameskip parameter, num_frames can also be a tuple (min_skip, max_skip), which indicates a range of possible skip lengths which are randomly chosen from (in single agent environments only).
-
-PettingZoo provides the native [`FrameSkipV1`](pz_wrappers.md#pettingzoo.wrappers.FrameSkipV1) and [`FrameSkipParallelV1`](pz_wrappers.md#pettingzoo.wrappers.FrameSkipParallelV1) wrappers. The Parallel version also accepts a `(low, high)` range.
-
-### delay_observations_v0(env, delay)
-
-Delays observation by delay frames. Before delay frames have been executed, the observation is all zeros. Along with frame_skip, this is the preferred way to implement reaction time for high FPS games.
-
-### sticky_actions_v0(env, repeat_action_probability)
-
-Assigns a probability of an old action “sticking” to the environment and not updating as requested. This is to prevent agents from learning predefined action patterns in highly deterministic games like Atari. Note that the stickiness is cumulative, so an action has a repeat_action_probability^2 chance of an action sticking for two turns in a row, etc. This is the recommended way of adding randomness to Atari by  *“Machado et al. (2018), “Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents”*
-
-### frame_stack_v1(env, num_frames=4)
-
-Stacks the most recent frames. For vector games observed via plain vectors (1D arrays), the output is just concatenated to a longer 1D array. 2D or 3D arrays are stacked to be taller 3D arrays. At the start of the game, frames that don’t yet exist are filled with 0s. num_frames=1 is analogous to not using this function.
-
-### max_observation_v0(env, memory)
-
-The resulting observation becomes the max over memory number of prior frames. This is important for Atari environments, as many games have elements that are intermitently flashed on the instead of being constant, due to the peculiarities of the console and CRT TVs. The OpenAI baselines MaxAndSkip Atari wrapper is equivalent to doing memory=2 and then a  frame_skip of 4.
-
-### normalize_obs_v0(env, env_min=0, env_max=1)
-
-Linearly scales observations to the range env_min (default 0) to env_max (default 1), given the known minimum and maximum observation values defined in the observation space. Only works on Box observations with float32 or float64 dtypes and finite bounds. If you wish to normalize another type, you can first apply the dtype wrapper to convert your type to float32 or float64.
-
-### reshape_v0(env, shape)
-
-Reshapes observations into given shape.
-
-### resize_v1(env, x_size, y_size, linear_interp=False)
-
-Performs interpolation to up-size or down-size observation image using area interpolation by default. Linear interpolation is also available by setting linear_interp=True (it’s faster and better for up-sizing). This wrapper is only available for 2D or 3D observations, and only makes sense if the observation is an image.
-
-### nan_noop_v0(env)
-
-If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a no operation action in its place. The noop action is accepted as an argument in the step(action, no_op_action) function.
-
-### nan_zeros_v0(env)
-
-If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a zeros action in its place.
-
-### nan_random_v0(env)
-
-If an action is a NaN value for a step, the following wrapper will trigger a warning and perform a random action in its place. The random action will be retrieved from the action mask.
-
-### scale_actions_v0(env, scale)
-
-Scales the high and low bounds of the action space by the scale argument in \_\_init_\_(). Additionally, scales any actions by the same value when step() is called.
-
-## Included Multi-Agent Only Functions
-
-### agent_indicator_v0(env, type_only=False)
-
-Adds an indicator of the agent ID to the observation, only supports discrete and 1D, 2D, and 3D box. For 1d spaces, the agent ID is converted to a 1-hot vector and appended to the observation (increasing the size of the observation space as necessary). 2d and 3d spaces are treated as images (with channels last) and the ID is converted to *n* additional channels with the channel that represents the ID as all 1s and the other channel as all 0s (a sort of one hot encoding). This allows MADRL methods like parameter sharing to learn policies for heterogeneous agents since the policy can tell what agent it’s acting on. Set the type_only parameter to parse the name of the agent as <type>_<n> and have the appended 1-hot vector only identify the type, rather than the specific agent name. This is useful for games where there are many agents in an environment but few types of agents. Agent indication for MADRL was first introduced in *Cooperative Multi-Agent Control Using Deep Reinforcement Learning.*
-
-### black_death_v2(env)
-
-Instead of removing dead actions, observations and rewards are 0 and actions are ignored. This can simplify handling agent death mechanics. The name “black death” does not come from the plague, but from the fact that you see a black image (an image filled with zeros) when you die.
-
-### pad_action_space_v0(env)
-
-Pads the action spaces of all agents to be be the same as the biggest, per the algorithm posed in *Parameter Sharing is Surprisingly Useful for Deep Reinforcement Learning*.  This enables MARL methods that require homogeneous action spaces for all agents to work with environments with heterogeneous action spaces. Discrete actions inside the padded region will be set to zero, and Box actions will be cropped down to the original space.
-
-### pad_observations_v0(env)
-
-Pads observations to be of the shape of the largest observation of any agent with 0s, per the algorithm posed in *Parameter Sharing is Surprisingly Useful for Deep Reinforcement Learning*. This enables MARL methods that require homogeneous observations from all agents to work in environments with heterogeneous observations. This currently supports Discrete and Box observation spaces.
+All slots must have matching observation and action spaces. Agents in a game must finish together. For environments with early departures, apply `BlackDeathParallelV4` inside the factory, as in the [Knights-Archers-Zombies tutorial](../../tutorials/sb3/kaz.md). The adapter resets a whole game together and does not support per-agent reset options.
 
 ## Citation
 
