@@ -4,13 +4,20 @@ title: Preprocessing and migration guide
 
 # Preprocessing and migration guide
 
+These examples target the development branch. PettingZoo 1.28.0 predates the public wrapper module, resize and transform wrappers, vector runners and SB3 adapter. To try the complete migration, use Python 3.11 or later and run the following from the root of a current PettingZoo checkout in a fresh virtual environment.
+
+```sh
+python -m pip install -e '.[butterfly]'
+```
+
+The examples here use the Butterfly extra. Install Stable-Baselines3 separately for the SB3 adapter. The native wrappers and runners have no SuperSuit dependency.
+
 Import preprocessing wrappers from `pettingzoo.wrappers`. Start with the environment, then apply each transformation in the order you want it to run. For example, reducing each RGB frame to grayscale before stacking gives one channel per frame.
 
 ```python
-from pettingzoo import make
-from pettingzoo import wrappers
+from pettingzoo import make, wrappers
 
-env = make("aec", "atari/space_invaders-v2")
+env = make("aec", "butterfly/pistonball-v6", render_mode="rgb_array")
 env = wrappers.ColorReductionObservationV1(env, mode="full")
 env = wrappers.FrameStackV3(env, 4, initial="zeros")
 env.reset(seed=0)
@@ -24,7 +31,7 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 
 | Former function | AEC class | Parallel class | Effect |
 | --- | --- | --- | --- |
-| `clip_reward_v0` | `ClipRewardV1` | `ClipRewardParallelV1` | Limit rewards with `min_reward` and `max_reward`. |
+| `clip_reward_v0` | `ClipRewardV1` | `ClipRewardParallelV1` | Rename `lower_bound` and `upper_bound` to `min_reward` and `max_reward`. AEC clips before accumulation. |
 | `reward_lambda_v0` | `TransformRewardV1` | `TransformRewardParallelV1` | Apply a function to each reward, for example `change_reward_fn=lambda reward: reward * 0.1`. |
 | `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs. |
 | `color_reduction_v0` | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel. |
@@ -34,35 +41,70 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
 | `delay_observations_v0` | `DelayObservationV1` | `DelayObservationParallelV1` | Delay each agent’s observations by a fixed number of steps. |
 | `sticky_actions_v0` | `StickyActionV1` | `StickyActionParallelV1` | Repeat the previous action with a given probability. |
-| `frame_stack_v1` | `FrameStackV3` | `FrameStackV3` | Stack recent frames oldest first. Use `initial="zeros"` for zero padding. |
+| `frame_stack_v1` | `FrameStackV3` | `FrameStackV3` | Stack oldest first with `initial="zeros"`. |
+| `frame_stack_v2` | `FrameStackV3` | `FrameStackV3` | Repeat the first frame with `initial="first_obs"` (default). |
 | `max_observation_v0` | `MaxObservationV1` | `MaxObservationParallelV1` | Take a rolling elementwise maximum to reduce flicker. |
-| `normalize_obs_v0` | `RescaleObservationV1` | `RescaleObservationParallelV1` | Map floating-point observations to `[min_obs, max_obs]`. |
+| `normalize_obs_v0` | `RescaleObservationV1` | `RescaleObservationParallelV1` | Rename `env_min` and `env_max` to `min_obs` and `max_obs`. Use a float Box with finite, increasing bounds. |
 | `reshape_v0` | `ReshapeObservationV1` | `ReshapeObservationParallelV1` | Change the shape while preserving the number of elements. |
 | `resize_v1` | `ResizeObservationV2` | `ResizeObservationParallelV2` | Set image width (`x_size`) and height (`y_size`). |
 | `nan_noop_v0` | `NanNoopV1` | `NanNoopParallelV1` | Supply a no-op action to replace NaNs. |
 | `nan_zeros_v0` | `NanZerosV1` | `NanZerosParallelV1` | Replace NaN actions with zeros. |
 | `nan_random_v0` | `NanRandomV1` | `NanRandomParallelV1` | Sample a replacement for a NaN action. |
 | `action_lambda_v1` | `TransformActionV2` | `TransformActionParallelV2` | Map each action to the original action space and declare the space the policy uses. |
-| `scale_actions_v0` | `ScaleActionV1` | `ScaleActionParallelV1` | Scale continuous actions. |
+| `scale_actions_v0` | `ScaleActionV1` | `ScaleActionParallelV1` | Multiply Box bounds by `scale`. The wrapper **divides** policy actions by the factor to map them back. SuperSuit multiplied them again. |
 | `agent_indicator_v0` | `AgentIndicatorV1` | `AgentIndicatorParallelV1` | Append an agent or agent-type indicator for shared policies. |
-| `black_death_v2`, `black_death_v3` | Convert to Parallel first | `BlackDeathParallelV4` | Keep slots for agents that leave early. |
+| `black_death_v3` | See conversion below | `BlackDeathParallelV4` | Keep Box slots for agents that leave early. Report each departure cause when the whole game ends. |
 | `pad_action_space_v0` | `PadActionSpaceV1` | `PadActionSpaceParallelV1` | Give agents a common action space. |
 | `pad_observations_v0` | `PadObservationsV1` | `PadObservationsParallelV1` | Pad observations to a common shape. |
+
+### Porting a policy
+
+- `FrameStackV3` and `ClipOutOfBoundsWrapper` select their implementation from the environment type. For image policies, check channel order, dtype and the first few frames. Resize interpolation and rounding can differ from the old backend.
+- For `black_death_v3` (or the older `black_death_v2`), prefer a Parallel environment directly. Only convert an AEC game with [aec_to_parallel](pz_wrappers.md#aec-to-parallel) if it updates once per full cycle and supports conversion. Wrap the result in `BlackDeathParallelV4`. Convert back with `parallel_to_aec` if the consumer needs AEC.
+- Observation and action callbacks receive the value and original space. Their space callbacks receive the original space. Both forms can accept a trailing agent ID. Supply an explicit observation space callback unless both extrema occur at the Box endpoints. The action space callback is required. Reward callbacks receive one reward, including zeros on AEC reset. Use a zero-preserving function for sparse rewards.
+- Read the policy spaces with `observation_space(agent)` and `action_space(agent)`. Compare these and a seeded rollout with your saved model before resuming training.
+
+## Single-agent Gymnasium environments
+
+For a `gymnasium.Env`, import from [gymnasium.wrappers](https://gymnasium.farama.org/api/wrappers/). These are migration choices for single-agent programs. The four multi-agent operations (indicators, black death and the two padding wrappers) apply only to PettingZoo.
+
+| Former function | Gymnasium destination and differences |
+| --- | --- |
+| `clip_reward_v0`, `reward_lambda_v0` | `ClipReward`, `TransformReward`. |
+| `clip_actions_v0`, `action_lambda_v1` | `ClipAction` advertises unbounded input. Use `TransformAction` with the policy space for a custom map. |
+| `scale_actions_v0` | `RescaleAction` for increasing affine maps. Use `TransformAction` for sign reversal. |
+| `sticky_actions_v0` | `StickyAction`. Check the repeat probability and seed the environment. |
+| `nan_noop_v0`, `nan_zeros_v0`, `nan_random_v0` | Dedicated NaN helpers are discontinued for single-agent use. Use `TransformAction` for a fixed fallback or a custom `ActionWrapper` for mask-aware sampling. |
+| `observation_lambda_v0` | `TransformObservation`. Pass the new space and close over the old space if the callback needs it. |
+| `color_reduction_v0`, `resize_v1` | `GrayscaleObservation` for luminance, `TransformObservation` for one channel. `ResizeObservation` takes (height, width) and uses OpenCV. |
+| `dtype_v0`, `flatten_v0`, `reshape_v0` | `DtypeObservation`, `FlattenObservation`, `ReshapeObservation`. Check Gymnasium's encoding of discrete values. |
+| `normalize_obs_v0` | `RescaleObservation` uses fixed bounds. `NormalizeObservation` uses running statistics. |
+| `delay_observations_v0` | `DelayObservation`. Verify the initial placeholder for structured observations. |
+| `frame_stack_v1`, `frame_stack_v2` | `FrameStackObservation` with `padding_type="zero"` or `"reset"` respectively. Gymnasium adds a leading stack axis. Reorder or concatenate channels for older CNNs. |
+| `frame_skip_v0` | `RepeatAction` (Gymnasium 1.3+) for fixed repeats. Random repeat ranges require a custom wrapper. |
+| `max_observation_v0` | Standalone rolling maxima are discontinued for single-agent use. Keep a per-episode deque in a custom `ObservationWrapper`. `MaxAndSkipObservation` also repeats actions and only pools the last two frames. |
 
 ## Batching games for training
 
 Wrappers transform one game at a time. Vector runners live in `pettingzoo.utils.vector` because they batch multiple games and manage their resets. The SB3 adapter lives separately in `pettingzoo.utils.sb3` so Gymnasium users can run these games without installing SB3. Apply preprocessing inside each factory so every game has its own frame history.
 
-* Replace `pettingzoo_env_to_vec_env_v1(env)` with `SyncParallelVectorEnv([make_game])` from `pettingzoo.utils.vector`.
-* Replace `concat_vec_envs_v1` with a list of factories, one per game. Each game contributes one slot per agent in `possible_agents` order. Use `single_observation_space` and `single_action_space` for the policy.
-* Replace `stable_baselines3_vec_env_v0` or `base_class="stable_baselines3"` with `SB3ParallelVecEnv([make_game] * 8)` from `pettingzoo.utils.sb3`. This optional adapter requires Stable-Baselines3. It translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.
+| Former function | Destination |
+| --- | --- |
+| `pettingzoo_env_to_vec_env_v1` | Pass a factory to `SyncParallelVectorEnv([make_game])`. Use `single_observation_space` and `single_action_space` for the policy. |
+| `concat_vec_envs_v1` | Pass one factory per game to `SyncParallelVectorEnv` or `AsyncParallelVectorEnv`. For `base_class="stable_baselines3"` use `SB3ParallelVecEnv`. Build each game independently instead of copying a running vector environment. |
+| `vectorize_aec_env_v0` | The lockstep AEC vector interface is discontinued. For genuinely turn-based games, drive independent `agent_iter()` loops and batch policy calls for the selected agents. Only cycle-compatible games can use the Parallel conversion above. |
+| `gym_vec_env_v0` | Use [Gymnasium vector](https://gymnasium.farama.org/api/vector/) `SyncVectorEnv` or `AsyncVectorEnv` with single-agent factories. |
+| `stable_baselines3_vec_env_v0` | This constructor took a single-agent game. Use [SB3](https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html) `DummyVecEnv` or `SubprocVecEnv` with Gymnasium factories. |
+| `stable_baselines_vec_env_v0` | The original Stable Baselines adapter and `base_class="stable_baselines"` are discontinued. Migrate the trainer to SB3 before choosing a runner. |
+
+Slots are ordered by game, then by `possible_agents`. The native runners return a dictionary of batched infos with presence masks. With default same-step autoreset, use `final_obs` and `final_info` for the completed transition. SB3 returns one info dictionary per slot with `terminal_observation` on done and `TimeLimit.truncated` for a truncation without termination.
 
 ```python
 from pettingzoo import make
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 def make_game():
-    return make("parallel", "butterfly/pistonball-v6", n_pistons=5)
+    return make("parallel", "butterfly/pistonball-v6", n_pistons=5, render_mode="rgb_array")
 
 games = SyncParallelVectorEnv([make_game] * 2)
 observations, infos = games.reset(seed=0)

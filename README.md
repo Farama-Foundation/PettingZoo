@@ -33,6 +33,8 @@ To install the dependencies for one family, use `pip install 'pettingzoo[atari]'
 
 We support and maintain PettingZoo for Linux and macOS. We will accept PRs related to Windows, but do not officially support it.
 
+For native preprocessing and batched training, see the [SuperSuit migration guide](https://github.com/Farama-Foundation/PettingZoo/blob/main/docs/api/wrappers/supersuit_wrappers.md). It includes installation from a source checkout for APIs added after 1.28.0.
+
 ## Getting started
 
 For an introduction to PettingZoo, see [Basic Usage](https://pettingzoo.farama.org/content/basic_usage/). To create a new environment, see our [Environment Creation Tutorial](https://pettingzoo.farama.org/tutorials/custom_environment/1-project-structure/) and [Custom Environment Examples](https://pettingzoo.farama.org/content/environment_creation/).
