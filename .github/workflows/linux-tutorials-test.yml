@@ -18,7 +18,7 @@ jobs:
 
             matrix:
                 # Exercise each tutorial once on PRs and check the oldest and newest versions on main.
-                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.14"]') }}
+                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.15"]') }}
                 tutorial: [Tianshou, CustomEnvironment, CleanRL, SB3/connect_four, SB3/kaz, SB3/test]  # TODO: fix tutorials and add back Ray.
                 # LangChain runs in its own job below: it needs CPU-only torch and a cached model download.
         steps:
