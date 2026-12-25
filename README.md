@@ -10,7 +10,7 @@
 
 PettingZoo is a Python library for conducting research in multi-agent reinforcement learning, akin to a multi-agent version of [Gymnasium](https://github.com/Farama-Foundation/Gymnasium).
 
-The documentation website is at [pettingzoo.farama.org](https://pettingzoo.farama.org) and we have a public discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/nhvKkYa6qX
+The documentation website is at [pettingzoo.farama.org](https://pettingzoo.farama.org) and we have a public Discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/nhvKkYa6qX
 
 ## Environments
 
@@ -41,7 +41,7 @@ For examples of training RL models using PettingZoo see our tutorials:
 
 ## API
 
-PettingZoo model environments as [*Agent Environment Cycle* (AEC) games](https://arxiv.org/pdf/2009.14471.pdf), in order to be able to cleanly support all types of multi-agent RL environments under one API and to minimize the potential for certain classes of common bugs.
+PettingZoo models environments as [*Agent Environment Cycle* (AEC) games](https://arxiv.org/pdf/2009.14471.pdf), in order to be able to cleanly support all types of multi-agent RL environments under one API and to minimize the potential for certain classes of common bugs.
 
 Using environments in PettingZoo is very similar to Gymnasium, i.e. you initialize an environment via:
 
@@ -64,7 +64,7 @@ For the complete API documentation, please see https://pettingzoo.farama.org/api
 
 ### Parallel API
 
-In certain environments, it's a valid to assume that agents take their actions at the same time. For these games, we offer a secondary API to allow for parallel actions, documented at https://pettingzoo.farama.org/api/parallel/
+In certain environments, it's valid to assume that agents take their actions at the same time. For these games, we offer a secondary API to allow for parallel actions, documented at https://pettingzoo.farama.org/api/parallel/
 
 ## SuperSuit
 
@@ -72,7 +72,7 @@ SuperSuit is a library that includes all commonly used wrappers in RL (frame sta
 
 ## Environment Versioning
 
-PettingZoo keeps strict versioning for reproducibility reasons. All environments end in a suffix like "\_v0".  When changes are made to environments that might impact learning results, the number is increased by one to prevent potential confusion.
+PettingZoo keeps strict versioning for reproducibility reasons. Versioned environment IDs end in a suffix such as `-v0`, while module names use `_v0`.  When changes are made to environments that might impact learning results, the number is increased by one to prevent potential confusion.
 
 ## Citation
 
