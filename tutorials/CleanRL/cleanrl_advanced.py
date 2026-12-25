@@ -19,14 +19,13 @@ import time
 import gymnasium as gym
 import imageio
 import numpy as np
-from pettingzoo.utils import wrappers
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
-from pettingzoo import make
+from pettingzoo import make, wrappers
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 
