@@ -516,6 +516,9 @@
 <p>Texas Hold’em is a poker game involving 2 players and a regular 52 cards deck. At the beginning, both players get two cards. After betting, three community cards are shown and another round follows. At any time, a player could fold and the game will end. The winner will receive +1 as a reward and
 the loser will get -1. This is an implementation of the standard limited version of Texas Hold’m, sometimes referred to as ‘Limit Texas Hold’em’.</p>
 <p>Our implementation wraps <a class="reference external" href="http://rlcard.org/games.html#limit-texas-hold-em">RLCard</a> and you can refer to its documentation for additional details. Please cite their work if you use this game in research.</p>
+<p>The table is shown from player 0’s seat. Other players’ cards stay face down until
+showdown, when the remaining hands are revealed. The number beside each stack
+shows how many chips that player has contributed to the pot.</p>
 </section>
 <section id="observation-space">
 <h2>Observation Space<a class="headerlink" href="#observation-space" title="Link to this heading">¶</a></h2>

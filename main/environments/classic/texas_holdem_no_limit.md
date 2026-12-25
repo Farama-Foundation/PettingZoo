@@ -35,6 +35,10 @@ the loser will get -1. This is an implementation of the standard limited version
 
 Our implementation wraps [RLCard](http://rlcard.org/games.html#limit-texas-hold-em) and you can refer to its documentation for additional details. Please cite their work if you use this game in research.
 
+The table is shown from player 0’s seat. Other players’ cards stay face down until
+showdown, when the remaining hands are revealed. The number beside each stack
+shows how many chips that player has contributed to the pot.
+
 ## Observation Space
 
 The observation is a dictionary which contains an `'observation'` element which is the usual RL observation described below, and an  `'action_mask'` which holds the legal moves, described in the Legal Actions Mask section.

@@ -21,6 +21,10 @@ Another round follows. At the end, the player with the best hand wins and receiv
 
 Our implementation wraps [RLCard](http://rlcard.org/games.html#leduc-hold-em) and you can refer to its documentation for additional details. Please cite their work if you use this game in research.
 
+The table is shown from player 0’s seat. Other players’ cards stay face down until
+showdown, when the remaining hands are revealed. The number beside each stack
+shows how many chips that player has contributed to the pot.
+
 ## Observation Space
 
 The observation is a dictionary which contains an `'observation'` element which is the usual RL observation described below, and an  `'action_mask'` which holds the legal moves, described in the Legal Actions Mask section.
@@ -93,12 +97,3 @@ env.close()
 ### *class* pettingzoo.classic.rlcard_envs.leduc_holdem.env(\*\*kwargs)
 
 ### *class* pettingzoo.classic.rlcard_envs.leduc_holdem.raw_env(render_mode: str | None = None, screen_height: int | None = 1000)
-
-#### render()
-
-Renders the environment as specified by self.render_mode.
-
-Render mode can be human to display a window.
-Other render modes in the default environments are ‘rgb_array’
-which returns a numpy array and is supported by all environments outside of classic,
-and ‘ansi’ which returns the strings printed (specific to classic environments).

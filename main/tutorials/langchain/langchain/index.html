@@ -468,20 +468,93 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="langchain-creating-llm-agents">
 <h1>LangChain: Creating LLM agents<a class="headerlink" href="#langchain-creating-llm-agents" title="Link to this heading">¶</a></h1>
-<p>This tutorial will demonstrate how to use LangChain to create LLM agents that can interact with PettingZoo environments.</p>
-<p>This tutorial was created from LangChain’s documentation: <a class="reference external" href="https://python.langchain.com/en/latest/use_cases/agent_simulations/petting_zoo.html">Simulated Environment: PettingZoo</a>.</p>
+<p>This tutorial will demonstrate how to use <a class="reference external" href="https://github.com/langchain-ai/langchain">LangChain</a> to create LLM agents that can interact with PettingZoo environments.</p>
+<p>This tutorial was originally adapted from a LangChain documentation page (<em>Simulated Environment: PettingZoo</em>) that no longer exists. It now uses LangChain 1.x and an open-source model from the <a class="reference external" href="https://huggingface.co/models">Hugging Face Hub</a> that runs on your own machine, so no API key is needed.</p>
 <blockquote>
 <div><p>For many applications of LLM agents, the environment is real (internet, database, REPL, etc). However, we can also define agents to interact in simulated environments like text-based games. This is an example of how to create a simple agent-environment interaction loop with PettingZoo.</p>
 </div></blockquote>
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic]&gt;=1.27.0
-langchain
-openai
-tenacity
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic]&gt;=1.28.0
+langchain-core&gt;=1.9.6
+langchain-huggingface&gt;=1.3.0
+transformers&gt;=5.27.1
+accelerate&gt;=1.16.0
+torch&gt;=2.10.0
+tenacity&gt;=9.2.1
+jinja2&gt;=3.1.6
 </pre></div>
 </div>
+<p>The first run downloads the model weights (about 3 GB for the default <code class="docutils literal notranslate"><span class="pre">Qwen/Qwen2.5-1.5B-Instruct</span></code>) into the Hugging Face cache at <code class="docutils literal notranslate"><span class="pre">~/.cache/huggingface</span></code>. Later runs load them from there. Set the <code class="docutils literal notranslate"><span class="pre">PETTINGZOO_LLM_MODEL</span></code> environment variable to use a different model; any instruction-tuned chat model from the Hub works, for example <code class="docutils literal notranslate"><span class="pre">Qwen/Qwen2.5-0.5B-Instruct</span></code> for a quicker run on a CPU.</p>
+<p>Two notes on the dependencies:</p>
+<ul class="simple">
+<li><p>On Linux, <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">torch</span></code> fetches the CUDA build, which is several gigabytes. If you have no GPU, install the CPU build first with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">torch</span> <span class="pre">--index-url</span> <span class="pre">https://download.pytorch.org/whl/cpu</span></code>, then install the requirements.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">jinja2&gt;=3.1.6</span></code> is required by <code class="docutils literal notranslate"><span class="pre">transformers</span></code> to render the model’s chat template.</p></li>
+</ul>
+</section>
+<section id="loading-the-model">
+<h2>Loading the Model<a class="headerlink" href="#loading-the-model" title="Link to this heading">¶</a></h2>
+<p>The model is loaded once per process and shared by every agent in a game.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Load a local Hugging Face chat model for the LangChain tutorial.</span>
+
+<span class="sd">The model is loaded once per process with ``transformers`` and wrapped in</span>
+<span class="sd">LangChain's ``HuggingFacePipeline`` and ``ChatHuggingFace``. Generation settings</span>
+<span class="sd">and ``skip_prompt`` are bound at call time with ``.bind(...)``: the</span>
+<span class="sd">``HuggingFacePipeline`` constructor accepts ``pipeline_kwargs`` too, but those</span>
+<span class="sd">values are ignored when the model is invoked, and without ``skip_prompt=True``</span>
+<span class="sd">every reply comes back with the whole prompt in front of it.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"HF_HUB_DISABLE_SYMLINKS_WARNING"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">transformers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_huggingface</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatHuggingFace</span><span class="p">,</span> <span class="n">HuggingFacePipeline</span>
+
+<span class="n">MODEL_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"PETTINGZOO_LLM_MODEL"</span><span class="p">,</span> <span class="s2">"Qwen/Qwen2.5-1.5B-Instruct"</span><span class="p">)</span>
+
+
+<span class="nd">@functools</span><span class="o">.</span><span class="n">cache</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_pipeline</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Build the text-generation pipeline once; later calls return the same one."""</span>
+    <span class="n">transformers</span><span class="o">.</span><span class="n">logging</span><span class="o">.</span><span class="n">set_verbosity_error</span><span class="p">()</span>
+    <span class="n">use_cuda</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">transformers</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span>
+        <span class="s2">"text-generation"</span><span class="p">,</span>
+        <span class="n">model</span><span class="o">=</span><span class="n">MODEL_ID</span><span class="p">,</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span> <span class="k">if</span> <span class="n">use_cuda</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
+        <span class="n">device</span><span class="o">=</span><span class="mi">0</span> <span class="k">if</span> <span class="n">use_cuda</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">load_chat_model</span><span class="p">(</span><span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return a chat model that replies with at most ``max_new_tokens`` tokens."""</span>
+    <span class="n">chat</span> <span class="o">=</span> <span class="n">ChatHuggingFace</span><span class="p">(</span><span class="n">llm</span><span class="o">=</span><span class="n">HuggingFacePipeline</span><span class="p">(</span><span class="n">pipeline</span><span class="o">=</span><span class="n">_pipeline</span><span class="p">()))</span>
+    <span class="k">return</span> <span class="n">chat</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
+        <span class="n">pipeline_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"max_new_tokens"</span><span class="p">:</span> <span class="n">max_new_tokens</span><span class="p">,</span> <span class="s2">"do_sample"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+        <span class="n">skip_prompt</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="c1"># To run the model on Hugging Face's servers instead of locally, set the</span>
+<span class="c1"># HF_TOKEN environment variable and replace the body of load_chat_model with:</span>
+<span class="c1">#</span>
+<span class="c1">#     from langchain_huggingface import HuggingFaceEndpoint</span>
+<span class="c1">#     llm = HuggingFaceEndpoint(repo_id=MODEL_ID, max_new_tokens=max_new_tokens)</span>
+<span class="c1">#     return ChatHuggingFace(llm=llm)</span>
+</pre></div>
+</div>
+<p>A few things to note:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">model.py</span></code> passes <code class="docutils literal notranslate"><span class="pre">dtype</span></code> explicitly: half precision on a GPU and full precision on a CPU. Without it, <code class="docutils literal notranslate"><span class="pre">transformers.pipeline</span></code> would load the model’s native dtype on either device. <code class="docutils literal notranslate"><span class="pre">functools.cache</span></code> makes sure the weights are loaded only once.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">HuggingFacePipeline</span></code> accepts <code class="docutils literal notranslate"><span class="pre">pipeline_kwargs</span></code> in its constructor but ignores them at call time, and it rejects <code class="docutils literal notranslate"><span class="pre">skip_prompt</span></code> there altogether. Both have to be bound to the chat model with <code class="docutils literal notranslate"><span class="pre">.bind(...)</span></code>, otherwise every reply starts with a copy of the whole prompt and the action parser picks up the wrong number.</p></li>
+<li><p>Decoding is greedy (<code class="docutils literal notranslate"><span class="pre">do_sample:</span> <span class="pre">False</span></code>), so a given prompt always produces the same reply and runs are reproducible.</p></li>
+<li><p>The commented-out <code class="docutils literal notranslate"><span class="pre">HuggingFaceEndpoint</span></code> shows how to use the Hugging Face Inference API instead of a local model. It needs an <code class="docutils literal notranslate"><span class="pre">HF_TOKEN</span></code> environment variable.</p></li>
+</ul>
 </section>
 <section id="environment-loop">
 <h2>Environment Loop<a class="headerlink" href="#environment-loop" title="Link to this heading">¶</a></h2>
@@ -509,13 +582,18 @@ tenacity
 </section>
 <section id="gymnasium-agent">
 <h2>Gymnasium Agent<a class="headerlink" href="#gymnasium-agent" title="Link to this heading">¶</a></h2>
-<p>Here we reproduce the same <code class="docutils literal notranslate"><span class="pre">GymnasiumAgent</span></code> defined from the <a class="reference external" href="https://python.langchain.com/en/latest/use_cases/agent_simulations/gymnasium.html">LangChain Gymnasium example</a>. If after multiple retries it does not take a valid action, it simply takes a random action.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tenacity</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.output_parsers</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegexParser</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span><span class="p">,</span> <span class="n">SystemMessage</span>
+<p>Here we reproduce the same <code class="docutils literal notranslate"><span class="pre">GymnasiumAgent</span></code> defined in LangChain’s original Gymnasium example, updated for LangChain 1.x: messages come from <code class="docutils literal notranslate"><span class="pre">langchain_core.messages</span></code> and the model is called with <code class="docutils literal notranslate"><span class="pre">model.invoke(message_history)</span></code>.</p>
+<p>The agent asks the model to answer with <code class="docutils literal notranslate"><span class="pre">Action:</span> <span class="pre">&lt;n&gt;</span></code> and reads the number back with a regular expression that also accepts a bare integer. If the reply contains no action, or the action is outside the action space, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised; <code class="docutils literal notranslate"><span class="pre">tenacity</span></code> retries once, and if that also fails the agent takes a random action and adds a message to the history saying so, so that the model’s view of the game matches what the environment actually did.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">tenacity</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span><span class="p">,</span> <span class="n">SystemMessage</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">GymnasiumAgent</span><span class="p">:</span>
+    <span class="c1"># Accepts "Action: 3" anywhere in the reply, or a reply that is just "3".</span>
+    <span class="n">ACTION_PATTERN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Action:\s*(-?\d+)|^\s*(-?\d+)\s*$"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_docs</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="vm">__doc__</span>
@@ -540,17 +618,16 @@ tenacity
 <span class="s2">Action: &lt;action&gt;</span>
 
 <span class="s2">where you replace &lt;action&gt; with your actual action.</span>
-<span class="s2">Do nothing else but return the action.</span>
+<span class="s2">Do nothing else but return the action. Reply with the action number only, for example `Action: 2`.</span>
 <span class="s2">"""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">action_parser</span> <span class="o">=</span> <span class="n">RegexParser</span><span class="p">(</span>
-            <span class="n">regex</span><span class="o">=</span><span class="sa">r</span><span class="s2">"Action: (.*)"</span><span class="p">,</span> <span class="n">output_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"action"</span><span class="p">],</span> <span class="n">default_output_key</span><span class="o">=</span><span class="s2">"action"</span>
-        <span class="p">)</span>
-
         <span class="bp">self</span><span class="o">.</span><span class="n">message_history</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ret</span> <span class="o">=</span> <span class="mi">0</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">action_space</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">random_action</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">action_space</span><span class="p">()</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">action</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -558,6 +635,7 @@ tenacity
             <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">docs</span><span class="p">),</span>
             <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span><span class="p">),</span>
         <span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ret</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">rew</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">term</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">trunc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ret</span> <span class="o">+=</span> <span class="n">rew</span>
@@ -573,9 +651,14 @@ tenacity
         <span class="k">return</span> <span class="n">obs_message</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_act</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">act_message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">message_history</span><span class="p">)</span>
+        <span class="n">act_message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">message_history</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">message_history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">act_message</span><span class="p">)</span>
-        <span class="n">action</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">action_parser</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">act_message</span><span class="o">.</span><span class="n">content</span><span class="p">)[</span><span class="s2">"action"</span><span class="p">])</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ACTION_PATTERN</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">act_message</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No action in reply: </span><span class="si">{</span><span class="n">act_message</span><span class="o">.</span><span class="n">content</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">action_space</span><span class="p">()</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">action</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Action </span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2"> is not in the action space"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">action</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">act</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -592,6 +675,12 @@ tenacity
                     <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_act</span><span class="p">()</span>
         <span class="k">except</span> <span class="n">tenacity</span><span class="o">.</span><span class="n">RetryError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: F841</span>
             <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">random_action</span><span class="p">()</span>
+            <span class="c1"># Record what was actually played so the history matches the env.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">message_history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">HumanMessage</span><span class="p">(</span>
+                    <span class="n">content</span><span class="o">=</span><span class="sa">f</span><span class="s2">"No valid action was given, so a random one was played. Action: </span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
         <span class="k">return</span> <span class="n">action</span>
 </pre></div>
 </div>
@@ -602,6 +691,7 @@ tenacity
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">PettingZooAgent</span></code> takes in a <code class="docutils literal notranslate"><span class="pre">name</span></code> argument to identify it among multiple agents</p></li>
 <li><p>the function <code class="docutils literal notranslate"><span class="pre">get_docs</span></code> is implemented differently because the <code class="docutils literal notranslate"><span class="pre">PettingZoo</span></code> repo structure is structured differently from the <code class="docutils literal notranslate"><span class="pre">Gymnasium</span></code> repo</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">action_space</span></code> is a method in PettingZoo (<code class="docutils literal notranslate"><span class="pre">env.action_space(agent_name)</span></code>) instead of an attribute, so the agent overrides the accessor the base class uses</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 
@@ -617,9 +707,8 @@ tenacity
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">random_action</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">action</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">action_space</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
 </pre></div>
 </div>
 <section id="rock-paper-scissors">
@@ -629,20 +718,23 @@ tenacity
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/rps-v2"</span><span class="p">,</span> <span class="n">max_cycles</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">PettingZooAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">PettingZooAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Both players share one model with greedy decoding and see the same instructions, so they pick the same move and every round is a draw. The transcripts below show the first two and last two turns of each game.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Observation: 3
 Reward: 0
 Termination: False
 Truncation: False
 Return: 0
 
-Action: 1
+Action: 0
 
 Observation: 3
 Reward: 0
@@ -650,53 +742,23 @@ Termination: False
 Truncation: False
 Return: 0
 
-Action: 1
-
-Observation: 1
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 2
-
-Observation: 1
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 1
-
-Observation: 1
-Reward: 1
-Termination: False
-Truncation: False
-Return: 1
-
 Action: 0
+
+... (4 turns omitted) ...
 
 Observation: 2
-Reward: -1
-Termination: False
-Truncation: False
-Return: -1
-
-Action: 0
-
-Observation: 0
 Reward: 0
 Termination: False
 Truncation: True
-Return: 1
+Return: 0
 
 Action: None
 
-Observation: 0
+Observation: 2
 Reward: 0
 Termination: False
 Truncation: True
-Return: -1
+Return: 0
 
 Action: None
 </pre></div>
@@ -706,9 +768,11 @@ Action: None
 <section id="action-masking-agent">
 <h2>Action Masking Agent<a class="headerlink" href="#action-masking-agent" title="Link to this heading">¶</a></h2>
 <p>Some <code class="docutils literal notranslate"><span class="pre">PettingZoo</span></code> environments provide an <code class="docutils literal notranslate"><span class="pre">action_mask</span></code> to tell the agent which actions are valid. The <code class="docutils literal notranslate"><span class="pre">ActionMaskAgent</span></code> subclasses <code class="docutils literal notranslate"><span class="pre">PettingZooAgent</span></code> to use information from the <code class="docutils literal notranslate"><span class="pre">action_mask</span></code> to select actions.</p>
+<p>The prompt lists the legal action indices explicitly, since a small model cannot reliably read them out of the mask itself. If the model still answers with an illegal action, the agent raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and the same retry-then-random path as above handles it, with the random action sampled from the mask.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">collections</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">langchain.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span><span class="p">,</span> <span class="n">SystemMessage</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_core.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">HumanMessage</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">PettingZooAgent</span>
 
 
@@ -719,37 +783,37 @@ Action: None
 
     <span class="k">def</span><span class="w"> </span><span class="nf">random_action</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">obs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">obs_buffer</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-        <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">obs</span><span class="p">[</span><span class="s2">"action_mask"</span><span class="p">])</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">action_space</span><span class="p">()</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">obs</span><span class="p">[</span><span class="s2">"action_mask"</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">action</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">message_history</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">docs</span><span class="p">),</span>
-            <span class="n">SystemMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">instructions</span><span class="p">),</span>
-        <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">rew</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">term</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">trunc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">obs_buffer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">obs</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">rew</span><span class="p">,</span> <span class="n">term</span><span class="p">,</span> <span class="n">trunc</span><span class="p">,</span> <span class="n">info</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_act</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">valid_action_instruction</span> <span class="o">=</span> <span class="s2">"Generate a valid action given by the indices of the `action_mask` that are not 0, according to the action formatting rules."</span>
+        <span class="n">legal</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">obs_buffer</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"action_mask"</span><span class="p">])]</span>
+        <span class="n">valid_action_instruction</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Legal actions: </span><span class="si">{</span><span class="n">legal</span><span class="si">}</span><span class="s2">. Choose one of them, formatted as Action: &lt;action&gt;."</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">message_history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">HumanMessage</span><span class="p">(</span><span class="n">content</span><span class="o">=</span><span class="n">valid_action_instruction</span><span class="p">))</span>
-        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_act</span><span class="p">()</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_act</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">legal</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Action </span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2"> is not legal: </span><span class="si">{</span><span class="n">legal</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">action</span>
 </pre></div>
 </div>
 <section id="tic-tac-toe">
 <h3>Tic-Tac-Toe<a class="headerlink" href="#tic-tac-toe" title="Link to this heading">¶</a></h3>
-<p>Here is an example of a Tic-Tac-Toe game that uses the <code class="docutils literal notranslate"><span class="pre">ActionMaskAgent</span></code>.</p>
+<p>Here is an example of a Tic-Tac-Toe game that uses the <code class="docutils literal notranslate"><span class="pre">ActionMaskAgent</span></code>. The board is drawn in a pygame window (<code class="docutils literal notranslate"><span class="pre">render_mode=&quot;human&quot;</span></code>), so the console only shows the observations and actions.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">tic_tac_toe</span><span class="p">():</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/tictactoe-v3"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mf">0.2</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 </pre></div>
 </div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Observation: {'observation': array([[[0, 0],
@@ -769,15 +833,6 @@ Truncation: False
 Return: 0
 
 Action: 0
-     |     |
-  X  |  -  |  -
-_____|_____|_____
-     |     |
-  -  |  -  |  -
-_____|_____|_____
-     |     |
-  -  |  -  |  -
-     |     |
 
 Observation: {'observation': array([[[0, 1],
         [0, 0],
@@ -796,150 +851,8 @@ Truncation: False
 Return: 0
 
 Action: 1
-     |     |
-  X  |  -  |  -
-_____|_____|_____
-     |     |
-  O  |  -  |  -
-_____|_____|_____
-     |     |
-  -  |  -  |  -
-     |     |
 
-Observation: {'observation': array([[[1, 0],
-        [0, 1],
-        [0, 0]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]]], dtype=int8), 'action_mask': array([0, 0, 1, 1, 1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 2
-     |     |
-  X  |  -  |  -
-_____|_____|_____
-     |     |
-  O  |  -  |  -
-_____|_____|_____
-     |     |
-  X  |  -  |  -
-     |     |
-
-Observation: {'observation': array([[[0, 1],
-        [1, 0],
-        [0, 1]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]]], dtype=int8), 'action_mask': array([0, 0, 0, 1, 1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 3
-     |     |
-  X  |  O  |  -
-_____|_____|_____
-     |     |
-  O  |  -  |  -
-_____|_____|_____
-     |     |
-  X  |  -  |  -
-     |     |
-
-Observation: {'observation': array([[[1, 0],
-        [0, 1],
-        [1, 0]],
-
-       [[0, 1],
-        [0, 0],
-        [0, 0]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]]], dtype=int8), 'action_mask': array([0, 0, 0, 0, 1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 4
-     |     |
-  X  |  O  |  -
-_____|_____|_____
-     |     |
-  O  |  X  |  -
-_____|_____|_____
-     |     |
-  X  |  -  |  -
-     |     |
-
-Observation: {'observation': array([[[0, 1],
-        [1, 0],
-        [0, 1]],
-
-       [[1, 0],
-        [0, 1],
-        [0, 0]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]]], dtype=int8), 'action_mask': array([0, 0, 0, 0, 0, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 5
-     |     |
-  X  |  O  |  -
-_____|_____|_____
-     |     |
-  O  |  X  |  -
-_____|_____|_____
-     |     |
-  X  |  O  |  -
-     |     |
-
-Observation: {'observation': array([[[1, 0],
-        [0, 1],
-        [1, 0]],
-
-       [[0, 1],
-        [1, 0],
-        [0, 1]],
-
-       [[0, 0],
-        [0, 0],
-        [0, 0]]], dtype=int8), 'action_mask': array([0, 0, 0, 0, 0, 0, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 6
-     |     |
-  X  |  O  |  X
-_____|_____|_____
-     |     |
-  O  |  X  |  -
-_____|_____|_____
-     |     |
-  X  |  O  |  -
-     |     |
+... (5 turns omitted) ...
 
 Observation: {'observation': array([[[0, 1],
         [1, 0],
@@ -981,24 +894,26 @@ Action: None
 </section>
 <section id="texas-holdem-no-limit">
 <h3>Texas Holdem’ No Limit<a class="headerlink" href="#texas-holdem-no-limit" title="Link to this heading">¶</a></h3>
-<p>Here is an example of a Texas Hold’em No Limit game that uses the <code class="docutils literal notranslate"><span class="pre">ActionMaskAgent</span></code>.</p>
+<p>Here is an example of a two-player Texas Hold’em No Limit game that uses the <code class="docutils literal notranslate"><span class="pre">ActionMaskAgent</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">texas_holdem_no_limit</span><span class="p">():</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
-        <span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/texas_holdem_no_limit-v6"</span><span class="p">,</span> <span class="n">num_players</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span>
+        <span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/texas_holdem_no_limit-v6"</span><span class="p">,</span> <span class="n">num_players</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span>
     <span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mf">0.2</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 </pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1.,
        0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 1., 0., 0., 0., 0.,
-       0., 0., 2.], dtype=float32), 'action_mask': array([1, 1, 0, 1, 1], dtype=int8)}
+       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 0.,
+       0., 1., 2.], dtype=float32), 'action_mask': array([1, 1, 0, 1, 1], dtype=int8)}
 Reward: 0
 Termination: False
 Truncation: False
@@ -1006,30 +921,8 @@ Return: 0
 
 Action: 1
 
-Observation: {'observation': array([0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0.,
-       0., 0., 2.], dtype=float32), 'action_mask': array([1, 1, 0, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 1
-
-Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 1.,
-       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 1., 2.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 1
-
-Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
+Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0.,
+       0., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
        0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
        0., 2., 2.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
 Reward: 0
@@ -1037,130 +930,56 @@ Termination: False
 Truncation: False
 Return: 0
 
-Action: 0
+Action: 1
 
-Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0., 0., 1.,
-       0., 0., 0., 0., 0., 1., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 2., 2.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
+... (6 turns omitted) ...
 
-Action: 2
-
-Observation: {'observation': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 1., 0., 0., 1., 1., 0., 0., 1., 0., 0., 0., 0.,
-       0., 2., 6.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 2
-
-Observation: {'observation': array([0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
-       0., 0., 0., 0., 0., 1., 0., 0., 1., 0., 0., 0., 0., 0., 1., 0., 0.,
-       0., 2., 8.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 3
-
-Observation: {'observation': array([ 0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,
-        0.,  0.,  0.,  0.,  0.,  0.,  1.,  0.,  0.,  0.,  0.,  0.,  0.,
-        0.,  0.,  0.,  0.,  1.,  0.,  0.,  1.,  0.,  0.,  0.,  0.,  0.,
-        1.,  0.,  0.,  1.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,  0.,
-        6., 20.], dtype=float32), 'action_mask': array([1, 1, 1, 1, 1], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 4
-
-Observation: {'observation': array([  0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   1.,   1.,
-         0.,   0.,   1.,   0.,   0.,   0.,   0.,   0.,   8., 100.],
-      dtype=float32), 'action_mask': array([1, 1, 0, 0, 0], dtype=int8)}
-Reward: 0
-Termination: False
-Truncation: False
-Return: 0
-
-Action: 4
-[WARNING]: Illegal move made, game terminating with current player losing.
-obs['action_mask'] contains a mask of all legal moves that can be chosen.
-
-Observation: {'observation': array([  0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   1.,   1.,
-         0.,   0.,   1.,   0.,   0.,   0.,   0.,   0.,   8., 100.],
-      dtype=float32), 'action_mask': array([1, 1, 0, 0, 0], dtype=int8)}
-Reward: -1.0
+Observation: {'observation': array([  0.,   1.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
+         0.,   0.,   0.,   0.,   0.,   1.,   0.,   1.,   1.,   0.,   0.,
+         0.,   0.,   0.,   0.,   1.,   0.,   0.,   0.,   0.,   0.,   0.,
+         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   0.,   0.,
+         0.,   1.,   0.,   0.,   0.,   0.,   0.,   0., 100., 100.],
+      dtype=float32), 'action_mask': array([0, 0, 0, 0, 0], dtype=int8)}
+Reward: 20
 Termination: True
-Truncation: True
-Return: -1.0
+Truncation: False
+Return: 20
 
 Action: None
 
-Observation: {'observation': array([  0.,   0.,   1.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   1.,   0.,
-         0.,   0.,   0.,   0.,   1.,   0.,   0.,   0.,  20., 100.],
-      dtype=float32), 'action_mask': array([1, 1, 0, 0, 0], dtype=int8)}
-Reward: 0
+Observation: {'observation': array([  0.,   1.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,
+         0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   1.,   1.,   0.,
+         0.,   0.,   0.,   0.,   1.,   0.,   0.,   0.,   0.,   0.,   0.,
+         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   0.,   0.,
+         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,  20., 100.],
+      dtype=float32), 'action_mask': array([0, 0, 0, 0, 0], dtype=int8)}
+Reward: -20
 Termination: True
-Truncation: True
-Return: 0
-
-Action: None
-
-Observation: {'observation': array([  0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         1.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   1.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0., 100., 100.],
-      dtype=float32), 'action_mask': array([1, 1, 0, 0, 0], dtype=int8)}
-Reward: 0
-Termination: True
-Truncation: True
-Return: 0
-
-Action: None
-
-Observation: {'observation': array([  0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   1.,   1.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   1.,   0.,   0.,   1.,   0.,
-         0.,   0.,   0.,   0.,   0.,   0.,   0.,   0.,   2., 100.],
-      dtype=float32), 'action_mask': array([1, 1, 0, 0, 0], dtype=int8)}
-Reward: 0
-Termination: True
-Truncation: True
-Return: 0
+Truncation: False
+Return: -20
 
 Action: None
 </pre></div>
 </div>
 </section>
+</section>
+<section id="running-it">
+<h2>Running It<a class="headerlink" href="#running-it" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">langchain_example.py</span></code> plays one game of each example. Set the <code class="docutils literal notranslate"><span class="pre">GAMES</span></code> environment variable to play more; the agents are reused across games and reset between them. The continuous integration job runs the same script on a CPU with <code class="docutils literal notranslate"><span class="pre">PETTINGZOO_LLM_MODEL=Qwen/Qwen2.5-0.5B-Instruct</span></code>.</p>
+<p>In the run shown above, the 1.5B model never produced an illegal reply, but it mostly picks the first legal action it is offered (see the tic-tac-toe moves 0, 1, 2, 3, …). It follows the format; it does not yet play well. Improving that is the subject of a future tutorial.</p>
 </section>
 <section id="full-code">
 <h2>Full Code<a class="headerlink" href="#full-code" title="Link to this heading">¶</a></h2>
 <p>The following code should run without any issues. The comments are designed to help you understand how to use PettingZoo with LangChain. If you have any questions, please feel free to ask in the <a class="reference external" href="https://discord.gg/nhvKkYa6qX">Discord server</a>.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">langchain.chat_models</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatOpenAI</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">model</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_chat_model</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">PettingZooAgent</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">action_masking_agent</span><span class="w"> </span><span class="kn">import</span> <span class="n">ActionMaskAgent</span>  <span class="c1"># isort: skip</span>
+
+<span class="c1"># Number of games (or hands) each example plays; CI sets this to 1.</span>
+<span class="n">GAMES</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GAMES"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
@@ -1188,35 +1007,41 @@ Action: None
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/rps-v2"</span><span class="p">,</span> <span class="n">max_cycles</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">PettingZooAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">PettingZooAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">tic_tac_toe</span><span class="p">():</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/tictactoe-v3"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mf">0.2</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">texas_holdem_no_limit</span><span class="p">():</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
-        <span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/texas_holdem_no_limit-v6"</span><span class="p">,</span> <span class="n">num_players</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span>
+        <span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/texas_holdem_no_limit-v6"</span><span class="p">,</span> <span class="n">num_players</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span>
     <span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">load_chat_model</span><span class="p">()</span>
     <span class="n">agents</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">ChatOpenAI</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="mf">0.2</span><span class="p">),</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">ActionMaskAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>
-    <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GAMES</span><span class="p">):</span>
+        <span class="n">main</span><span class="p">(</span><span class="n">agents</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
@@ -1300,6 +1125,7 @@ Action: None
               <ul>
 <li><a class="reference internal" href="#">LangChain: Creating LLM agents</a><ul>
 <li><a class="reference internal" href="#environment-setup">Environment Setup</a></li>
+<li><a class="reference internal" href="#loading-the-model">Loading the Model</a></li>
 <li><a class="reference internal" href="#environment-loop">Environment Loop</a></li>
 <li><a class="reference internal" href="#gymnasium-agent">Gymnasium Agent</a></li>
 <li><a class="reference internal" href="#pettingzoo-agent">PettingZoo Agent</a><ul>
@@ -1311,6 +1137,7 @@ Action: None
 <li><a class="reference internal" href="#texas-holdem-no-limit">Texas Holdem’ No Limit</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#running-it">Running It</a></li>
 <li><a class="reference internal" href="#full-code">Full Code</a></li>
 </ul>
 </li>

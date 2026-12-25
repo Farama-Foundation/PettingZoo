@@ -499,6 +499,10 @@
 <span class="sd">Our implementation wraps [RLCard](http://rlcard.org/games.html#limit-texas-hold-em) and you can refer to its documentation for additional details. Please cite their work if you use this game in research.</span>
 
 
+<span class="sd">The table is shown from player 0's seat. Other players' cards stay face down until</span>
+<span class="sd">showdown, when the remaining hands are revealed. The number beside each stack</span>
+<span class="sd">shows how many chips that player has contributed to the pot.</span>
+
 <span class="sd">### Observation Space</span>
 
 <span class="sd">The observation is a dictionary which contains an `'observation'` element which is the usual RL observation described below, and an  `'action_mask'` which holds the legal moves, described in the Legal Actions Mask section.</span>
@@ -555,8 +559,6 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.classic.rlcard_envs.texas_holdem</span><span class="w"> </span><span class="kn">import</span> <span class="n">raw_env</span> <span class="k">as</span> <span class="n">TexasHoldem</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
-
-<span class="c1"># Pixel art from Mariia Khmelnytska (https://www.123rf.com/photo_104453049_stock-vector-pixel-art-playing-cards-standart-deck-vector-set.html)</span>
 
 
 <div class="viewcode-block" id="env">
