@@ -512,87 +512,92 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">DtypeObservationParallelV1</span></code></p></td>
 <td><p>Cast observations before rescaling.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">observation_lambda_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformObservationV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformObservationParallelV1</span></code></p></td>
+<td><p>Transform observations and their spaces per agent. For monotone Box transforms the space can be inferred.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationParallelV1</span></code></p></td>
 <td><p>Flatten observations into vectors.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></p></td>
 <td><p>Repeat actions and accumulate rewards. The Parallel wrapper also accepts a <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> range.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code></p></td>
 <td><p>Delay each agent’s observations by a fixed number of steps.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">StickyActionParallelV1</span></code></p></td>
 <td><p>Repeat the previous action with a given probability.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">frame_stack_v1</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_stack_v1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
 <td><p>Stack recent frames oldest first. Use <code class="docutils literal notranslate"><span class="pre">initial=&quot;zeros&quot;</span></code> for zero padding.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_observation_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_observation_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationParallelV1</span></code></p></td>
 <td><p>Take a rolling elementwise maximum to reduce flicker.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationParallelV1</span></code></p></td>
 <td><p>Map floating-point observations to <code class="docutils literal notranslate"><span class="pre">[min_obs,</span> <span class="pre">max_obs]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reshape_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reshape_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationParallelV1</span></code></p></td>
 <td><p>Change the shape while preserving the number of elements.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">resize_v1</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resize_v1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationV2</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code></p></td>
 <td><p>Set image width (<code class="docutils literal notranslate"><span class="pre">x_size</span></code>) and height (<code class="docutils literal notranslate"><span class="pre">y_size</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code></p></td>
 <td><p>Supply a no-op action to replace NaNs.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanZerosV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanZerosParallelV1</span></code></p></td>
 <td><p>Replace NaN actions with zeros.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanRandomV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code></p></td>
 <td><p>Sample a replacement for a NaN action.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></p></td>
 <td><p>Scale continuous actions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code></p></td>
 <td><p>Append an agent or agent-type indicator for shared policies.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
 <td><p>Convert to Parallel first</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></p></td>
 <td><p>Keep slots for agents that leave early.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceParallelV1</span></code></p></td>
 <td><p>Give agents a common action space.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></p></td>
 <td><p>Pad observations to a common shape.</p></td>
@@ -603,11 +608,11 @@
 </section>
 <section id="batching-games-for-training">
 <h2>Batching games for training<a class="headerlink" href="#batching-games-for-training" title="Link to this heading">¶</a></h2>
-<p>Vector runners manage game instances and resets. Apply preprocessing inside each factory so every game has its own frame history.</p>
+<p>Wrappers transform one game at a time. Vector runners live in <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.vector</span></code> because they batch multiple games and manage their resets. The SB3 adapter lives separately in <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.sb3</span></code> so Gymnasium users can run these games without installing SB3. Apply preprocessing inside each factory so every game has its own frame history.</p>
 <ul class="simple">
 <li><p>Replace <code class="docutils literal notranslate"><span class="pre">pettingzoo_env_to_vec_env_v1(env)</span></code> with <code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv([make_game])</span></code> from <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.vector</span></code>.</p></li>
 <li><p>Replace <code class="docutils literal notranslate"><span class="pre">concat_vec_envs_v1</span></code> with a list of factories, one per game. Each game contributes one slot per agent in <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> order. Use <code class="docutils literal notranslate"><span class="pre">single_observation_space</span></code> and <code class="docutils literal notranslate"><span class="pre">single_action_space</span></code> for the policy.</p></li>
-<li><p>Replace <code class="docutils literal notranslate"><span class="pre">stable_baselines3_vec_env_v0</span></code> or <code class="docutils literal notranslate"><span class="pre">base_class=&quot;stable_baselines3&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv([make_game]</span> <span class="pre">*</span> <span class="pre">8)</span></code> from <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.sb3</span></code>. This optional adapter requires Stable-Baselines3. It runs games synchronously and translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.</p></li>
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">stable_baselines3_vec_env_v0</span></code> or <code class="docutils literal notranslate"><span class="pre">base_class=&quot;stable_baselines3&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv([make_game]</span> <span class="pre">*</span> <span class="pre">8)</span></code> from <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.sb3</span></code>. This optional adapter requires Stable-Baselines3. It translates Gymnasium’s termination and truncation flags into SB3’s done flags and terminal observations.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.vector</span><span class="w"> </span><span class="kn">import</span> <span class="n">SyncParallelVectorEnv</span>
@@ -622,7 +627,45 @@
 <span class="n">games</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </pre></div>
 </div>
+<section id="training-examples">
+<h3>Training examples<a class="headerlink" href="#training-examples" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Tutorial</p></th>
+<th class="head"><p>Runner</p></th>
+<th class="head"><p>Games × agents</p></th>
+<th class="head"><p>Policy slots</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>CleanRL advanced (Pong)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code></p></td>
+<td><p>8 × 2 by default</p></td>
+<td><p>16</p></td>
+</tr>
+<tr class="row-odd"><td><p>SB3 Knights-Archers-Zombies</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv</span></code> with <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></p></td>
+<td><p>8 × 4</p></td>
+<td><p>32</p></td>
+</tr>
+<tr class="row-even"><td><p>SB3 Multiwalker</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv</span></code></p></td>
+<td><p>8 × 3</p></td>
+<td><p>24</p></td>
+</tr>
+<tr class="row-odd"><td><p>SB3 Pistonball</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv</span></code> with <code class="docutils literal notranslate"><span class="pre">num_workers=2</span></code></p></td>
+<td><p>4 × 20</p></td>
+<td><p>80</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>CleanRL’s <code class="docutils literal notranslate"><span class="pre">--num-envs</span></code> counts agent slots. Use a positive multiple of two for Pong. SB3 exposes the observation and action spaces of a single agent and expects an action batch covering every slot.</p>
+<p>By default, SB3 runs games in the training process. To replace Pistonball’s <code class="docutils literal notranslate"><span class="pre">concat_vec_envs_v1(...,</span> <span class="pre">4,</span> <span class="pre">num_cpus=2,</span> <span class="pre">base_class=&quot;stable_baselines3&quot;)</span></code>, use <code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv([make_game]</span> <span class="pre">*</span> <span class="pre">4,</span> <span class="pre">num_workers=2)</span></code>. This uses <code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv</span></code> to run two games per worker. Put the training entry point under <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code> so spawned processes can import the script safely. Close the adapter when training ends to release the workers.</p>
 <p>All slots must have matching observation and action spaces. Agents in a game must finish together. For environments with early departures, apply <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code> inside the factory, as in the <a class="reference internal" href="../../../tutorials/sb3/kaz/"><span class="std std-doc">Knights-Archers-Zombies tutorial</span></a>. The adapter resets a whole game together and does not support per-agent reset options.</p>
+</section>
 </section>
 <section id="citation">
 <h2>Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h2>
@@ -710,7 +753,10 @@
               <ul>
 <li><a class="reference internal" href="#">Preprocessing and migration guide</a><ul>
 <li><a class="reference internal" href="#migrating-from-supersuit">Migrating from SuperSuit</a></li>
-<li><a class="reference internal" href="#batching-games-for-training">Batching games for training</a></li>
+<li><a class="reference internal" href="#batching-games-for-training">Batching games for training</a><ul>
+<li><a class="reference internal" href="#training-examples">Training examples</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#citation">Citation</a></li>
 </ul>
 </li>

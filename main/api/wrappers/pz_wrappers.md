@@ -557,6 +557,30 @@ observations. Both match SuperSuit’s `dtype_v0`.
   * **env** – The parallel environment to wrap.
   * **dtype** – Anything `numpy.dtype` accepts, e.g. `np.float32`.
 
+### *class* pettingzoo.wrappers.TransformObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], change_observation_fn: Callable[[...], Any], change_obs_space_fn: Callable[[...], Space[Any]] | None = None)
+
+Transform observations returned by observe and last.
+
+* **Parameters:**
+  * **env** – The AEC environment to wrap.
+  * **change_observation_fn** – Function of (observation, original_space[, agent]).
+  * **change_obs_space_fn** – Function of (original_space[, agent]) returning
+    the new observation space. Omit only for Box transforms whose extrema
+    occur at the two bounds, such as negation. Otherwise supply the space
+    explicitly.
+
+### *class* pettingzoo.wrappers.TransformObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], change_observation_fn: Callable[[...], Any], change_obs_space_fn: Callable[[...], Space[Any]] | None = None)
+
+Transform observations returned by reset and step.
+
+* **Parameters:**
+  * **env** – The Parallel environment to wrap.
+  * **change_observation_fn** – Function of (observation, original_space[, agent]).
+  * **change_obs_space_fn** – Function of (original_space[, agent]) returning
+    the new observation space. Omit only for Box transforms whose extrema
+    occur at the two bounds, such as negation. Otherwise supply the space
+    explicitly.
+
 ### *class* pettingzoo.wrappers.FlattenObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Flattens each agent’s observation into a 1D array.
