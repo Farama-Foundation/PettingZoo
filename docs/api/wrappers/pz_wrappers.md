@@ -254,6 +254,8 @@ These classes replace SuperSuit's `resize_v1`. Import them from
 .. autoclass:: ClipOutOfBoundsWrapper
 .. autoclass:: ClipRewardV1
 .. autoclass:: ClipRewardParallelV1
+.. autoclass:: TransformRewardV1
+.. autoclass:: TransformRewardParallelV1
 .. autoclass:: OrderEnforcingWrapper
 .. autoclass:: NanNoopV1
 .. autoclass:: NanNoopParallelV1
