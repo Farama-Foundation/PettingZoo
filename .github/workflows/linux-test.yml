@@ -17,7 +17,7 @@ jobs:
         runs-on: ubuntu-latest
         strategy:
             matrix:
-                python-version: ${{ fromJSON(github.event_name == 'schedule' && '["3.11", "3.12", "3.13", "3.14"]' || '["3.11", "3.14"]') }}
+                python-version: ${{ fromJSON(github.event_name == 'schedule' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
         steps:
             - uses: actions/checkout@v7
             - name: Set up Python ${{ matrix.python-version }}

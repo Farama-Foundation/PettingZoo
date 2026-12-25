@@ -68,6 +68,14 @@ from pettingzoo.utils.wrappers.sticky_action import (
     StickyActionV1,
 )
 from pettingzoo.utils.wrappers.terminate_illegal import TerminateIllegalWrapper
+from pettingzoo.utils.wrappers.transform_action import (
+    TransformActionParallelV2,
+    TransformActionV2,
+)
+from pettingzoo.utils.wrappers.transform_observation import (
+    TransformObservationParallelV1,
+    TransformObservationV1,
+)
 from pettingzoo.utils.wrappers.transform_reward import (
     TransformRewardParallelV1,
     TransformRewardV1,
@@ -123,6 +131,10 @@ __all__ = [
     "StickyActionParallelV1",
     "StickyActionV1",
     "TerminateIllegalWrapper",
+    "TransformActionParallelV2",
+    "TransformActionV2",
+    "TransformObservationParallelV1",
+    "TransformObservationV1",
     "TransformRewardParallelV1",
     "TransformRewardV1",
 ]
