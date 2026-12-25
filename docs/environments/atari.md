@@ -88,7 +88,7 @@ After installing the Atari environments and ROMs, you can preprocess an AEC envi
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils.wrappers import (
+from pettingzoo.wrappers import (
     FrameSkipV1,
     FrameStackV3,
     MaxObservationV1,
@@ -108,12 +108,14 @@ env = StickyActionV1(env, repeat_action_probability=0.25)
 # FrameSkipV1 (AEC) takes a fixed integer; FrameSkipParallelV1 also supports a range.
 env = FrameSkipV1(env, num_frames=4)
 
-# Resize to 84 × 84 pixels to reduce the input size.
-env = ResizeObservationV2(env, 84, 84)
+# Resize each frame before stacking.
+env = ResizeObservationV2(env, x_size=84, y_size=84)
 
 # Stack four frames and pad missing frames with zeros at the start of an episode.
 env = FrameStackV3(env, stack_size=4, initial="zeros")
 ```
+
+For a Parallel environment, use `ResizeObservationParallelV2` for the resizing step.
 
 ### Common Parameters
 

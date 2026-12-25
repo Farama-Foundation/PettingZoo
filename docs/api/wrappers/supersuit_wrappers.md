@@ -4,11 +4,11 @@ title: Preprocessing and migration guide
 
 # Preprocessing and migration guide
 
-Import preprocessing wrappers from `pettingzoo.utils.wrappers`. Start with the environment, then apply each transformation in the order you want it to run. For example, reducing each RGB frame to grayscale before stacking gives one channel per frame.
+Import preprocessing wrappers from `pettingzoo.wrappers`. Start with the environment, then apply each transformation in the order you want it to run. For example, reducing each RGB frame to grayscale before stacking gives one channel per frame.
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import wrappers
 
 env = make("aec", "atari/space_invaders-v2")
 env = wrappers.ColorReductionObservationV1(env, mode="full")
@@ -25,11 +25,11 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | Former function | AEC class | Parallel class | Effect |
 | --- | --- | --- | --- |
 | `clip_reward_v0` | `ClipRewardV1` | `ClipRewardParallelV1` | Limit rewards with `min_reward` and `max_reward`. |
-| `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds. |
+| `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs. |
 | `color_reduction_v0` | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel. |
 | `dtype_v0` | `DtypeObservationV1` | `DtypeObservationParallelV1` | Cast observations before rescaling. |
 | `flatten_v0` | `FlattenObservationV1` | `FlattenObservationParallelV1` | Flatten observations into vectors. |
-| `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. |
+| `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
 | `delay_observations_v0` | `DelayObservationV1` | `DelayObservationParallelV1` | Delay each agent’s observations by a fixed number of steps. |
 | `sticky_actions_v0` | `StickyActionV1` | `StickyActionParallelV1` | Repeat the previous action with a given probability. |
 | `frame_stack_v1` | `FrameStackV3` | `FrameStackV3` | Stack recent frames oldest first. Use `initial="zeros"` for zero padding. |
