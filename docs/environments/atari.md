@@ -84,7 +84,7 @@ The ALE has been studied extensively and a few notable problems have been identi
 
 ### Preprocessing
 
-This example uses PettingZoo's native wrappers to preprocess observations from an AEC environment:
+After installing the Atari environments and ROMs, you can preprocess an AEC environment with PettingZoo’s built-in wrappers.
 
 ```python
 from pettingzoo import make
@@ -111,7 +111,7 @@ env = FrameSkipV1(env, num_frames=4)
 # Resize each frame before stacking.
 env = ResizeObservationV2(env, x_size=84, y_size=84)
 
-# Stack four frames; zero padding preserves SuperSuit frame_stack_v1 behavior.
+# Stack four frames and pad missing frames with zeros at the start of an episode.
 env = FrameStackV3(env, stack_size=4, initial="zeros")
 ```
 
