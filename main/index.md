@@ -3,7 +3,7 @@
 **PettingZoo is a simple, pythonic interface capable of representing general multi-agent reinforcement learning (MARL) problems.**
 PettingZoo includes a wide variety of reference environments, helpful utilities, and tools for creating your own custom environments.
 
-The [AEC API](api/aec.md) supports sequential turn based environments, while the [Parallel API](api/parallel.md) supports environments with simultaneous actions.
+The [AEC API](api/aec.md) supports sequential, turn-based environments, while the [Parallel API](api/parallel.md) supports environments with simultaneous actions.
 
 Environments can be interacted with using a similar interface to [Gymnasium](https://gymnasium.farama.org):
 
