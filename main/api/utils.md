@@ -189,3 +189,295 @@ Warns: `[WARNING]: Illegal move made, game terminating with current player losin
 #### *static* warn_step_after_terminated_truncated() → None
 
 Warns: `[WARNING]: step() called after all agents are terminated or truncated. Should reset() first.`.
+
+## Vectorized Parallel Environments
+
+`SyncParallelVectorEnv` and `AsyncParallelVectorEnv` (under `pettingzoo.utils.vector`) wrap `E` homogeneous [Parallel](parallel.md) environments with `N` agents each as a standard Gymnasium `VectorEnv` with `num_envs = E * N`.
+
+* **Slot Ordering & Seeding**: Slots are ordered world-major, then `possible_agents`-minor (`world_idx * agents_per_world + agent_offset`). Passing an integer `seed` seeds world `i` with `seed + i`.
+* **Early Agent Exit**: Vectorized environments must keep the full `possible_agents` set active throughout an episode. Wrap environments where agents can terminate early with [BlackDeathParallelV4](/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.BlackDeathParallelV4).
+* **Autoreset Modes**: Supports `AutoresetMode.SAME_STEP` (`"same_step"`, default — resets finished worlds immediately and exposes `final_obs`, `final_info`, and `final_state`/`_final_state` in `infos`) and `AutoresetMode.NEXT_STEP` (`"next_step"`).
+* **CTDE & World Inspection**: Exposes `num_worlds`, `agents_per_world`, `state_space`, `states()` (batched `(E, ...)` global states when the underlying environment defines `state_space`), `call()`, and `get_attr()`.
+
+Synchronous single-process usage (`SyncParallelVectorEnv`):
+
+```python
+from pettingzoo import make
+from pettingzoo.utils.vector import SyncParallelVectorEnv
+
+vec = SyncParallelVectorEnv(
+    [lambda: make("parallel", "classic/rps-v2", max_cycles=4) for _ in range(3)]
+)
+obs, infos = vec.reset(seed=42)
+actions = vec.action_space.sample()
+obs, rewards, terminations, truncations, infos = vec.step(actions)
+vec.close()
+```
+
+Multiprocess sharded usage (`AsyncParallelVectorEnv`) with `BlackDeathParallelV4` and CTDE `states()`:
+
+```python
+from pettingzoo import make
+from pettingzoo.utils.vector import AsyncParallelVectorEnv
+from pettingzoo.utils.wrappers import BlackDeathParallelV4
+
+
+def make_env():
+    return BlackDeathParallelV4(
+        make("parallel", "butterfly/knights_archers_zombies-v11", max_cycles=4)
+    )
+
+
+vec = AsyncParallelVectorEnv([make_env, make_env], num_workers=2)
+obs, infos = vec.reset(seed=42)
+actions = vec.action_space.sample()
+obs, rewards, terminations, truncations, infos = vec.step(actions)
+global_states = vec.states()
+vec.close()
+```
+
+Note: on Windows and macOS (`context="spawn"`), guard scripts that create `AsyncParallelVectorEnv` with `if __name__ == "__main__":`.
+
+### *class* pettingzoo.utils.vector.SyncParallelVectorEnv(env_fns: Sequence[Callable[[], [ParallelEnv](parallel.md#pettingzoo.utils.env.ParallelEnv)[Any, Any, Any]]], autoreset_mode: str | AutoresetMode = AutoresetMode.SAME_STEP, copy: bool = True)
+
+Synchronous single-process vector runner for PettingZoo Parallel environments.
+
+Executes `E` homogeneous `ParallelEnv` instances sequentially in the main
+process while exposing standard Gymnasium `VectorEnv` `(E * N, ...)` arrays
+alongside CTDE `states()` and per-world `call()` inspection.
+
+* **Parameters:**
+  * **env_fns** – Sequence of zero-argument factories returning homogeneous
+    `ParallelEnv` instances.
+  * **autoreset_mode** – Auto-reset mode for finished worlds (`"same_step"` /
+    `AutoresetMode.SAME_STEP` default, or `"next_step"` /
+    `AutoresetMode.NEXT_STEP`).
+  * **copy** – Whether to return copies of internal observation, reward, done,
+    and state buffers from `reset()`, `step()`, and `states()`.
+
+#### call(name: str, \*args: Any, world_indices: Sequence[int] | None = None, \*\*kwargs: Any) → list[Any]
+
+Call a method or fetches an attribute value on selected Parallel worlds.
+
+#### close(\*\*kwargs: Any) → None
+
+Close all parallel environments and release resources.
+
+It also closes all the existing image viewers, then calls `close_extras()` and set
+`closed` as `True`.
+
+#### WARNING
+This function itself does not close the environments, it should be handled
+in `close_extras()`. This is generic for both synchronous and asynchronous
+vectorized environments.
+
+#### NOTE
+This will be automatically called when garbage collected or program exited.
+
+* **Parameters:**
+  **\*\*kwargs** – Keyword arguments passed to `close_extras()`
+
+#### get_attr(name: str, world_indices: Sequence[int] | None = None) → list[Any]
+
+Get an attribute or property from each selected Parallel world.
+
+#### render() → tuple[Any, ...]
+
+Returns the rendered frames from the parallel environments.
+
+* **Returns:**
+  **A tuple of rendered frames from the parallel environments**
+
+#### reset(, seed: int | list[int] | None = None, options: dict[str, Any] | None = None) → tuple[Any, dict[str, Any]]
+
+Reset all parallel environments and return a batch of initial observations and info.
+
+* **Parameters:**
+  * **seed** – The environment reset seed
+  * **options** – If to return the options
+* **Returns:**
+  **A batch of observations and info from the vectorized environment.**
+
+### Example
+
+```pycon
+>>> import gymnasium as gym
+>>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+>>> observations, infos = envs.reset(seed=42)
+>>> observations
+array([[ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ],
+       [ 0.01522993, -0.04562247, -0.04799704,  0.03392126],
+       [-0.03774345, -0.02418869, -0.00942293,  0.0469184 ]],
+      dtype=float32)
+>>> infos
+{}
+```
+
+#### states() → Any
+
+Return batched CTDE global states across all `num_worlds` worlds.
+
+#### step(actions: Any) → tuple[Any, ndarray, ndarray, ndarray, dict[str, Any]]
+
+Take an action for each parallel environment.
+
+* **Parameters:**
+  **actions** – Batch of actions with the `action_space` shape.
+* **Returns:**
+  **Batch of** (*observations, rewards, terminations, truncations, infos*)
+
+#### NOTE
+As the vector environments autoreset for a terminating and truncating sub-environments, this will occur on
+the next step after terminated or truncated is True.
+
+### Example
+
+```pycon
+>>> import gymnasium as gym
+>>> import numpy as np
+>>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+>>> _ = envs.reset(seed=42)
+>>> actions = np.array([1, 0, 1], dtype=np.int32)
+>>> observations, rewards, terminations, truncations, infos = envs.step(actions)
+>>> observations
+array([[ 0.02727336,  0.18847767,  0.03625453, -0.26141977],
+       [ 0.01431748, -0.24002443, -0.04731862,  0.3110827 ],
+       [-0.03822722,  0.1710671 , -0.00848456, -0.2487226 ]],
+      dtype=float32)
+>>> rewards
+array([1., 1., 1.])
+>>> terminations
+array([False, False, False])
+>>> terminations
+array([False, False, False])
+>>> infos
+{}
+```
+
+### *class* pettingzoo.utils.vector.AsyncParallelVectorEnv(env_fns: Sequence[Callable[[], [ParallelEnv](parallel.md#pettingzoo.utils.env.ParallelEnv)[Any, Any, Any]]], num_workers: int | None = None, autoreset_mode: str | AutoresetMode = AutoresetMode.SAME_STEP, copy: bool = True, context: str = 'spawn')
+
+Multiprocess vector runner sharding Parallel environments across worker processes.
+
+Shards `E` homogeneous `ParallelEnv` instances evenly across `num_workers`
+`spawn`-safe worker processes (serialized with `cloudpickle`) while preserving
+exact `SyncParallelVectorEnv` slot ordering, auto-reset behavior, `states()`,
+and per-world `call()` semantics.
+
+* **Parameters:**
+  * **env_fns** – Sequence of zero-argument factories returning homogeneous
+    `ParallelEnv` instances.
+  * **num_workers** – Number of worker processes (defaults to
+    `min(len(env_fns), os.cpu_count() or 1)`; clamped to `len(env_fns)`).
+  * **autoreset_mode** – Auto-reset mode for finished worlds (`"same_step"` /
+    `AutoresetMode.SAME_STEP` default, or `"next_step"` /
+    `AutoresetMode.NEXT_STEP`).
+  * **copy** – Whether to return copies of internal observation, reward, done,
+    and state buffers from `reset()`, `step()`, and `states()`.
+  * **context** – Multiprocessing start method (defaults to `"spawn"`).
+
+#### call(name: str, \*args: Any, world_indices: Sequence[int] | None = None, \*\*kwargs: Any) → list[Any]
+
+Call a method or fetches an attribute value on selected Parallel worlds.
+
+#### close(\*\*kwargs: Any) → None
+
+Close all parallel environments and release resources.
+
+It also closes all the existing image viewers, then calls `close_extras()` and set
+`closed` as `True`.
+
+#### WARNING
+This function itself does not close the environments, it should be handled
+in `close_extras()`. This is generic for both synchronous and asynchronous
+vectorized environments.
+
+#### NOTE
+This will be automatically called when garbage collected or program exited.
+
+* **Parameters:**
+  **\*\*kwargs** – Keyword arguments passed to `close_extras()`
+
+#### get_attr(name: str, world_indices: Sequence[int] | None = None) → list[Any]
+
+Get an attribute or property from each selected Parallel world.
+
+#### render() → tuple[Any, ...]
+
+Returns the rendered frames from the parallel environments.
+
+* **Returns:**
+  **A tuple of rendered frames from the parallel environments**
+
+#### reset(, seed: int | list[int] | None = None, options: dict[str, Any] | None = None) → tuple[Any, dict[str, Any]]
+
+Reset all parallel environments and return a batch of initial observations and info.
+
+* **Parameters:**
+  * **seed** – The environment reset seed
+  * **options** – If to return the options
+* **Returns:**
+  **A batch of observations and info from the vectorized environment.**
+
+### Example
+
+```pycon
+>>> import gymnasium as gym
+>>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+>>> observations, infos = envs.reset(seed=42)
+>>> observations
+array([[ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ],
+       [ 0.01522993, -0.04562247, -0.04799704,  0.03392126],
+       [-0.03774345, -0.02418869, -0.00942293,  0.0469184 ]],
+      dtype=float32)
+>>> infos
+{}
+```
+
+#### states() → Any
+
+Return batched CTDE global states across all `num_worlds` worlds.
+
+#### step(actions: Any) → tuple[Any, ndarray, ndarray, ndarray, dict[str, Any]]
+
+Take an action for each parallel environment.
+
+* **Parameters:**
+  **actions** – Batch of actions with the `action_space` shape.
+* **Returns:**
+  **Batch of** (*observations, rewards, terminations, truncations, infos*)
+
+#### NOTE
+As the vector environments autoreset for a terminating and truncating sub-environments, this will occur on
+the next step after terminated or truncated is True.
+
+### Example
+
+```pycon
+>>> import gymnasium as gym
+>>> import numpy as np
+>>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+>>> _ = envs.reset(seed=42)
+>>> actions = np.array([1, 0, 1], dtype=np.int32)
+>>> observations, rewards, terminations, truncations, infos = envs.step(actions)
+>>> observations
+array([[ 0.02727336,  0.18847767,  0.03625453, -0.26141977],
+       [ 0.01431748, -0.24002443, -0.04731862,  0.3110827 ],
+       [-0.03822722,  0.1710671 , -0.00848456, -0.2487226 ]],
+      dtype=float32)
+>>> rewards
+array([1., 1., 1.])
+>>> terminations
+array([False, False, False])
+>>> terminations
+array([False, False, False])
+>>> infos
+{}
+```
+
+#### step_async(actions: Any) → None
+
+Dispatch batched actions to all worker processes without blocking.
+
+#### step_wait() → tuple[Any, ndarray, ndarray, ndarray, dict[str, Any]]
+
+Wait for an in-flight `step_async()` and collates all world results.

@@ -693,6 +693,356 @@ games.</p>
 </dd></dl>
 
 </section>
+<section id="vectorized-parallel-environments">
+<h2>Vectorized Parallel Environments<a class="headerlink" href="#vectorized-parallel-environments" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code> and <code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv</span></code> (under <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.vector</span></code>) wrap <code class="docutils literal notranslate"><span class="pre">E</span></code> homogeneous <a class="reference internal" href="../parallel/"><span class="doc std std-doc">Parallel</span></a> environments with <code class="docutils literal notranslate"><span class="pre">N</span></code> agents each as a standard Gymnasium <code class="docutils literal notranslate"><span class="pre">VectorEnv</span></code> with <code class="docutils literal notranslate"><span class="pre">num_envs</span> <span class="pre">=</span> <span class="pre">E</span> <span class="pre">*</span> <span class="pre">N</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Slot Ordering &amp; Seeding</strong>: Slots are ordered world-major, then <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>-minor (<code class="docutils literal notranslate"><span class="pre">world_idx</span> <span class="pre">*</span> <span class="pre">agents_per_world</span> <span class="pre">+</span> <span class="pre">agent_offset</span></code>). Passing an integer <code class="docutils literal notranslate"><span class="pre">seed</span></code> seeds world <code class="docutils literal notranslate"><span class="pre">i</span></code> with <code class="docutils literal notranslate"><span class="pre">seed</span> <span class="pre">+</span> <span class="pre">i</span></code>.</p></li>
+<li><p><strong>Early Agent Exit</strong>: Vectorized environments must keep the full <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> set active throughout an episode. Wrap environments where agents can terminate early with <a class="reference external" href="/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.BlackDeathParallelV4"><span class="xref myst">BlackDeathParallelV4</span></a>.</p></li>
+<li><p><strong>Autoreset Modes</strong>: Supports <code class="docutils literal notranslate"><span class="pre">AutoresetMode.SAME_STEP</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;same_step&quot;</span></code>, default — resets finished worlds immediately and exposes <code class="docutils literal notranslate"><span class="pre">final_obs</span></code>, <code class="docutils literal notranslate"><span class="pre">final_info</span></code>, and <code class="docutils literal notranslate"><span class="pre">final_state</span></code>/<code class="docutils literal notranslate"><span class="pre">_final_state</span></code> in <code class="docutils literal notranslate"><span class="pre">infos</span></code>) and <code class="docutils literal notranslate"><span class="pre">AutoresetMode.NEXT_STEP</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;next_step&quot;</span></code>).</p></li>
+<li><p><strong>CTDE &amp; World Inspection</strong>: Exposes <code class="docutils literal notranslate"><span class="pre">num_worlds</span></code>, <code class="docutils literal notranslate"><span class="pre">agents_per_world</span></code>, <code class="docutils literal notranslate"><span class="pre">state_space</span></code>, <code class="docutils literal notranslate"><span class="pre">states()</span></code> (batched <code class="docutils literal notranslate"><span class="pre">(E,</span> <span class="pre">...)</span></code> global states when the underlying environment defines <code class="docutils literal notranslate"><span class="pre">state_space</span></code>), <code class="docutils literal notranslate"><span class="pre">call()</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_attr()</span></code>.</p></li>
+</ul>
+<p>Synchronous single-process usage (<code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code>):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.vector</span><span class="w"> </span><span class="kn">import</span> <span class="n">SyncParallelVectorEnv</span>
+
+<span class="n">vec</span> <span class="o">=</span> <span class="n">SyncParallelVectorEnv</span><span class="p">(</span>
+    <span class="p">[</span><span class="k">lambda</span><span class="p">:</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"classic/rps-v2"</span><span class="p">,</span> <span class="n">max_cycles</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+<span class="p">)</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">actions</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="n">vec</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Multiprocess sharded usage (<code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv</span></code>) with <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code> and CTDE <code class="docutils literal notranslate"><span class="pre">states()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.vector</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncParallelVectorEnv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackDeathParallelV4</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_env</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">BlackDeathParallelV4</span><span class="p">(</span>
+        <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/knights_archers_zombies-v11"</span><span class="p">,</span> <span class="n">max_cycles</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+    <span class="p">)</span>
+
+
+<span class="n">vec</span> <span class="o">=</span> <span class="n">AsyncParallelVectorEnv</span><span class="p">([</span><span class="n">make_env</span><span class="p">,</span> <span class="n">make_env</span><span class="p">],</span> <span class="n">num_workers</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">actions</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
+<span class="n">obs</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="n">global_states</span> <span class="o">=</span> <span class="n">vec</span><span class="o">.</span><span class="n">states</span><span class="p">()</span>
+<span class="n">vec</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Note: on Windows and macOS (<code class="docutils literal notranslate"><span class="pre">context=&quot;spawn&quot;</span></code>), guard scripts that create <code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv</span></code> with <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">__name__</span> <span class="pre">==</span> <span class="pre">&quot;__main__&quot;:</span></code>.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.vector.</span></span><span class="sig-name descname"><span class="pre">SyncParallelVectorEnv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env_fns</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">autoreset_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">AutoresetMode</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">AutoresetMode.SAME_STEP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">copy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#SyncParallelVectorEnv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv" title="Link to this definition">¶</a></dt>
+<dd><p>Synchronous single-process vector runner for PettingZoo Parallel environments.</p>
+<p>Executes <code class="docutils literal notranslate"><span class="pre">E</span></code> homogeneous <code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code> instances sequentially in the main
+process while exposing standard Gymnasium <code class="docutils literal notranslate"><span class="pre">VectorEnv</span></code> <code class="docutils literal notranslate"><span class="pre">(E</span> <span class="pre">*</span> <span class="pre">N,</span> <span class="pre">...)</span></code> arrays
+alongside CTDE <code class="docutils literal notranslate"><span class="pre">states()</span></code> and per-world <code class="docutils literal notranslate"><span class="pre">call()</span></code> inspection.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env_fns</strong> – Sequence of zero-argument factories returning homogeneous
+<code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code> instances.</p></li>
+<li><p><strong>autoreset_mode</strong> – Auto-reset mode for finished worlds (<code class="docutils literal notranslate"><span class="pre">&quot;same_step&quot;</span></code> /
+<code class="docutils literal notranslate"><span class="pre">AutoresetMode.SAME_STEP</span></code> default, or <code class="docutils literal notranslate"><span class="pre">&quot;next_step&quot;</span></code> /
+<code class="docutils literal notranslate"><span class="pre">AutoresetMode.NEXT_STEP</span></code>).</p></li>
+<li><p><strong>copy</strong> – Whether to return copies of internal observation, reward, done,
+and state buffers from <code class="docutils literal notranslate"><span class="pre">reset()</span></code>, <code class="docutils literal notranslate"><span class="pre">step()</span></code>, and <code class="docutils literal notranslate"><span class="pre">states()</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.call">
+<span class="sig-name descname"><span class="pre">call</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">world_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#SyncParallelVectorEnv.call"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.call" title="Link to this definition">¶</a></dt>
+<dd><p>Call a method or fetches an attribute value on selected Parallel worlds.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.close">
+<span class="sig-name descname"><span class="pre">close</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.close" title="Link to this definition">¶</a></dt>
+<dd><p>Close all parallel environments and release resources.</p>
+<p>It also closes all the existing image viewers, then calls <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code> and set
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">closed</span></code> as <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>This function itself does not close the environments, it should be handled
+in <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code>. This is generic for both synchronous and asynchronous
+vectorized environments.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This will be automatically called when garbage collected or program exited.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>**kwargs</strong> – Keyword arguments passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.get_attr">
+<span class="sig-name descname"><span class="pre">get_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">world_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.get_attr" title="Link to this definition">¶</a></dt>
+<dd><p>Get an attribute or property from each selected Parallel world.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.render">
+<span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#SyncParallelVectorEnv.render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.render" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the rendered frames from the parallel environments.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>A tuple of rendered frames from the parallel environments</strong></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.reset">
+<span class="sig-name descname"><span class="pre">reset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#SyncParallelVectorEnv.reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.reset" title="Link to this definition">¶</a></dt>
+<dd><p>Reset all parallel environments and return a batch of initial observations and info.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>seed</strong> – The environment reset seed</p></li>
+<li><p><strong>options</strong> – If to return the options</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>A batch of observations and info from the vectorized environment.</strong></p>
+</dd>
+</dl>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">envs</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make_vec</span><span class="p">(</span><span class="s2">"CartPole-v1"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">vectorization_mode</span><span class="o">=</span><span class="s2">"sync"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span>
+<span class="go">array([[ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ],</span>
+<span class="go">       [ 0.01522993, -0.04562247, -0.04799704,  0.03392126],</span>
+<span class="go">       [-0.03774345, -0.02418869, -0.00942293,  0.0469184 ]],</span>
+<span class="go">      dtype=float32)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">infos</span>
+<span class="go">{}</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.states">
+<span class="sig-name descname"><span class="pre">states</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.states" title="Link to this definition">¶</a></dt>
+<dd><p>Return batched CTDE global states across all <code class="docutils literal notranslate"><span class="pre">num_worlds</span></code> worlds.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.SyncParallelVectorEnv.step">
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">actions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#SyncParallelVectorEnv.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.step" title="Link to this definition">¶</a></dt>
+<dd><p>Take an action for each parallel environment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>actions</strong> – Batch of actions with the <code class="xref py py-attr docutils literal notranslate"><span class="pre">action_space</span></code> shape.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>Batch of</strong> (<em>observations, rewards, terminations, truncations, infos</em>)</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>As the vector environments autoreset for a terminating and truncating sub-environments, this will occur on
+the next step after <cite>terminated or truncated is True</cite>.</p>
+</div>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">envs</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make_vec</span><span class="p">(</span><span class="s2">"CartPole-v1"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">vectorization_mode</span><span class="o">=</span><span class="s2">"sync"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">actions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span>
+<span class="go">array([[ 0.02727336,  0.18847767,  0.03625453, -0.26141977],</span>
+<span class="go">       [ 0.01431748, -0.24002443, -0.04731862,  0.3110827 ],</span>
+<span class="go">       [-0.03822722,  0.1710671 , -0.00848456, -0.2487226 ]],</span>
+<span class="go">      dtype=float32)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rewards</span>
+<span class="go">array([1., 1., 1.])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">terminations</span>
+<span class="go">array([False, False, False])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">terminations</span>
+<span class="go">array([False, False, False])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">infos</span>
+<span class="go">{}</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.vector.</span></span><span class="sig-name descname"><span class="pre">AsyncParallelVectorEnv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env_fns</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_workers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">autoreset_mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">AutoresetMode</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">AutoresetMode.SAME_STEP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">copy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'spawn'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv" title="Link to this definition">¶</a></dt>
+<dd><p>Multiprocess vector runner sharding Parallel environments across worker processes.</p>
+<p>Shards <code class="docutils literal notranslate"><span class="pre">E</span></code> homogeneous <code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code> instances evenly across <code class="docutils literal notranslate"><span class="pre">num_workers</span></code>
+<code class="docutils literal notranslate"><span class="pre">spawn</span></code>-safe worker processes (serialized with <code class="docutils literal notranslate"><span class="pre">cloudpickle</span></code>) while preserving
+exact <code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code> slot ordering, auto-reset behavior, <code class="docutils literal notranslate"><span class="pre">states()</span></code>,
+and per-world <code class="docutils literal notranslate"><span class="pre">call()</span></code> semantics.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env_fns</strong> – Sequence of zero-argument factories returning homogeneous
+<code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code> instances.</p></li>
+<li><p><strong>num_workers</strong> – Number of worker processes (defaults to
+<code class="docutils literal notranslate"><span class="pre">min(len(env_fns),</span> <span class="pre">os.cpu_count()</span> <span class="pre">or</span> <span class="pre">1)</span></code>; clamped to <code class="docutils literal notranslate"><span class="pre">len(env_fns)</span></code>).</p></li>
+<li><p><strong>autoreset_mode</strong> – Auto-reset mode for finished worlds (<code class="docutils literal notranslate"><span class="pre">&quot;same_step&quot;</span></code> /
+<code class="docutils literal notranslate"><span class="pre">AutoresetMode.SAME_STEP</span></code> default, or <code class="docutils literal notranslate"><span class="pre">&quot;next_step&quot;</span></code> /
+<code class="docutils literal notranslate"><span class="pre">AutoresetMode.NEXT_STEP</span></code>).</p></li>
+<li><p><strong>copy</strong> – Whether to return copies of internal observation, reward, done,
+and state buffers from <code class="docutils literal notranslate"><span class="pre">reset()</span></code>, <code class="docutils literal notranslate"><span class="pre">step()</span></code>, and <code class="docutils literal notranslate"><span class="pre">states()</span></code>.</p></li>
+<li><p><strong>context</strong> – Multiprocessing start method (defaults to <code class="docutils literal notranslate"><span class="pre">&quot;spawn&quot;</span></code>).</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.call">
+<span class="sig-name descname"><span class="pre">call</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">world_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.call"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.call" title="Link to this definition">¶</a></dt>
+<dd><p>Call a method or fetches an attribute value on selected Parallel worlds.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.close">
+<span class="sig-name descname"><span class="pre">close</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.close" title="Link to this definition">¶</a></dt>
+<dd><p>Close all parallel environments and release resources.</p>
+<p>It also closes all the existing image viewers, then calls <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code> and set
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">closed</span></code> as <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>This function itself does not close the environments, it should be handled
+in <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code>. This is generic for both synchronous and asynchronous
+vectorized environments.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This will be automatically called when garbage collected or program exited.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>**kwargs</strong> – Keyword arguments passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">close_extras()</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.get_attr">
+<span class="sig-name descname"><span class="pre">get_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">world_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.get_attr" title="Link to this definition">¶</a></dt>
+<dd><p>Get an attribute or property from each selected Parallel world.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.render">
+<span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.render"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.render" title="Link to this definition">¶</a></dt>
+<dd><p>Returns the rendered frames from the parallel environments.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>A tuple of rendered frames from the parallel environments</strong></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.reset">
+<span class="sig-name descname"><span class="pre">reset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.reset" title="Link to this definition">¶</a></dt>
+<dd><p>Reset all parallel environments and return a batch of initial observations and info.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>seed</strong> – The environment reset seed</p></li>
+<li><p><strong>options</strong> – If to return the options</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>A batch of observations and info from the vectorized environment.</strong></p>
+</dd>
+</dl>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">envs</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make_vec</span><span class="p">(</span><span class="s2">"CartPole-v1"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">vectorization_mode</span><span class="o">=</span><span class="s2">"sync"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span>
+<span class="go">array([[ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ],</span>
+<span class="go">       [ 0.01522993, -0.04562247, -0.04799704,  0.03392126],</span>
+<span class="go">       [-0.03774345, -0.02418869, -0.00942293,  0.0469184 ]],</span>
+<span class="go">      dtype=float32)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">infos</span>
+<span class="go">{}</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.states">
+<span class="sig-name descname"><span class="pre">states</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.states" title="Link to this definition">¶</a></dt>
+<dd><p>Return batched CTDE global states across all <code class="docutils literal notranslate"><span class="pre">num_worlds</span></code> worlds.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.step">
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">actions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step" title="Link to this definition">¶</a></dt>
+<dd><p>Take an action for each parallel environment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>actions</strong> – Batch of actions with the <code class="xref py py-attr docutils literal notranslate"><span class="pre">action_space</span></code> shape.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>Batch of</strong> (<em>observations, rewards, terminations, truncations, infos</em>)</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>As the vector environments autoreset for a terminating and truncating sub-environments, this will occur on
+the next step after <cite>terminated or truncated is True</cite>.</p>
+</div>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">envs</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make_vec</span><span class="p">(</span><span class="s2">"CartPole-v1"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">vectorization_mode</span><span class="o">=</span><span class="s2">"sync"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">actions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">observations</span>
+<span class="go">array([[ 0.02727336,  0.18847767,  0.03625453, -0.26141977],</span>
+<span class="go">       [ 0.01431748, -0.24002443, -0.04731862,  0.3110827 ],</span>
+<span class="go">       [-0.03822722,  0.1710671 , -0.00848456, -0.2487226 ]],</span>
+<span class="go">      dtype=float32)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rewards</span>
+<span class="go">array([1., 1., 1.])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">terminations</span>
+<span class="go">array([False, False, False])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">terminations</span>
+<span class="go">array([False, False, False])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">infos</span>
+<span class="go">{}</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.step_async">
+<span class="sig-name descname"><span class="pre">step_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">actions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.step_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step_async" title="Link to this definition">¶</a></dt>
+<dd><p>Dispatch batched actions to all worker processes without blocking.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.vector.AsyncParallelVectorEnv.step_wait">
+<span class="sig-name descname"><span class="pre">step_wait</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/vector/#AsyncParallelVectorEnv.step_wait"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step_wait" title="Link to this definition">¶</a></dt>
+<dd><p>Wait for an in-flight <code class="docutils literal notranslate"><span class="pre">step_async()</span></code> and collates all world results.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
 </section>
 
           </article>
@@ -807,6 +1157,31 @@ games.</p>
 <li><a class="reference internal" href="#pettingzoo.utils.env_logger.EnvLogger.warn_action_out_of_bound"><code class="docutils literal notranslate"><span class="pre">EnvLogger.warn_action_out_of_bound()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env_logger.EnvLogger.warn_on_illegal_move"><code class="docutils literal notranslate"><span class="pre">EnvLogger.warn_on_illegal_move()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env_logger.EnvLogger.warn_step_after_terminated_truncated"><code class="docutils literal notranslate"><span class="pre">EnvLogger.warn_step_after_terminated_truncated()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#vectorized-parallel-environments">Vectorized Parallel Environments</a><ul>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code></a><ul>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.call"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.call()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.close"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.close()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.get_attr"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.get_attr()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.render"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.render()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.reset"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.reset()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.states"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.states()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.SyncParallelVectorEnv.step"><code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv.step()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv</span></code></a><ul>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.call"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.call()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.close"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.close()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.get_attr"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.get_attr()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.render"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.render()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.reset"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.reset()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.states"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.states()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.step()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step_async"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.step_async()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.vector.AsyncParallelVectorEnv.step_wait"><code class="docutils literal notranslate"><span class="pre">AsyncParallelVectorEnv.step_wait()</span></code></a></li>
 </ul>
 </li>
 </ul>
