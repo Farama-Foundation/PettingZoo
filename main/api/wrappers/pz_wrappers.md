@@ -321,10 +321,10 @@ This one clips the reward dict that `step()` returns.
 Checks if function calls or attribute access are in a disallowed order.
 
 The following are raised:
-\* AttributeError if any of the following are accessed before reset():
 
-> rewards, terminations, truncations, infos, agent_selection,
-> num_agents, agents.
+* AttributeError if any of the following are accessed before reset():
+  rewards, terminations, truncations, infos, agent_selection,
+  num_agents, agents.
 * An error if any of the following are called before reset:
   render(), step(), observe(), state(), agent_iter()
 * A warning if step() is called when there are no agents remaining.
