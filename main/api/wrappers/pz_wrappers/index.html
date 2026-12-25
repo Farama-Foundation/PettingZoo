@@ -664,6 +664,20 @@ Discrete observations become one-hot arrays, and Dict and Tuple components are
 combined in their space order. Each agent keeps its own observation space.</p>
 <p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code>. Import them from
 <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code> and wrap the environment for the corresponding API.</p>
+</section>
+<section id="resizing-observations">
+<h3>Resizing observations<a class="headerlink" href="#resizing-observations" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ResizeObservationV2</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code> (Parallel) resize
+each agent’s 2D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W)</span></code> or 3D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">C)</span></code> <code class="docutils literal notranslate"><span class="pre">Box</span></code> image observation to target
+width <code class="docutils literal notranslate"><span class="pre">x_size</span></code> and height <code class="docutils literal notranslate"><span class="pre">y_size</span></code>, producing shape <code class="docutils literal notranslate"><span class="pre">(y_size,</span> <span class="pre">x_size)</span></code> or
+<code class="docutils literal notranslate"><span class="pre">(y_size,</span> <span class="pre">x_size,</span> <span class="pre">C)</span></code> while preserving the channel count and dtype. Set
+<code class="docutils literal notranslate"><span class="pre">linear_interp=True</span></code> (default) for bilinear interpolation or
+<code class="docutils literal notranslate"><span class="pre">linear_interp=False</span></code> for nearest-neighbor sampling. Each agent’s observation
+space bounds are transformed with the same resize operation, and non-image or
+empty observation spaces are rejected.</p>
+<p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">resize_v1</span></code>. Import them from
+<code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.wrappers</span></code> and wrap the environment with <code class="docutils literal notranslate"><span class="pre">x_size=...</span></code> and
+<code class="docutils literal notranslate"><span class="pre">y_size=...</span></code>.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.wrappers.BaseWrapper">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">BaseWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/base/#BaseWrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.BaseWrapper" title="Link to this definition">¶</a></dt>
@@ -1387,6 +1401,54 @@ Only works on Box observation spaces.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ResizeObservationV2">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ResizeObservationV2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linear_interp</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/resize/#ResizeObservationV2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ResizeObservationV2" title="Link to this definition">¶</a></dt>
+<dd><p>Resizes each agent’s 2D or 3D image observation to <code class="docutils literal notranslate"><span class="pre">(y_size,</span> <span class="pre">x_size)</span></code>.</p>
+<p>Supports 2D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W)</span></code> and 3D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">C)</span></code> <code class="docutils literal notranslate"><span class="pre">Box</span></code> observation spaces,
+preserving the channel count and observation dtype. Uses bilinear
+interpolation when <code class="docutils literal notranslate"><span class="pre">linear_interp=True</span></code> and nearest-neighbor sampling
+when <code class="docutils literal notranslate"><span class="pre">linear_interp=False</span></code>. Observation-space bounds are transformed with
+the same resize operation.</p>
+<p>Ported from SuperSuit’s <code class="docutils literal notranslate"><span class="pre">resize_v1</span></code>; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>x_size</strong> – Target image width (axis 1). Must be a positive integer.</p></li>
+<li><p><strong>y_size</strong> – Target image height (axis 0). Must be a positive integer.</p></li>
+<li><p><strong>linear_interp</strong> – Use bilinear interpolation when <code class="docutils literal notranslate"><span class="pre">True</span></code>, or
+nearest-neighbor sampling when <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ResizeObservationParallelV2">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ResizeObservationParallelV2</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linear_interp</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/resize/#ResizeObservationParallelV2"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ResizeObservationParallelV2" title="Link to this definition">¶</a></dt>
+<dd><p>Resizes each agent’s 2D or 3D image observation to <code class="docutils literal notranslate"><span class="pre">(y_size,</span> <span class="pre">x_size)</span></code>.</p>
+<p>Supports 2D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W)</span></code> and 3D <code class="docutils literal notranslate"><span class="pre">(H,</span> <span class="pre">W,</span> <span class="pre">C)</span></code> <code class="docutils literal notranslate"><span class="pre">Box</span></code> observation spaces,
+preserving the channel count and observation dtype. Uses bilinear
+interpolation when <code class="docutils literal notranslate"><span class="pre">linear_interp=True</span></code> and nearest-neighbor sampling
+when <code class="docutils literal notranslate"><span class="pre">linear_interp=False</span></code>. Observation-space bounds are transformed with
+the same resize operation.</p>
+<p>Ported from SuperSuit’s <code class="docutils literal notranslate"><span class="pre">resize_v1</span></code>; the version suffix continues that
+numbering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The parallel environment to wrap.</p></li>
+<li><p><strong>x_size</strong> – Target image width (axis 1). Must be a positive integer.</p></li>
+<li><p><strong>y_size</strong> – Target image height (axis 0). Must be a positive integer.</p></li>
+<li><p><strong>linear_interp</strong> – Use bilinear interpolation when <code class="docutils literal notranslate"><span class="pre">True</span></code>, or
+nearest-neighbor sampling when <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.utils.wrappers.ScaleActionV1">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.utils.wrappers.</span></span><span class="sig-name descname"><span class="pre">ScaleActionV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/scale_action/#ScaleActionV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.wrappers.ScaleActionV1" title="Link to this definition">¶</a></dt>
 <dd><p>Scales the bounds of each agent’s Box action space by a constant factor.</p>
@@ -1579,7 +1641,8 @@ in the interval [0, 1).</p></li>
 <li><a class="reference internal" href="#replacing-nan-actions-with-a-random-action">Replacing NaN actions with a random action</a></li>
 <li><a class="reference internal" href="#repeating-actions-for-several-steps">Repeating actions for several steps</a></li>
 <li><a class="reference internal" href="#delaying-observations">Delaying observations</a></li>
-<li><a class="reference internal" href="#flattening-observations">Flattening observations</a><ul>
+<li><a class="reference internal" href="#flattening-observations">Flattening observations</a></li>
+<li><a class="reference internal" href="#resizing-observations">Resizing observations</a><ul>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.BaseWrapper"><code class="docutils literal notranslate"><span class="pre">BaseWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.BlackDeathParallelV4"><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.TerminateIllegalWrapper"><code class="docutils literal notranslate"><span class="pre">TerminateIllegalWrapper</span></code></a></li>
@@ -1618,6 +1681,8 @@ in the interval [0, 1).</p></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.RescaleObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">RescaleObservationParallelV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.ReshapeObservationV1"><code class="docutils literal notranslate"><span class="pre">ReshapeObservationV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.ReshapeObservationParallelV1"><code class="docutils literal notranslate"><span class="pre">ReshapeObservationParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ResizeObservationV2"><code class="docutils literal notranslate"><span class="pre">ResizeObservationV2</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.wrappers.ResizeObservationParallelV2"><code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.ScaleActionV1"><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.ScaleActionParallelV1"><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.wrappers.StickyActionV1"><code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code></a></li>

@@ -221,6 +221,21 @@ combined in their space order. Each agent keeps its own observation space.
 These classes replace SuperSuit’s `flatten_v0`. Import them from
 `pettingzoo.utils.wrappers` and wrap the environment for the corresponding API.
 
+### Resizing observations
+
+`ResizeObservationV2` (AEC) and `ResizeObservationParallelV2` (Parallel) resize
+each agent’s 2D `(H, W)` or 3D `(H, W, C)` `Box` image observation to target
+width `x_size` and height `y_size`, producing shape `(y_size, x_size)` or
+`(y_size, x_size, C)` while preserving the channel count and dtype. Set
+`linear_interp=True` (default) for bilinear interpolation or
+`linear_interp=False` for nearest-neighbor sampling. Each agent’s observation
+space bounds are transformed with the same resize operation, and non-image or
+empty observation spaces are rejected.
+
+These classes replace SuperSuit’s `resize_v1`. Import them from
+`pettingzoo.utils.wrappers` and wrap the environment with `x_size=...` and
+`y_size=...`.
+
 ### *class* pettingzoo.utils.wrappers.BaseWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Creates a wrapper around env parameter.
@@ -821,6 +836,46 @@ Only works on Box observation spaces.
 * **Parameters:**
   * **env** – The parallel environment to wrap.
   * **shape** – The new observation shape. Must have as many elements as the old one.
+
+### *class* pettingzoo.utils.wrappers.ResizeObservationV2(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
+
+Resizes each agent’s 2D or 3D image observation to `(y_size, x_size)`.
+
+Supports 2D `(H, W)` and 3D `(H, W, C)` `Box` observation spaces,
+preserving the channel count and observation dtype. Uses bilinear
+interpolation when `linear_interp=True` and nearest-neighbor sampling
+when `linear_interp=False`. Observation-space bounds are transformed with
+the same resize operation.
+
+Ported from SuperSuit’s `resize_v1`; the version suffix continues that
+numbering.
+
+* **Parameters:**
+  * **env** – The AEC environment to wrap.
+  * **x_size** – Target image width (axis 1). Must be a positive integer.
+  * **y_size** – Target image height (axis 0). Must be a positive integer.
+  * **linear_interp** – Use bilinear interpolation when `True`, or
+    nearest-neighbor sampling when `False`.
+
+### *class* pettingzoo.utils.wrappers.ResizeObservationParallelV2(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], x_size: int, y_size: int, linear_interp: bool = True)
+
+Resizes each agent’s 2D or 3D image observation to `(y_size, x_size)`.
+
+Supports 2D `(H, W)` and 3D `(H, W, C)` `Box` observation spaces,
+preserving the channel count and observation dtype. Uses bilinear
+interpolation when `linear_interp=True` and nearest-neighbor sampling
+when `linear_interp=False`. Observation-space bounds are transformed with
+the same resize operation.
+
+Ported from SuperSuit’s `resize_v1`; the version suffix continues that
+numbering.
+
+* **Parameters:**
+  * **env** – The parallel environment to wrap.
+  * **x_size** – Target image width (axis 1). Must be a positive integer.
+  * **y_size** – Target image height (axis 0). Must be a positive integer.
+  * **linear_interp** – Use bilinear interpolation when `True`, or
+    nearest-neighbor sampling when `False`.
 
 ### *class* pettingzoo.utils.wrappers.ScaleActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], scale: float)
 
