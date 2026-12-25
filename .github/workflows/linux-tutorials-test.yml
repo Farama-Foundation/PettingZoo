@@ -31,6 +31,10 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install python3-opengl xvfb parallel
+                  # Tianshou needs h5py, which builds from source on Python 3.15.
+                  if [ "${{ matrix.tutorial }}" = "Tianshou" ]; then
+                    sudo apt-get install -y libhdf5-dev pkg-config
+                  fi
                   export PATH=/path/to/parallel:$PATH
                   export root_dir=$(pwd)
                   cd tutorials/${{ matrix.tutorial }}
