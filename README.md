@@ -1,16 +1,18 @@
 [![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 <p align="center">
-    <a href = "https://pettingzoo.farama.org/" target = "_blank"><picture>
+  <a href="https://pettingzoo.farama.org/">
+    <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/_static/img/pettingzoo-text-transparent-white.png">
       <source media="(prefers-color-scheme: light)" srcset="docs/_static/img/pettingzoo-text-transparent.png">
       <img alt="PettingZoo" src="https://raw.githubusercontent.com/Farama-Foundation/PettingZoo/main/docs/_static/img/pettingzoo-text-transparent.png" width="500px">
-    </picture> </a>
+    </picture>
+  </a>
 </p>
 
-PettingZoo is a Python library for conducting research in multi-agent reinforcement learning, akin to a multi-agent version of [Gymnasium](https://github.com/Farama-Foundation/Gymnasium).
+PettingZoo is a Python library for multi-agent reinforcement learning. Use the [AEC API](https://pettingzoo.farama.org/api/aec/) when agents take turns and the [Parallel API](https://pettingzoo.farama.org/api/parallel/) when they act simultaneously.
 
-The documentation website is at [pettingzoo.farama.org](https://pettingzoo.farama.org) and we have a public Discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/nhvKkYa6qX
+[Documentation](https://pettingzoo.farama.org/) · [PyPI](https://pypi.org/project/pettingzoo/) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/PettingZoo/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Environments
 

@@ -53,9 +53,10 @@ tutorials/agilerl/index
 :hidden:
 :caption: Development
 
-Github <https://github.com/Farama-Foundation/PettingZoo>
 release_notes/index
-Contribute to the Docs <https://github.com/Farama-Foundation/PettingZoo/tree/master/docs/>
+GitHub <https://github.com/Farama-Foundation/PettingZoo>
+Contribute to the Docs <https://github.com/Farama-Foundation/PettingZoo/blob/main/docs/README.md>
+Farama Discord <https://discord.gg/PfR7a79FpQ>
 ```
 
 ```{project-logo} _static/img/pettingzoo-text-transparent.png
