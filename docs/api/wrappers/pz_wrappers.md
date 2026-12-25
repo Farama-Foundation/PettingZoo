@@ -288,6 +288,8 @@ These classes replace SuperSuit's `resize_v1`. Import them from
 .. autoclass:: ReshapeObservationParallelV1
 .. autoclass:: ResizeObservationV2
 .. autoclass:: ResizeObservationParallelV2
+.. autoclass:: TransformActionV2
+.. autoclass:: TransformActionParallelV2
 .. autoclass:: ScaleActionV1
 .. autoclass:: ScaleActionParallelV1
 .. autoclass:: StickyActionV1
