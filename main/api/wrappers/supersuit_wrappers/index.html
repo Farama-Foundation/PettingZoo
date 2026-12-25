@@ -577,27 +577,32 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code></p></td>
 <td><p>Sample a replacement for a NaN action.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">action_lambda_v1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformActionV2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformActionParallelV2</span></code></p></td>
+<td><p>Map each action to the original action space and declare the space the policy uses.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></p></td>
 <td><p>Scale continuous actions.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code></p></td>
 <td><p>Append an agent or agent-type indicator for shared policies.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
 <td><p>Convert to Parallel first</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></p></td>
 <td><p>Keep slots for agents that leave early.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceParallelV1</span></code></p></td>
 <td><p>Give agents a common action space.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></p></td>
 <td><p>Pad observations to a common shape.</p></td>

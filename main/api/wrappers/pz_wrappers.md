@@ -904,6 +904,28 @@ numbering.
   * **linear_interp** – Use bilinear interpolation when `True`, or
     nearest-neighbor sampling when `False`.
 
+### *class* pettingzoo.wrappers.TransformActionV2(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], change_action_fn: Callable[[...], Any], change_space_fn: Callable[[...], Space[Any]])
+
+Map the selected agent’s action to its original space. Dead steps pass through.
+
+* **Parameters:**
+  * **env** – The AEC environment to wrap.
+  * **change_action_fn** – Function of (action, original_space[, agent]) returning
+    an action for the wrapped environment.
+  * **change_space_fn** – Function of (original_space[, agent]) returning
+    the action space exposed to the policy.
+
+### *class* pettingzoo.wrappers.TransformActionParallelV2(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], change_action_fn: Callable[[...], Any], change_space_fn: Callable[[...], Space[Any]])
+
+Map each submitted action to the corresponding agent’s original action space.
+
+* **Parameters:**
+  * **env** – The Parallel environment to wrap.
+  * **change_action_fn** – Function of (action, original_space[, agent]) returning
+    an action for the wrapped environment.
+  * **change_space_fn** – Function of (original_space[, agent]) returning
+    the action space exposed to the policy.
+
 ### *class* pettingzoo.wrappers.ScaleActionV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], scale: float)
 
 Scales the bounds of each agent’s Box action space by a constant factor.
