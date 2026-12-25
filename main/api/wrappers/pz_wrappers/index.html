@@ -782,6 +782,37 @@ This one clips the reward dict that <code class="xref py py-meth docutils litera
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.wrappers.TransformRewardV1">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.wrappers.</span></span><span class="sig-name descname"><span class="pre">TransformRewardV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">change_reward_fn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/transform_reward/#TransformRewardV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.wrappers.TransformRewardV1" title="Link to this definition">¶</a></dt>
+<dd><p>Transform each agent’s reward before accumulating it for <code class="docutils literal notranslate"><span class="pre">last()</span></code>.</p>
+<p>Like SuperSuit’s <code class="docutils literal notranslate"><span class="pre">reward_lambda_v0</span></code>, this applies the function to every
+reward after reset and each AEC step, including zero rewards. Use a
+function that maps zero to zero to keep reset and empty turns reward-free.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The AEC environment to wrap.</p></li>
+<li><p><strong>change_reward_fn</strong> – Function taking one reward and returning its replacement.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pettingzoo.wrappers.TransformRewardParallelV1">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.wrappers.</span></span><span class="sig-name descname"><span class="pre">TransformRewardParallelV1</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../parallel/#pettingzoo.utils.env.ParallelEnv" title="pettingzoo.utils.env.ParallelEnv"><span class="pre">ParallelEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">change_reward_fn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/transform_reward/#TransformRewardParallelV1"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.wrappers.TransformRewardParallelV1" title="Link to this definition">¶</a></dt>
+<dd><p>Transform each reward returned by a Parallel step, including final rewards.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>env</strong> – The Parallel environment to wrap.</p></li>
+<li><p><strong>change_reward_fn</strong> – Function taking one reward and returning its replacement.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="pettingzoo.wrappers.OrderEnforcingWrapper">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pettingzoo.wrappers.</span></span><span class="sig-name descname"><span class="pre">OrderEnforcingWrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">env</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../aec/#pettingzoo.utils.env.AECEnv" title="pettingzoo.utils.env.AECEnv"><span class="pre">AECEnv</span></a><span class="p"><span class="pre">[</span></span><span class="pre">AgentID</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ObsType</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ActionType</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/utils/wrappers/order_enforcing/#OrderEnforcingWrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.wrappers.OrderEnforcingWrapper" title="Link to this definition">¶</a></dt>
 <dd><p>Checks if function calls or attribute access are in a disallowed order.</p>
@@ -1721,6 +1752,8 @@ in the interval [0, 1).</p></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.ClipOutOfBoundsWrapper"><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.ClipRewardV1"><code class="docutils literal notranslate"><span class="pre">ClipRewardV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.ClipRewardParallelV1"><code class="docutils literal notranslate"><span class="pre">ClipRewardParallelV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.wrappers.TransformRewardV1"><code class="docutils literal notranslate"><span class="pre">TransformRewardV1</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.wrappers.TransformRewardParallelV1"><code class="docutils literal notranslate"><span class="pre">TransformRewardParallelV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.OrderEnforcingWrapper"><code class="docutils literal notranslate"><span class="pre">OrderEnforcingWrapper</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.NanNoopV1"><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.wrappers.NanNoopParallelV1"><code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code></a></li>

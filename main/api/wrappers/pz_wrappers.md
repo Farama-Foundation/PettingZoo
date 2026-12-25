@@ -319,6 +319,26 @@ This one clips the reward dict that `step()` returns.
   * **min_reward** – Lower bound, inclusive. Default `-1`.
   * **max_reward** – Upper bound, inclusive. Default `1`.
 
+### *class* pettingzoo.wrappers.TransformRewardV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], change_reward_fn: Callable[[float], float])
+
+Transform each agent’s reward before accumulating it for `last()`.
+
+Like SuperSuit’s `reward_lambda_v0`, this applies the function to every
+reward after reset and each AEC step, including zero rewards. Use a
+function that maps zero to zero to keep reset and empty turns reward-free.
+
+* **Parameters:**
+  * **env** – The AEC environment to wrap.
+  * **change_reward_fn** – Function taking one reward and returning its replacement.
+
+### *class* pettingzoo.wrappers.TransformRewardParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], change_reward_fn: Callable[[float], float])
+
+Transform each reward returned by a Parallel step, including final rewards.
+
+* **Parameters:**
+  * **env** – The Parallel environment to wrap.
+  * **change_reward_fn** – Function taking one reward and returning its replacement.
+
 ### *class* pettingzoo.wrappers.OrderEnforcingWrapper(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType])
 
 Checks if function calls or attribute access are in a disallowed order.

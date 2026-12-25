@@ -497,112 +497,117 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">ClipRewardParallelV1</span></code></p></td>
 <td><p>Limit rewards with <code class="docutils literal notranslate"><span class="pre">min_reward</span></code> and <code class="docutils literal notranslate"><span class="pre">max_reward</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">clip_actions_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reward_lambda_v0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformRewardV1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TransformRewardParallelV1</span></code></p></td>
+<td><p>Apply a function to each reward, for example <code class="docutils literal notranslate"><span class="pre">change_reward_fn=lambda</span> <span class="pre">reward:</span> <span class="pre">reward</span> <span class="pre">*</span> <span class="pre">0.1</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">clip_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ClipOutOfBoundsWrapper</span></code></p></td>
 <td><p>Clip continuous actions to their Box bounds, warn when clipping and reject NaNs.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">color_reduction_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">color_reduction_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ColorReductionObservationParallelV1</span></code></p></td>
 <td><p>Convert RGB to grayscale or select a channel.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dtype_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dtype_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DtypeObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DtypeObservationParallelV1</span></code></p></td>
 <td><p>Cast observations before rescaling.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">observation_lambda_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">observation_lambda_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TransformObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TransformObservationParallelV1</span></code></p></td>
 <td><p>Transform observations and their spaces per agent. For monotone Box transforms the space can be inferred.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FlattenObservationParallelV1</span></code></p></td>
 <td><p>Flatten observations into vectors.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_skip_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameSkipParallelV1</span></code></p></td>
 <td><p>Repeat actions and accumulate rewards. The Parallel wrapper also accepts a <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code> range.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code></p></td>
 <td><p>Delay each agent’s observations by a fixed number of steps.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sticky_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">StickyActionV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">StickyActionParallelV1</span></code></p></td>
 <td><p>Repeat the previous action with a given probability.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">frame_stack_v1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">frame_stack_v1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">FrameStackV3</span></code></p></td>
 <td><p>Stack recent frames oldest first. Use <code class="docutils literal notranslate"><span class="pre">initial=&quot;zeros&quot;</span></code> for zero padding.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_observation_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_observation_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">MaxObservationParallelV1</span></code></p></td>
 <td><p>Take a rolling elementwise maximum to reduce flicker.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_obs_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RescaleObservationParallelV1</span></code></p></td>
 <td><p>Map floating-point observations to <code class="docutils literal notranslate"><span class="pre">[min_obs,</span> <span class="pre">max_obs]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reshape_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">reshape_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ReshapeObservationParallelV1</span></code></p></td>
 <td><p>Change the shape while preserving the number of elements.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resize_v1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">resize_v1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationV2</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ResizeObservationParallelV2</span></code></p></td>
 <td><p>Set image width (<code class="docutils literal notranslate"><span class="pre">x_size</span></code>) and height (<code class="docutils literal notranslate"><span class="pre">y_size</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_noop_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code></p></td>
 <td><p>Supply a no-op action to replace NaNs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_zeros_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanZerosV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanZerosParallelV1</span></code></p></td>
 <td><p>Replace NaN actions with zeros.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nan_random_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanRandomV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">NanRandomParallelV1</span></code></p></td>
 <td><p>Sample a replacement for a NaN action.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">action_lambda_v1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">action_lambda_v1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TransformActionV2</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TransformActionParallelV2</span></code></p></td>
 <td><p>Map each action to the original action space and declare the space the policy uses.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scale_actions_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ScaleActionParallelV1</span></code></p></td>
 <td><p>Scale continuous actions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">agent_indicator_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">AgentIndicatorParallelV1</span></code></p></td>
 <td><p>Append an agent or agent-type indicator for shared policies.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">black_death_v2</span></code>, <code class="docutils literal notranslate"><span class="pre">black_death_v3</span></code></p></td>
 <td><p>Convert to Parallel first</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code></p></td>
 <td><p>Keep slots for agents that leave early.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_action_space_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadActionSpaceParallelV1</span></code></p></td>
 <td><p>Give agents a common action space.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pad_observations_v0</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsV1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PadObservationsParallelV1</span></code></p></td>
 <td><p>Pad observations to a common shape.</p></td>
