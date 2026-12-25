@@ -31,7 +31,7 @@ Supersuit includes the following wrappers:
 
   Clips Box actions to be within the high and low bounds of the action space. This is a standard transformation applied to environments with continuous action spaces to keep the action passed to the environment within the specified bounds.
 
-  PettingZoo provides the native :class:`~pettingzoo.utils.wrappers.ClipOutOfBoundsWrapper` for both AEC and Parallel environments. Unlike ``clip_actions_v0``, it warns when clipping and rejects NaN actions.
+  PettingZoo provides the native :class:`~pettingzoo.wrappers.ClipOutOfBoundsWrapper` for both AEC and Parallel environments. Unlike ``clip_actions_v0``, it warns when clipping and rejects NaN actions.
 
 .. py:function:: color_reduction_v0(env, mode='full')
 
@@ -49,7 +49,7 @@ Supersuit includes the following wrappers:
 
   Skips `num_frames` number of frames by reapplying old actions over and over. Observations skipped over are ignored. Rewards skipped over are accumulated. Like Gymnasium Atari's frameskip parameter, `num_frames` can also be a tuple `(min_skip, max_skip)`, which indicates a range of possible skip lengths which are randomly chosen from (in single agent environments only).
 
-  PettingZoo provides the native :class:`~pettingzoo.utils.wrappers.FrameSkipV1` and :class:`~pettingzoo.utils.wrappers.FrameSkipParallelV1` wrappers. The Parallel version also accepts a ``(low, high)`` range.
+  PettingZoo provides the native :class:`~pettingzoo.wrappers.FrameSkipV1` and :class:`~pettingzoo.wrappers.FrameSkipParallelV1` wrappers. The Parallel version also accepts a ``(low, high)`` range.
 
 .. py:function:: delay_observations_v0(env, delay)
 
