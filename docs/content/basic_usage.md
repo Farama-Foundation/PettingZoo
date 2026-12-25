@@ -11,8 +11,6 @@ This does not include dependencies for all families of environments (some enviro
 
 To install the dependencies for one family, use `pip install 'pettingzoo[atari]'`, or use `pip install 'pettingzoo[all]'` to install all dependencies.
 
-We support and maintain PettingZoo for Python 3.11, 3.12, 3.13, 3.14, and 3.15 on Linux and macOS. We will accept PRs related to Windows, but do not officially support it.
-
 On Python 3.15, some optional dependencies may need to be built from source. If you need Atari (`multi_agent_ale_py`) or Hanabi (`open_spiel`) and compatible wheels are unavailable, use Python 3.14.
 
 ## Initializing Environments
