@@ -714,6 +714,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         if self.line_death and out_of_bounds:
             self._remove_agent(agent)
 
+        self._clear_rewards()
+
         # Do these things once per cycle
         if self._agent_selector.is_last():
             # Update the weapons and use them against zombies
@@ -723,6 +725,10 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
 
             self._check_game_over()
             self.frames += 1
+
+            # kills only happen here, so every agent is rewarded now
+            for name in self.agents:
+                self.rewards[name] = self.agent_map[name].score
 
         terminate = self.game_over
         truncate = self.frames >= self.max_cycles
@@ -750,10 +756,6 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         # if there still exist agents, get the next one
         if len(self._agent_selector.agent_order):
             self.agent_selection = self._agent_selector.next()
-
-        self._clear_rewards()
-        next_agent = self.agent_map[self.agent_selection]
-        self.rewards[self.agent_selection] = next_agent.score
 
         self._accumulate_rewards()
         self._deads_step_first()
