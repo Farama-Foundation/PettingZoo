@@ -269,6 +269,8 @@ These classes replace SuperSuit's `resize_v1`. Import them from
 .. autoclass:: DelayObservationParallelV1
 .. autoclass:: DtypeObservationV1
 .. autoclass:: DtypeObservationParallelV1
+.. autoclass:: TransformObservationV1
+.. autoclass:: TransformObservationParallelV1
 .. autoclass:: FlattenObservationV1
 .. autoclass:: FlattenObservationParallelV1
 .. autoclass:: FrameSkipV1

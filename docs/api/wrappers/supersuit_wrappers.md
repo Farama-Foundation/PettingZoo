@@ -28,6 +28,7 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs. |
 | `color_reduction_v0` | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel. |
 | `dtype_v0` | `DtypeObservationV1` | `DtypeObservationParallelV1` | Cast observations before rescaling. |
+| `observation_lambda_v0` | `TransformObservationV1` | `TransformObservationParallelV1` | Transform observations and their spaces per agent. For monotone Box transforms the space can be inferred. |
 | `flatten_v0` | `FlattenObservationV1` | `FlattenObservationParallelV1` | Flatten observations into vectors. |
 | `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
 | `delay_observations_v0` | `DelayObservationV1` | `DelayObservationParallelV1` | Delay each agent’s observations by a fixed number of steps. |
