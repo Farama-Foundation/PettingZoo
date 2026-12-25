@@ -27,7 +27,8 @@ jobs:
             - name: Install dependencies
               run: |
                   sudo apt-get update
-                  sudo apt-get install python3-opengl xvfb
+                  # Pillow builds from source on Python 3.15.
+                  sudo apt-get install -y python3-opengl xvfb libjpeg-dev zlib1g-dev
                   pip install -e .[all]
                   pip install -e .[testing]
                   AutoROM -v
