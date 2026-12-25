@@ -41,10 +41,15 @@ from ray.tune.registry import register_env
 from pettingzoo import make
 
 # Conv stack applied to each agent's (84, 84, 3) observation, as
-# [num_out_channels, kernel, stride] triples. The final 7x7 layer collapses the
-# 7x7x64 feature map into a 512-wide vector, which the policy and value heads
-# read from.
-CONV_FILTERS = [[32, 8, 4], [64, 4, 2], [64, 3, 1], [512, 7, 1]]
+# [num_out_channels, kernel, stride, padding] entries. Valid padding preserves
+# the original unpadded CNN geometry. The final 7x7 layer reduces the 7x7x64
+# feature map to 512 features for the policy and value heads.
+CONV_FILTERS = [
+    [32, 8, 4, "valid"],
+    [64, 4, 2, "valid"],
+    [64, 3, 1, "valid"],
+    [512, 7, 1, "valid"],
+]
 
 
 def env_creator(args):
