@@ -11,6 +11,7 @@ import glob
 import os
 import sys
 import time
+from contextlib import closing
 
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy
@@ -20,7 +21,7 @@ from pettingzoo.utils import wrappers
 from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
-def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+def make_env(env_id, **env_kwargs):
     def make_game():
         env = make("parallel", env_id, **env_kwargs)
 
@@ -29,35 +30,37 @@ def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
         env = wrappers.FrameStackV3(env, 3, initial="zeros")
         return env
 
-    env = SB3ParallelVecEnv([make_game] * 4)
-    env_name = env.vector.metadata["name"]
-    print(f"Starting training on {env_name}.")
-    model = PPO(
-        CnnPolicy,
-        env,
-        verbose=3,
-        seed=seed,
-        gamma=0.95,
-        n_steps=256,
-        ent_coef=0.0905168,
-        learning_rate=0.00062211,
-        vf_coef=0.042202,
-        max_grad_norm=0.9,
-        gae_lambda=0.99,
-        n_epochs=5,
-        clip_range=0.3,
-        batch_size=256,
-    )
+    return SB3ParallelVecEnv([make_game] * 4, num_workers=2)
 
-    model.learn(total_timesteps=steps)
 
-    model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
+def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+    with closing(make_env(env_id, **env_kwargs)) as env:
+        env_name = env.vector.metadata["name"]
+        print(f"Starting training on {env_name}.")
+        model = PPO(
+            CnnPolicy,
+            env,
+            verbose=3,
+            seed=seed,
+            gamma=0.95,
+            n_steps=256,
+            ent_coef=0.0905168,
+            learning_rate=0.00062211,
+            vf_coef=0.042202,
+            max_grad_norm=0.9,
+            gae_lambda=0.99,
+            n_epochs=5,
+            clip_range=0.3,
+            batch_size=256,
+        )
 
-    print("Model has been saved.")
+        model.learn(total_timesteps=steps)
 
-    print(f"Finished training on {env_name}.")
+        model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
 
-    env.close()
+        print("Model has been saved.")
+
+        print(f"Finished training on {env_name}.")
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
