@@ -141,6 +141,36 @@ def float_obs():
     return dict.fromkeys(AGENTS, FLOAT_OBS)
 
 
+@pytest.mark.parametrize("mode", ["full", "B"])
+@pytest.mark.parametrize("parallel", [False, True])
+def test_replaced_observation_space(mode, parallel):
+    """A generated agent can reuse a name with a different image space."""
+    if parallel:
+        base = DummyParallel()
+        env = ColorReductionObservationParallelV1(base, mode)
+    else:
+        base = DummyAEC()
+        env = ColorReductionObservationV1(base, mode)
+
+    env.reset()
+    old = env.observation_space(AGENTS[0])
+    assert env.observation_space(AGENTS[0]) is old
+
+    base._space = Box(0, 100, shape=(3, 4, 3), dtype=np.uint8)
+    base._obs = {a: base._space.sample() for a in AGENTS}
+    if parallel:
+        observations, _ = env.reset()
+        obs = observations[AGENTS[0]]
+    else:
+        env.reset()
+        obs = env.observe(AGENTS[0])
+
+    current = env.observation_space(AGENTS[0])
+    assert current is not old
+    assert current.contains(obs)
+    assert env.observation_space(AGENTS[0]) is current
+
+
 @pytest.mark.parametrize("mode", ["full", "R", "G", "B"])
 @pytest.mark.parametrize("agent", AGENTS)
 def test_aec_observation_space_drops_channel_axis(mode, agent):

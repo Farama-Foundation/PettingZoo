@@ -63,7 +63,9 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         _check_mode(mode)
         super().__init__(env)
         self.mode = mode
-        self._obs_spaces: dict[AgentID, gymnasium.spaces.Box] = {}
+        self._obs_spaces: dict[
+            AgentID, tuple[gymnasium.spaces.Space[Any], gymnasium.spaces.Box]
+        ] = {}
         # SuperSuit checks the spaces when you wrap rather than on first use, and
         # skips the check for envs that have no possible_agents to check yet.
         for known_agent in getattr(env, "possible_agents", []):
@@ -71,11 +73,13 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = _reduced_space(
-                self.env.observation_space(agent), self.mode, agent
-            )
-        return self._obs_spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._obs_spaces.get(agent)
+        if cached is not None and cached[0] is source:
+            return cached[1]
+        reduced = _reduced_space(source, self.mode, agent)
+        self._obs_spaces[agent] = (source, reduced)
+        return reduced
 
     @override
     def observe(self, agent: AgentID) -> Any:
@@ -109,7 +113,9 @@ class ColorReductionObservationParallelV1(
         _check_mode(mode)
         super().__init__(env)
         self.mode = mode
-        self._obs_spaces: dict[AgentID, gymnasium.spaces.Box] = {}
+        self._obs_spaces: dict[
+            AgentID, tuple[gymnasium.spaces.Space[Any], gymnasium.spaces.Box]
+        ] = {}
         # SuperSuit checks the spaces when you wrap rather than on first use, and
         # skips the check for envs that have no possible_agents to check yet.
         for known_agent in getattr(env, "possible_agents", []):
@@ -117,11 +123,13 @@ class ColorReductionObservationParallelV1(
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = _reduced_space(
-                self.env.observation_space(agent), self.mode, agent
-            )
-        return self._obs_spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._obs_spaces.get(agent)
+        if cached is not None and cached[0] is source:
+            return cached[1]
+        reduced = _reduced_space(source, self.mode, agent)
+        self._obs_spaces[agent] = (source, reduced)
+        return reduced
 
     def _reduce_all(self, observations: dict[AgentID, Any]) -> dict[AgentID, Any]:
         return {agent: _reduce(obs, self.mode) for agent, obs in observations.items()}
