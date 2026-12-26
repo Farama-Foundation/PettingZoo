@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 from gymnasium.error import ClosedEnvironmentError
-from gymnasium.spaces import Box, Dict, Discrete
+from gymnasium.spaces import Box, Dict, Discrete, Tuple
 
 from pettingzoo.utils.env import ParallelEnv
 from pettingzoo.utils.vector import (
@@ -558,6 +558,46 @@ def test_no_state_mismatch_validation_and_closed_errors(
             ],
         )
         bad_agents.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+@pytest.mark.parametrize("field", ["observation_space", "action_space", "state_space"])
+def test_vector_rejects_close_but_different_bounds(runner_cls, field):
+    def make_world(high):
+        env = CounterStateParallelEnv()
+        # Gymnasium Box equality accepts this difference. A sample at the
+        # upper bound of the second space can fall outside the first.
+        space = Dict({"nested": Tuple((Box(0, high, (1,), dtype=np.float32),))})
+        if field == "state_space":
+            env.state_space = space
+        else:
+            setattr(env, field, lambda agent: space)
+        return env
+
+    with pytest.raises(ValueError, match=field):
+        runner = _make_runner(
+            runner_cls, [lambda: make_world(1.0), lambda: make_world(1.000001)]
+        )
+        runner.close()
+
+
+@pytest.mark.parametrize("field", ["observation_space", "action_space"])
+def test_vector_rejects_mismatched_agent_spaces(field):
+    env = CounterStateParallelEnv()
+    spaces = {
+        "agent_0": Box(0, 1_000_000, (1,), dtype=np.int32),
+        "agent_1": Box(0, 1_000_001, (1,), dtype=np.int32),
+    }
+    setattr(env, field, spaces.__getitem__)
+    with pytest.raises(ValueError, match=field):
+        SyncParallelVectorEnv([lambda: env]).close()
+
+
+def test_vector_requires_unique_agents():
+    env = CounterStateParallelEnv()
+    env.possible_agents = ["agent_0", "agent_0"]
+    with pytest.raises(ValueError, match="possible_agents"):
+        SyncParallelVectorEnv([lambda: env]).close()
 
 
 class DictObsParallelEnv(ParallelEnv[str, dict[str, Any], int]):

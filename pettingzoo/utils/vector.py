@@ -33,6 +33,37 @@ except ImportError:
         DISABLED = "Disabled"
 
 
+def _same_space(
+    left: gymnasium.spaces.Space[Any] | None,
+    right: gymnasium.spaces.Space[Any] | None,
+) -> bool:
+    """Compare Box bounds exactly, including inside structured spaces."""
+    if left is right:
+        return True
+    if isinstance(left, gymnasium.spaces.Box):
+        # Box equality uses allclose, which can accept endpoints outside the
+        # declared batch space (even when the bounds are integers).
+        return (
+            isinstance(right, gymnasium.spaces.Box)
+            and left.dtype == right.dtype
+            and np.array_equal(left.low, right.low)
+            and np.array_equal(left.high, right.high)
+        )
+    if isinstance(left, gymnasium.spaces.Dict):
+        return (
+            isinstance(right, gymnasium.spaces.Dict)
+            and tuple(left.spaces) == tuple(right.spaces)
+            and all(_same_space(left[key], right[key]) for key in left.spaces)
+        )
+    if isinstance(left, gymnasium.spaces.Tuple):
+        return (
+            isinstance(right, gymnasium.spaces.Tuple)
+            and len(left.spaces) == len(right.spaces)
+            and all(_same_space(a, b) for a, b in zip(left.spaces, right.spaces))
+        )
+    return left == right
+
+
 def _validate_world(
     env: ParallelEnv[Any, Any, Any],
 ) -> tuple[
@@ -49,17 +80,20 @@ def _validate_world(
     if not possible_agents:
         raise ValueError("ParallelEnv must define a non-empty 'possible_agents' list.")
 
+    if len(set(possible_agents)) != len(possible_agents):
+        raise ValueError("Each entry in possible_agents must be unique.")
+
     first_agent = possible_agents[0]
     obs_space = env.observation_space(first_agent)
     act_space = env.action_space(first_agent)
 
     for agent in possible_agents[1:]:
-        if env.observation_space(agent) != obs_space:
+        if not _same_space(env.observation_space(agent), obs_space):
             raise ValueError(
                 "All agents must share an identical observation_space; "
                 f"mismatch for agent {agent!r}: {env.observation_space(agent)} != {obs_space}."
             )
-        if env.action_space(agent) != act_space:
+        if not _same_space(env.action_space(agent), act_space):
             raise ValueError(
                 "All agents must share an identical action_space; "
                 f"mismatch for agent {agent!r}: {env.action_space(agent)} != {act_space}."
@@ -555,11 +589,11 @@ def _check_world_spec_match(
         raise ValueError(
             f"World {world_idx} possible_agents {act_agents} != {exp_agents}."
         )
-    if act_obs != exp_obs:
+    if not _same_space(act_obs, exp_obs):
         raise ValueError(f"World {world_idx} observation_space {act_obs} != {exp_obs}.")
-    if act_act != exp_act:
+    if not _same_space(act_act, exp_act):
         raise ValueError(f"World {world_idx} action_space {act_act} != {exp_act}.")
-    if act_state != exp_state:
+    if not _same_space(act_state, exp_state):
         raise ValueError(f"World {world_idx} state_space {act_state} != {exp_state}.")
 
 
