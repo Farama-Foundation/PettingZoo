@@ -888,7 +888,8 @@ Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that nu
 Reshapes each agent’s observation to the given shape.
 
 The observation space is reshaped the same way, so per-element bounds are kept.
-Only works on Box observation spaces.
+Only works on Box observation spaces. The reshaped space is refreshed when
+the environment replaces an agent’s source space.
 
 * **Parameters:**
   * **env** – The AEC environment to wrap.
@@ -899,7 +900,8 @@ Only works on Box observation spaces.
 Reshapes each agent’s observation to the given shape.
 
 The observation space is reshaped the same way, so per-element bounds are kept.
-Only works on Box observation spaces.
+Only works on Box observation spaces. The reshaped space is refreshed when
+the environment replaces an agent’s source space.
 
 * **Parameters:**
   * **env** – The parallel environment to wrap.
