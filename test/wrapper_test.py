@@ -4,6 +4,11 @@ import pytest
 
 from pettingzoo.butterfly import pistonball_v6
 from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v3
+from pettingzoo.utils.conversions import (
+    aec_to_parallel,
+    parallel_to_aec,
+    turn_based_aec_to_parallel,
+)
 from pettingzoo.utils.wrappers import (
     BaseParallelWrapper,
     BaseWrapper,
@@ -259,3 +264,43 @@ def test_multi_episode_parallel_env_wrapper_seeds_every_episode(seed: int) -> No
     env.close()
 
     assert inner.seeds == [seed, seed + 1, seed + 2]
+
+
+class AECAttributeWrapper(BaseWrapper):
+    """Wrapper that adds an attribute, a method and a private attribute."""
+
+    custom_attribute = 1
+    _private_attribute = 2
+
+    def custom_method(self):
+        return self.custom_attribute + 1
+
+
+class ParallelAttributeWrapper(BaseParallelWrapper):
+    """Wrapper that adds an attribute, a method and a private attribute."""
+
+    custom_attribute = 1
+    _private_attribute = 2
+
+    def custom_method(self):
+        return self.custom_attribute + 1
+
+
+@pytest.mark.parametrize(
+    "make_env",
+    [
+        lambda: aec_to_parallel(AECAttributeWrapper(pistonball_v6.env())),
+        lambda: parallel_to_aec(ParallelAttributeWrapper(pistonball_v6.parallel_env())),
+        lambda: turn_based_aec_to_parallel(AECAttributeWrapper(tictactoe_v3.env())),
+    ],
+    ids=["aec_to_parallel", "parallel_to_aec", "turn_based_aec_to_parallel"],
+)
+def test_conversion_wrappers_forward_attributes(make_env):
+    env = make_env()
+    try:
+        assert env.custom_attribute == 1
+        assert env.custom_method() == 2
+        assert not hasattr(env, "_private_attribute")
+        assert not hasattr(env, "missing_attribute")
+    finally:
+        env.close()
