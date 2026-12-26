@@ -35,7 +35,7 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `reward_lambda_v0` | `TransformRewardV1` | `TransformRewardParallelV1` | Apply a function to each reward, for example `change_reward_fn=lambda reward: reward * 0.1`. |
 | `clip_actions_v0` | `ClipOutOfBoundsWrapper` | `ClipOutOfBoundsWrapper` | Clip continuous actions to their Box bounds, warn when clipping and reject NaNs. |
 | `color_reduction_v0` | `ColorReductionObservationV1` | `ColorReductionObservationParallelV1` | Convert RGB to grayscale or select a channel. |
-| `dtype_v0` | `DtypeObservationV1` | `DtypeObservationParallelV1` | Cast observations before rescaling. |
+| `dtype_v0` | `DtypeObservationV1` | `DtypeObservationParallelV1` | Use a floating dtype before rescaling. Only cast to an integer when the bounds are finite and fit the target dtype. |
 | `observation_lambda_v0` | `TransformObservationV1` | `TransformObservationParallelV1` | Transform observations and their spaces per agent. For monotone Box transforms the space can be inferred. |
 | `flatten_v0` | `FlattenObservationV1` | `FlattenObservationParallelV1` | Flatten observations into vectors. |
 | `frame_skip_v0` | `FrameSkipV1` | `FrameSkipParallelV1` | Repeat actions and accumulate rewards. The Parallel wrapper also accepts a `(low, high)` range. |
@@ -48,21 +48,21 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `reshape_v0` | `ReshapeObservationV1` | `ReshapeObservationParallelV1` | Change the shape while preserving the number of elements. |
 | `resize_v1` | `ResizeObservationV2` | `ResizeObservationParallelV2` | Set image width (`x_size`) and height (`y_size`). |
 | `nan_noop_v0` | `NanNoopV1` | `NanNoopParallelV1` | Supply a no-op action to replace NaNs. |
-| `nan_zeros_v0` | `NanZerosV1` | `NanZerosParallelV1` | Replace NaN actions with zeros. |
-| `nan_random_v0` | `NanRandomV1` | `NanRandomParallelV1` | Sample a replacement for a NaN action. |
+| `nan_zeros_v0` | `NanZerosV1` | `NanZerosParallelV1` | Replace NaNs with zeros in floating-point Box spaces containing zero. For a legal discrete fallback, use the no-op wrapper. |
+| `nan_random_v0` | `NanRandomV1` | `NanRandomParallelV1` | Sample a replacement for a NaN action. Masked Discrete spaces use the legal actions. The wrapper uses its own random stream, so seeded replacements can differ from SuperSuit. |
 | `action_lambda_v1` | `TransformActionV2` | `TransformActionParallelV2` | Map each action to the original action space and declare the space the policy uses. |
 | `scale_actions_v0` | `ScaleActionV1` | `ScaleActionParallelV1` | Multiply Box bounds by `scale`. The wrapper **divides** policy actions by the factor to map them back. SuperSuit multiplied them again. |
 | `agent_indicator_v0` | `AgentIndicatorV1` | `AgentIndicatorParallelV1` | Append an agent or agent-type indicator for shared policies. |
-| `black_death_v3` | See conversion below | `BlackDeathParallelV4` | Keep Box slots for agents that leave early. Report each departure cause when the whole game ends. |
+| `black_death_v3` | See conversion below | `BlackDeathParallelV4` | Keep Box slots for agents that leave early. Report each departure cause when the whole game ends. SuperSuit set both ending flags together. |
 | `pad_action_space_v0` | `PadActionSpaceV1` | `PadActionSpaceParallelV1` | Give agents a common action space. |
 | `pad_observations_v0` | `PadObservationsV1` | `PadObservationsParallelV1` | Pad observations to a common shape. |
 
 ### Porting a policy
 
 - `FrameStackV3` and `ClipOutOfBoundsWrapper` select their implementation from the environment type. For image policies, check channel order, dtype and the first few frames. Resize interpolation and rounding can differ from the old backend.
-- For `black_death_v3` (or the older `black_death_v2`), prefer a Parallel environment directly. Only convert an AEC game with [aec_to_parallel](pz_wrappers.md#aec-to-parallel) if it updates once per full cycle and supports conversion. Wrap the result in `BlackDeathParallelV4`. Convert back with `parallel_to_aec` if the consumer needs AEC.
+- For `black_death_v3` (or the older `black_death_v2`), prefer a Parallel environment directly. Only convert an AEC game with [aec_to_parallel](pz_wrappers.md#aec-to-parallel) if it updates once per full cycle and supports conversion. Wrap the result in `BlackDeathParallelV4` after preprocessing so that departed slots contain zeros even when the policy stacks frames. Convert back with `parallel_to_aec` if the consumer needs AEC.
 - Observation and action callbacks receive the value and original space. Their space callbacks receive the original space. Both forms can accept a trailing agent ID. Supply an explicit observation space callback unless both extrema occur at the Box endpoints. The action space callback is required. Reward callbacks receive one reward, including zeros on AEC reset. Use a zero-preserving function for sparse rewards.
-- Read the policy spaces with `observation_space(agent)` and `action_space(agent)`. Compare these and a seeded rollout with your saved model before resuming training.
+- Read the policy spaces with `observation_space(agent)` and `action_space(agent)`. Legacy dictionaries may describe the original game instead of the policy inputs. Compare these and a seeded rollout with your saved model before resuming training.
 
 ## Single-agent Gymnasium environments
 
