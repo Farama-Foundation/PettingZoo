@@ -1,14 +1,14 @@
-# PettingZoo docs
+# PettingZoo documentation
 
 This folder contains the documentation for [PettingZoo](https://github.com/Farama-Foundation/PettingZoo).
 
-For more information about how to contribute to the documentation go to our [CONTRIBUTING.md](https://github.com/Farama-Foundation/PettingZoo/blob/master/CONTRIBUTING.md)
+For more information about how to contribute to the documentation go to our [CONTRIBUTING.md](https://github.com/Farama-Foundation/PettingZoo/blob/main/CONTRIBUTING.md)
 
 ## Editing an environment page
 
-Environments' documentation can be found at the top of the file python file where the environment is declared, for example, the documentation for the chess environment can be at [/pettingzoo/classic/chess/chess.py](https://github.com/Farama-Foundation/PettingZoo/blob/master/pettingzoo/classic/chess/chess.py)
+Environment documentation lives in the docstring at the top of each environment’s Python file. For example, see [/pettingzoo/classic/chess/chess.py](https://github.com/Farama-Foundation/PettingZoo/blob/main/pettingzoo/classic/chess/chess.py)
 
-To generate the environments pages you need to execute the `docs/_scripts/gen_envs_mds.py` script:
+To generate the environment pages you need to execute the `docs/_scripts/gen_envs_mds.py` script:
 
 ```
 cd docs
@@ -17,7 +17,7 @@ python _scripts/gen_envs_mds.py
 
 ## Build the Documentation
 
-Install the required packages and PettingZoo:
+From the Shimmy repository root, install Shimmy and the documentation dependencies:
 
 ```
 pip install -e .
