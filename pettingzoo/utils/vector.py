@@ -292,6 +292,8 @@ def _copy_tree(data: Any) -> Any:
         return data.copy()
     if isinstance(data, dict):
         return {k: _copy_tree(v) for k, v in data.items()}
+    if isinstance(data, gymnasium.spaces.GraphInstance):
+        return deepcopy(data)  # Preserve the named tuple and copy its arrays.
     if isinstance(data, tuple):
         return tuple(_copy_tree(v) for v in data)
     if isinstance(data, list):
@@ -377,7 +379,10 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
                         vector_infos, agent_info, base_slot + agent_offset
                     )
 
-        concatenate(self.single_observation_space, flat_obs, self._observations)
+        # For Sequence and Graph spaces, only the return value holds the batch.
+        self._observations = concatenate(
+            self.single_observation_space, flat_obs, self._observations
+        )
         obs_out = _copy_tree(self._observations) if self.copy else self._observations
         return obs_out, vector_infos
 
@@ -448,7 +453,9 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
             vector_infos["final_state"] = final_state_arr
             vector_infos["_final_state"] = state_mask
 
-        concatenate(self.single_observation_space, flat_obs, self._observations)
+        self._observations = concatenate(
+            self.single_observation_space, flat_obs, self._observations
+        )
         if self.copy:
             return (
                 _copy_tree(self._observations),
@@ -493,7 +500,7 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
         out = create_empty_array(
             self.single_state_space, n=self.num_worlds, fn=np.zeros
         )
-        concatenate(self.single_state_space, self._latest_states, out)
+        out = concatenate(self.single_state_space, self._latest_states, out)
         return _copy_tree(out) if self.copy else out
 
     @abstractmethod
