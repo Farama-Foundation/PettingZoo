@@ -78,16 +78,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="">
-    <meta property="og:title" content="AgileRL Tutorial" />
+    <meta property="og:title" content="Archived AgileRL tutorials" />
     <meta property="og:type" content="website" />
     <meta property="og:description" content="" />
     <meta property="og:url" content="https://pettingzoo.farama.org/tutorials/agilerl/" /><meta name="twitter:card" content="summary_large_image"><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-<link rel="alternate" type="text/markdown" href="index.md" /><link rel="index" title="Index" href="../../genindex/" /><link rel="search" title="Search" href="../../search/" /><link rel="next" title="AgileRL: Implementing DQN - Curriculum Learning and Self-play" href="DQN/" /><link rel="prev" title="Cooperative Pong: a scripted policy for the documentation GIF" href="../sb3/cooperative_pong/" />
+<link rel="alternate" type="text/markdown" href="index.md" /><link rel="index" title="Index" href="../../genindex/" /><link rel="search" title="Search" href="../../search/" />
         <link rel="canonical" href="https://pettingzoo.farama.org/tutorials/agilerl/" />
 
     <link rel="shortcut icon" href="../../_static/favicon.svg"/><!-- Generated with Sphinx 9.2.0 and Celshast 0.0.5 -->
-        <title>AgileRL Tutorial - PettingZoo Documentation</title>
+        <title>Archived AgileRL tutorials - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/celshast.css?v=b3f69a25" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -344,7 +344,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../environments/third_party_envs/">Third-Party Environments</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Tutorials</span></p>
-<ul class="current">
+<ul>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../custom_environment/">Custom Environment Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="visually-hidden">Toggle navigation of Custom Environment Tutorial</span><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../custom_environment/1-project-structure/">Tutorial: Repository Structure</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../custom_environment/2-environment-logic/">Tutorial: Environment Logic</a></li>
@@ -376,12 +376,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
-</ul>
-</li>
-<li class="toctree-l1 current has-children current-page"><a aria-current="page" class="current reference internal" href="#">AgileRL Tutorial</a><input checked="" class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><span class="visually-hidden">Toggle navigation of AgileRL Tutorial</span><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="DQN/">AgileRL: Implementing DQN - Curriculum Learning and Self-play</a></li>
-<li class="toctree-l2"><a class="reference internal" href="MADDPG/">AgileRL: Implementing MADDPG</a></li>
-<li class="toctree-l2"><a class="reference internal" href="MATD3/">AgileRL: Implementing MATD3</a></li>
 </ul>
 </li>
 </ul>
@@ -439,7 +433,7 @@
                 </svg>
               </button>
             </div>
-            <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
               <span class="visually-hidden">Toggle table of contents</span>
               <i class="icon"><svg>
                   <use href="#svg-toc"></use>
@@ -448,38 +442,12 @@
           </div>
           <article role="main" id="celshast-main" tabindex="-1">
             
-            <section class="tex2jax_ignore mathjax_ignore" id="agilerl-tutorial">
-<h1>AgileRL Tutorial<a class="headerlink" href="#agilerl-tutorial" title="Link to this heading">¶</a></h1>
-<p>These tutorials provide an introductory guide to using <a class="reference external" href="https://github.com/AgileRL/AgileRL">AgileRL</a> with PettingZoo. AgileRL’s multi-agent algorithms make use of the PettingZoo parallel API and allow users to train multiple-agents in parallel in both competitive and co-operative environments. This tutorial includes the following:</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="DQN/"><span class="std std-doc">DQN</span></a>: <em>Train a DQN agent to play Connect Four through curriculum learning and self-play</em></p></li>
-<li><p><a class="reference internal" href="MADDPG/"><span class="std std-doc">MADDPG</span></a>: <em>Train an MADDPG agent to play multi-agent atari games</em></p></li>
-<li><p><a class="reference internal" href="MATD3/"><span class="std std-doc">MATD3</span></a>: <em>Train an MATD3 agent to play multi-particle-environment games</em></p></li>
-</ul>
-<section id="agilerl-overview">
-<h2>AgileRL Overview<a class="headerlink" href="#agilerl-overview" title="Link to this heading">¶</a></h2>
-<p>AgileRL is a deep reinforcement learning framework focused on streamlining training for reinforcement learning models. Using <a class="reference external" href="https://agilerl.readthedocs.io/en/latest/api/hpo/index.html">evolutionary hyper-parameter optimisation</a> (HPO), AgileRL allows users to train models significantly faster and more accurately when compared with traditional HPO techniques. AgileRL’s multi-agent algorithms orchestrate the training of multiple agents at the same time, and benchmarking has shown up to 4x increase in return in a shorter time-frame when compared with implementations of the very same algorithms in other reinforcement learning libraries.</p>
-<p>For more information about AgileRL and what else the library has to offer, check out the <a class="reference external" href="https://agilerl.readthedocs.io/en/latest/">documentation</a> and <a class="reference external" href="https://github.com/agilerl/agilerl">GitHub repo</a>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>AgileRL only supports versions of python &lt;3.12.</p>
-</div>
-</section>
-<section id="examples-using-pettingzoo">
-<h2>Examples using PettingZoo<a class="headerlink" href="#examples-using-pettingzoo" title="Link to this heading">¶</a></h2>
-<ul class="simple">
-<li><p><a class="reference external" href="https://agilerl.readthedocs.io/en/latest/multi_agent_training/index.html">MADDPG for co-operation: simple speaker listener environment</a></p></li>
-</ul>
-<figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../../_images/test_looped.gif"><img alt="../../_images/test_looped.gif" src="../../_images/test_looped.gif" style="height: 400px;" />
-</a>
-<figcaption>
-<p><span class="caption-text">Fig1: Performance of trained MADDPG algorithm on 6 random episodes</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
-</figcaption>
-</figure>
+            <section class="tex2jax_ignore mathjax_ignore" id="archived-agilerl-tutorials">
+<h1>Archived AgileRL tutorials<a class="headerlink" href="#archived-agilerl-tutorials" title="Link to this heading">¶</a></h1>
+<p>The <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/tree/1.28.0/tutorials/AgileRL">AgileRL 2.x examples, lessons and trained policies</a> remain available with PettingZoo 1.28.0. Reproduce them in a separate environment using that version’s dependencies. AgileRL 2.2.1 depends on SuperSuit. <a class="reference external" href="https://pypi.org/project/agilerl/#looking-for-the-agilerl-framework">AgileRL 3</a> replaced the training framework with the Arena client and removed the algorithms used here.</p>
+<p>For maintained examples, see <a class="reference internal" href="../sb3/connect_four/"><span class="std std-doc">Connect Four with action masking</span></a> and <a class="reference internal" href="../sb3/kaz/"><span class="std std-doc">training with a shared policy</span></a>.</p>
 <div class="toctree-wrapper compound">
 </div>
-</section>
 </section>
 
           </article>
@@ -487,30 +455,8 @@
         <footer>
           
           <div class="related-pages">
-            <a class="next-page" href="DQN/">
-              <div class="page-info">
-                <div class="context">
-                  <span>Next</span>
-                </div>
-                <div class="title">AgileRL: Implementing DQN - Curriculum Learning and Self-play</div>
-              </div>
-              <svg class="furo-related-icon">
-                <use href="#svg-arrow-right"></use>
-              </svg>
-            </a>
-            <a class="prev-page" href="../sb3/cooperative_pong/">
-              <svg class="furo-related-icon">
-                <use href="#svg-arrow-right"></use>
-              </svg>
-              <div class="page-info">
-                <div class="context">
-                  <span>Previous</span>
-                </div>
-                
-                <div class="title">Cooperative Pong: a scripted policy for the documentation GIF</div>
-                
-              </div>
-            </a>
+            
+            
           </div>
           <div class="bottom-of-page">
             <div class="left-details">
@@ -540,29 +486,8 @@
           
         </footer>
       </div>
-      <aside id="page-contents" aria-label="On this page" class="toc-drawer">
+      <aside id="page-contents" aria-label="On this page" class="toc-drawer no-toc">
         
-        
-        <div class="toc-sticky toc-scroll">
-          <button class="drawer-close" aria-label="Close table of contents">&times;</button>
-          <div class="toc-title-container">
-            <span class="toc-title">
-              On this page
-            </span>
-          </div>
-          <div class="toc-tree-container">
-            <div class="toc-tree">
-              <ul>
-<li><a class="reference internal" href="#">AgileRL Tutorial</a><ul>
-<li><a class="reference internal" href="#agilerl-overview">AgileRL Overview</a></li>
-<li><a class="reference internal" href="#examples-using-pettingzoo">Examples using PettingZoo</a></li>
-</ul>
-</li>
-</ul>
-
-            </div>
-          </div>
-        </div>
         
         
       </aside>
