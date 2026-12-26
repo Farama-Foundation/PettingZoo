@@ -127,7 +127,7 @@ Closes any resources that should be released.
 Closes the rendering window, subprocesses, network connections,
 or any other resources that should be released.
 
-#### state() → ndarray
+#### state() → Any
 
 Returns the state.
 

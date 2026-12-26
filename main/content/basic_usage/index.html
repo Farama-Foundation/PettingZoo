@@ -553,7 +553,29 @@
 <p><code class="docutils literal notranslate"><span class="pre">observation_spaces</span></code>: Legacy dictionary of observation spaces keyed by agent. Use <code class="docutils literal notranslate"><span class="pre">observation_space(agent)</span></code> to read the current space, including any wrapper transformations.</p>
 <p><code class="docutils literal notranslate"><span class="pre">action_spaces</span></code>: Legacy dictionary of action spaces keyed by agent. Use <code class="docutils literal notranslate"><span class="pre">action_space(agent)</span></code> to read the current space, including any wrapper transformations.</p>
 <p><code class="docutils literal notranslate"><span class="pre">state()</span></code>: Returns a global observation of the current state of the environment. Not all environments will support this feature.</p>
-<p><code class="docutils literal notranslate"><span class="pre">state_space</span></code>: The space of a global observation of the environment. Not all environments will support this feature.</p>
+<p><code class="docutils literal notranslate"><span class="pre">state_space</span></code>: The space of a global observation of the environment. Not all environments will support this feature. The value returned by <code class="docutils literal notranslate"><span class="pre">state()</span></code> must belong to this space. Structured spaces such as <code class="docutils literal notranslate"><span class="pre">Dict</span></code> and <code class="docutils literal notranslate"><span class="pre">Tuple</span></code> are supported.</p>
+<p>The following example shows how a custom environment can expose a structured global state.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">StructuredStateEnv</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">phase</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state_space</span> <span class="o">=</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Dict</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"positions"</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">(</span>
+                    <span class="n">low</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+                <span class="p">),</span>
+                <span class="s2">"phase"</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Discrete</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"positions"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">positions</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="s2">"phase"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase</span><span class="p">}</span>
+</pre></div>
+</div>
 </section>
 </section>
 <section id="notable-idioms">

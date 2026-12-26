@@ -486,6 +486,8 @@
     <span class="p">]</span>  <span class="c1"># Observation space for each agent</span>
     <span class="c1"># Action space for each agent</span>
     <span class="n">action_spaces</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">ActionType</span><span class="p">]]</span>
+    <span class="c1"># Optional global state space for environments implementing state().</span>
+    <span class="n">state_space</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span>
 
     <span class="c1"># Whether each agent has just reached a terminal state</span>
     <span class="n">terminations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span>
@@ -547,7 +549,7 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""State returns a global view of the environment.</span>
 
 <span class="sd">        It is appropriate for centralized training decentralized execution methods like QMIX</span>
@@ -782,6 +784,8 @@
     <span class="n">action_spaces</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span>
         <span class="n">AgentID</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">ActionType</span><span class="p">]</span>
     <span class="p">]</span>  <span class="c1"># Action space for each agent</span>
+    <span class="c1"># Optional global state space for environments implementing state().</span>
+    <span class="n">state_space</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span>
 
 <div class="viewcode-block" id="ParallelEnv.reset">
 <a class="viewcode-back" href="../../../../api/parallel/#pettingzoo.utils.env.ParallelEnv.reset">[docs]</a>
@@ -841,7 +845,7 @@
 
 <div class="viewcode-block" id="ParallelEnv.state">
 <a class="viewcode-back" href="../../../../api/parallel/#pettingzoo.utils.env.ParallelEnv.state">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Returns the state.</span>
 
 <span class="sd">        State returns a global view of the environment appropriate for</span>
