@@ -208,13 +208,6 @@ def test_observation_action_spaces(env, agent_0):
             "action_space should return the exact same space object (not a copy) for an agent (ensures that action space seeding works as expected). "
             "Consider decorating your action_space(self, agent) method with @functools.lru_cache(maxsize=None) to enable caching, or changing it to read from a dict such as self.action_spaces."
         )
-        if not (
-            isinstance(env.action_space(agent), gymnasium.spaces.Box)
-            or isinstance(env.action_space(agent), gymnasium.spaces.Discrete)
-        ):
-            warnings.warn(
-                "Action space for each agent probably should be gymnasium.spaces.box or gymnasium.spaces.discrete"
-            )
         if (not isinstance(agent, str)) and agent != "env":
             warnings.warn(
                 "Agents are recommended to have numbered string names, like player_0"

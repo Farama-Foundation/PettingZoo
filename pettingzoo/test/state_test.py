@@ -61,14 +61,6 @@ def test_state_space(env):
     assert isinstance(env.state_space, gymnasium.spaces.Space), (
         "State space for each environment must extend gymnasium.spaces.Space"
     )
-    if not (
-        isinstance(env.state_space, gymnasium.spaces.Box)
-        or isinstance(env.state_space, gymnasium.spaces.Discrete)
-    ):
-        warnings.warn(
-            "State space for each environment probably should be gymnasium.spaces.box or gymnasium.spaces.discrete"
-        )
-
     if isinstance(env.state_space, gymnasium.spaces.Box):
         if (
             np.any(np.equal(env.state_space.low, -np.inf))
