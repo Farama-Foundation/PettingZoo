@@ -471,6 +471,9 @@ Adds an agent indicator to each observation.
 With `type_only=True`, agents named `<type>_<n>` share an indicator for
 their type.
 
+Observation spaces must be identical. Box spaces must have the same dtype,
+shape and exact bounds so every agent fits the shared observation space.
+
 * **Parameters:**
   * **env** – The AEC environment to wrap.
   * **type_only** – Whether to indicate agent types instead of individual agents.
@@ -481,6 +484,9 @@ Adds an agent indicator to each observation.
 
 With `type_only=True`, agents named `<type>_<n>` share an indicator for
 their type.
+
+Observation spaces must be identical. Box spaces must have the same dtype,
+shape and exact bounds so every agent fits the shared observation space.
 
 * **Parameters:**
   * **env** – The parallel environment to wrap.

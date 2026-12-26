@@ -477,10 +477,23 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_validate_observation_spaces</span><span class="p">(</span>
     <span class="n">spaces</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">Any</span><span class="p">]],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="k">assert</span> <span class="n">spaces</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">space</span><span class="p">)</span> <span class="o">==</span> <span class="nb">repr</span><span class="p">(</span><span class="n">spaces</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">spaces</span><span class="p">),</span> <span class="p">(</span>
-        <span class="s2">"observation spaces must be identical to add an agent indicator"</span>
-    <span class="p">)</span>
-    <span class="n">_change_observation_space</span><span class="p">(</span><span class="n">spaces</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="s2">"observation spaces must be identical to add an agent indicator"</span>
+    <span class="k">assert</span> <span class="n">spaces</span><span class="p">,</span> <span class="n">message</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">spaces</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">):</span>
+        <span class="c1"># Printed arrays can hide differing bounds; Box equality also allows</span>
+        <span class="c1"># rounding tolerance that can exclude another agent's endpoint.</span>
+        <span class="n">identical</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">space</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">first</span><span class="o">.</span><span class="n">dtype</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">low</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">high</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">spaces</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">identical</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">space</span> <span class="o">==</span> <span class="n">first</span> <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">spaces</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">identical</span><span class="p">,</span> <span class="n">message</span>
+    <span class="n">_change_observation_space</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_indicator_value</span><span class="p">(</span><span class="n">space</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
@@ -553,6 +566,9 @@
 <span class="sd">    With ``type_only=True``, agents named ``&lt;type&gt;_&lt;n&gt;`` share an indicator for</span>
 <span class="sd">    their type.</span>
 
+<span class="sd">    Observation spaces must be identical. Box spaces must have the same dtype,</span>
+<span class="sd">    shape and exact bounds so every agent fits the shared observation space.</span>
+
 <span class="sd">    :param env: The AEC environment to wrap.</span>
 <span class="sd">    :param type_only: Whether to indicate agent types instead of individual agents.</span>
 <span class="sd">    """</span>
@@ -600,6 +616,9 @@
 
 <span class="sd">    With ``type_only=True``, agents named ``&lt;type&gt;_&lt;n&gt;`` share an indicator for</span>
 <span class="sd">    their type.</span>
+
+<span class="sd">    Observation spaces must be identical. Box spaces must have the same dtype,</span>
+<span class="sd">    shape and exact bounds so every agent fits the shared observation space.</span>
 
 <span class="sd">    :param env: The parallel environment to wrap.</span>
 <span class="sd">    :param type_only: Whether to indicate agent types instead of individual agents.</span>
