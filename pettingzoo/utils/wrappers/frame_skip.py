@@ -120,9 +120,9 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
     that finishes partway through still reports its final transition.
 
     ``num_frames`` can also be a tuple ``(low, high)``. The number of steps is
-    then drawn uniformly from ``low`` to ``high`` (inclusive) on every call, using
-    the ``np_random`` generator of ``env.unwrapped``, which the environment seeds
-    on ``reset(seed=...)``.
+    then drawn uniformly from ``low`` to ``high`` (inclusive) on every call using
+    ``env.unwrapped.np_random`` when available. Otherwise, the wrapper uses
+    its own generator seeded on each ``reset(seed=...)``.
 
     An agent added by the wrapped environment partway through has no action
     from the caller yet, so it uses ``default_action`` until the next call to
@@ -165,6 +165,15 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
         self._high = int(high)
 
     @override
+    def reset(
+        self, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[dict[AgentID, ObsType], dict[AgentID, dict[str, Any]]]:
+        result = self.env.reset(seed=seed, options=options)
+        self._fallback_seed = seed
+        self._fallback_rng: np.random.Generator | None = None
+        return result
+
+    @override
     def step(
         self, actions: dict[AgentID, ActionType]
     ) -> tuple[
@@ -177,7 +186,14 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
         if self._low == self._high:
             num_steps = self._low
         else:
-            np_random = self.env.unwrapped.np_random  # ty: ignore[unresolved-attribute]
+            np_random = getattr(self.env.unwrapped, "np_random", None)
+            if np_random is None:
+                if self._fallback_rng is None:
+                    # Use a different stream from the environment and the first
+                    # child used by StickyAction and NanRandom.
+                    child = np.random.SeedSequence(self._fallback_seed, spawn_key=(1,))
+                    self._fallback_rng = np.random.default_rng(child)
+                np_random = self._fallback_rng
             num_steps = int(np_random.integers(self._low, self._high + 1))
         known_agents = set(self.env.agents) | set(actions)
 
