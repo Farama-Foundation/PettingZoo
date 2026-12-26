@@ -16,7 +16,7 @@ def test_kaz_autoreset(obs_method):
     """A retained global image must not prevent drawing the next frame."""
     make_env = run_path(str(TUTORIALS / "kaz" / "sb3_kaz_vector.py"))["make_env"]
     env = make_env(
-        "butterfly/knights_archers_zombies-v11",
+        "butterfly/knights_archers_zombies-v12",
         num_games=2,
         obs_method=obs_method,
         max_cycles=2,
