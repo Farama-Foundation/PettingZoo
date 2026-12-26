@@ -25,6 +25,9 @@ jobs:
               with:
                   python-version: ${{ matrix.python-version }}
             - name: Install dependencies
+              env:
+                  # OpenSpiel source builds disable Hanabi by default.
+                  OPEN_SPIEL_BUILD_WITH_HANABI: "ON"
               run: |
                   sudo apt-get update
                   # Pillow builds from source on Python 3.15.

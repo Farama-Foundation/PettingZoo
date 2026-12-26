@@ -20,10 +20,6 @@ jobs:
                 # Exercise each tutorial once on PRs and check the oldest and newest versions on main.
                 python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.15"]') }}
                 tutorial: [Tianshou, CustomEnvironment, CleanRL, SB3/connect_four, SB3/kaz, SB3/test]  # TODO: fix tutorials and add back Ray.
-                # Verify the Python 3.15 dependency fix on this PR.
-                include:
-                    - python-version: '3.15'
-                      tutorial: Tianshou
                 # LangChain runs in its own job below: it needs CPU-only torch and a cached model download.
         steps:
             - uses: actions/checkout@v7
