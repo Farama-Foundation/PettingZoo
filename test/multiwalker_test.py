@@ -15,7 +15,8 @@ def step_world(env, mode):
         )
         return terminations, truncations
     for _ in range(len(env.agents)):
-        env.step(np.zeros(4, dtype=np.float32))
+        dead = env.terminations[env.agent_selection]
+        env.step(None if dead else np.zeros(4, dtype=np.float32))
     return env.terminations.copy(), env.truncations.copy()
 
 
@@ -60,6 +61,26 @@ def test_game_over_still_terminates_at_or_before_the_time_limit(mode, failure_cy
             terminations, truncations = step_world(env, mode)
         assert all(terminations.values())
         assert all(value == (failure_cycle == 3) for value in truncations.values())
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("mode", ["aec", "parallel"])
+@pytest.mark.parametrize("terminate_on_fall", [True, False])
+def test_state_is_zero_for_removed_walkers(mode, terminate_on_fall):
+    env = make(mode, "sisl/multiwalker", terminate_on_fall=terminate_on_fall)
+    try:
+        env.reset(seed=0)
+        # The hull contact listener sets this flag when an individual walker falls.
+        env.unwrapped.env.fallen_walkers[0] = True
+        # Without terminate_on_fall, the survivors keep playing after the removal.
+        for _ in range(1 if terminate_on_fall else 3):
+            step_world(env, mode)
+            state = env.state()
+            assert env.unwrapped.state_space.contains(state)
+            walkers = state[:-3].reshape(3, 24)
+            assert not walkers[0].any()
+            assert walkers[1].any() and walkers[2].any()
     finally:
         env.close()
 

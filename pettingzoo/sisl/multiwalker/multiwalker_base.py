@@ -544,7 +544,11 @@ class MultiWalkerEnv:
         return dict(
             zip(
                 list(range(self.n_walkers)),
-                [walker.get_observation() for walker in self.walkers],
+                [
+                    # Removed walkers have no body to observe.
+                    [0.0] * 24 if walker.hull is None else walker.get_observation()
+                    for walker in self.walkers
+                ],
             )
         )
 
