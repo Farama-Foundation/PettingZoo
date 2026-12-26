@@ -1,6 +1,4 @@
-"""Uses Stable-Baselines3 to train agents in the Pistonball environment using SuperSuit vector envs.
-
-NOTE: this tutorial is currently broken due to issues with SuperSuit
+"""Uses Stable-Baselines3 to train agents in the Pistonball environment with a shared policy.
 
 For more information, see https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html
 
@@ -11,69 +9,67 @@ from __future__ import annotations
 
 import glob
 import os
+import sys
 import time
+from contextlib import closing
 
-import supersuit as ss
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
+from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
-def train_butterfly_supersuit(
-    env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs
-):
-    # Train a single model to play as each agent in a cooperative Parallel environment
-    env = make("parallel", env_id, **env_kwargs)
+def make_env(env_id, **env_kwargs):
+    def make_game():
+        env = make("parallel", env_id, **env_kwargs)
 
-    # Pre-process using SuperSuit (color reduction, resizing and frame stacking)
-    env = ss.color_reduction_v0(env, mode="B")
-    env = ss.resize_v1(env, x_size=84, y_size=84)
-    env = ss.frame_stack_v1(env, 3)
+        env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+        env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 3, initial="zeros")
+        return env
 
-    env.reset(seed=seed)
+    return SB3ParallelVecEnv([make_game] * 4, num_workers=2)
 
-    print(f"Starting training on {env.metadata['name']!s}.")
 
-    env = ss.pettingzoo_env_to_vec_env_v1(env)
-    env = ss.concat_vec_envs_v1(env, 4, num_cpus=2, base_class="stable_baselines3")
+def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+    with closing(make_env(env_id, **env_kwargs)) as env:
+        env_name = env.vector.metadata["name"]
+        print(f"Starting training on {env_name}.")
+        model = PPO(
+            CnnPolicy,
+            env,
+            verbose=3,
+            seed=seed,
+            gamma=0.95,
+            n_steps=256,
+            ent_coef=0.0905168,
+            learning_rate=0.00062211,
+            vf_coef=0.042202,
+            max_grad_norm=0.9,
+            gae_lambda=0.99,
+            n_epochs=5,
+            clip_range=0.3,
+            batch_size=256,
+        )
 
-    model = PPO(
-        CnnPolicy,
-        env,
-        verbose=3,
-        gamma=0.95,
-        n_steps=256,
-        ent_coef=0.0905168,
-        learning_rate=0.00062211,
-        vf_coef=0.042202,
-        max_grad_norm=0.9,
-        gae_lambda=0.99,
-        n_epochs=5,
-        clip_range=0.3,
-        batch_size=256,
-    )
+        model.learn(total_timesteps=steps)
 
-    model.learn(total_timesteps=steps)
+        model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
 
-    model.save(f"{env.unwrapped.metadata.get('name')}_{time.strftime('%Y%m%d-%H%M%S')}")
+        print("Model has been saved.")
 
-    print("Model has been saved.")
-
-    print(f"Finished training on {env.unwrapped.metadata['name']!s}.")
-
-    # TODO: fix SuperSuit bug where closing the vector env can sometimes crash (disabled for CI)
-    env.close()
+        print(f"Finished training on {env_name}.")
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
     # Evaluate a trained agent vs a random agent
     env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
 
-    # Pre-process using SuperSuit (color reduction, resizing and frame stacking)
-    env = ss.color_reduction_v0(env, mode="B")
-    env = ss.resize_v1(env, x_size=84, y_size=84)
-    env = ss.frame_stack_v1(env, 3)
+    env = wrappers.ColorReductionObservationV1(env, mode="B")
+    env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
+    env = wrappers.FrameStackV3(env, 3, initial="zeros")
 
     print(
         f"\nStarting evaluation on {env.metadata['name']!s} (num_games={num_games}, render_mode={render_mode})"
@@ -85,7 +81,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         )
     except ValueError:
         print("Policy not found.")
-        exit(0)
+        sys.exit(0)
 
     model = PPO.load(latest_policy)
 
@@ -107,7 +103,6 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
 
             env.step(act)
 
-    # TODO: fix SuperSuit bug where closing the vector env can sometimes crash (disabled for CI)
     env.close()
 
     avg_reward = sum(rewards.values()) / len(rewards.values())
@@ -132,7 +127,7 @@ if __name__ == "__main__":
 
     # Train a model (takes ~3 minutes on a laptop CPU)
     # Note: stochastic environment makes training difficult, for better results try order of 2 million (~2 hours on GPU)
-    train_butterfly_supersuit(env_id, steps=40_960 * 2, seed=0, **env_kwargs)
+    train(env_id, steps=40_960 * 2, seed=0, **env_kwargs)
 
     # Evaluate 10 games (takes ~10 seconds on a laptop CPU)
     eval(env_id, num_games=10, render_mode=None, **env_kwargs)

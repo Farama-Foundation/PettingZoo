@@ -1,6 +1,6 @@
-"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment using SuperSuit vector envs.
+"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment with a shared policy.
 
-This environment requires using SuperSuit's Black Death wrapper, to handle agent death.
+This environment requires using BlackDeathParallelV4 to handle agent death.
 
 For more information, see https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html
 
@@ -11,44 +11,41 @@ from __future__ import annotations
 
 import glob
 import os
+import sys
 import time
 
-import supersuit as ss
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy, MlpPolicy
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
+from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
 def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
-    # Train a single model to play as each agent in an AEC environment
-    env = make("parallel", env_id, **env_kwargs)
+    def make_game():
+        env = make("parallel", env_id, **env_kwargs)
 
-    # Add black death wrapper so the number of agents stays constant
-    # MarkovVectorEnv does not support environments with varying numbers of active agents unless black_death is set to True
-    env = ss.black_death_v3(env)
+        # Add black death wrapper so the number of agents stays constant
+        env = wrappers.BlackDeathParallelV4(env)
 
-    # Pre-process using SuperSuit
-    visual_observation = not env.unwrapped.vector_state
-    if visual_observation:
-        # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        visual_observation = not env.unwrapped.vector_state
+        if visual_observation:
+            # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
+            env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+            env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+            env = wrappers.FrameStackV3(env, 3, initial="zeros")
+        return env
 
-    env.reset(seed=seed)
-    env_name = str(env.metadata.get("name", "pettingzoo_env"))
-
+    env = SB3ParallelVecEnv([make_game] * 8)
+    env_name = env.vector.metadata["name"]
     print(f"Starting training on {env_name}.")
-
-    env = ss.pettingzoo_env_to_vec_env_v1(env)
-    env = ss.concat_vec_envs_v1(env, 8, num_cpus=1, base_class="stable_baselines3")
-
-    # Use a CNN policy if the observation space is visual
+    visual_observation = len(env.observation_space.shape) == 3
     model = PPO(
         CnnPolicy if visual_observation else MlpPolicy,
         env,
         verbose=3,
+        seed=seed,
         batch_size=256,
     )
 
@@ -67,13 +64,12 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
     # Evaluate a trained agent vs a random agent
     env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
 
-    # Pre-process using SuperSuit
     visual_observation = not env.unwrapped.vector_state
     if visual_observation:
         # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        env = wrappers.ColorReductionObservationV1(env, mode="B")
+        env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 3, initial="zeros")
 
     print(
         f"\nStarting evaluation on {env.metadata['name']!s} (num_games={num_games}, render_mode={render_mode})"
@@ -85,7 +81,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         )
     except ValueError:
         print("Policy not found.")
-        exit(0)
+        sys.exit(0)
 
     model = PPO.load(latest_policy)
 
