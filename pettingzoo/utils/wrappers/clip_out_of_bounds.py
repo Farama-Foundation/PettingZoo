@@ -106,9 +106,10 @@ def _clip_action(action: Any, space: Box) -> Any:
     action_array = np.asarray(action)
     if np.isnan(action_array).any():
         EnvLogger.error_nan_action()
-    assert space.shape == action_array.shape, (
-        f"action should have shape {space.shape}, has shape {action_array.shape}"
-    )
+    if space.shape != action_array.shape:
+        raise AssertionError(
+            f"action should have shape {space.shape}, has shape {action_array.shape}"
+        )
     EnvLogger.warn_action_out_of_bound(
         action=action, action_space=space, backup_policy="clipping to space"
     )
