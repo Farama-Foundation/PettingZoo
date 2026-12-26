@@ -1,4 +1,8 @@
-[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![PyPI version](https://img.shields.io/pypi/v/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/PettingZoo/linux-test.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/PettingZoo/actions/workflows/linux-test.yml)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 <p align="center">
   <a href="https://pettingzoo.farama.org/">
