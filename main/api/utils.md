@@ -246,6 +246,12 @@ Executes `E` homogeneous `ParallelEnv` instances sequentially in the main
 process while exposing standard Gymnasium `VectorEnv` `(E * N, ...)` arrays
 alongside CTDE `states()` and per-world `call()` inspection.
 
+String info keys outside `possible_agents` (for example `common_log`)
+are shared across that world’s slots. Agent-specific fields take precedence.
+On same-step autoreset, the completed step’s fields are in `final_info`.
+Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+(`final_obs`, `final_info`, `final_state` and presence masks).
+
 * **Parameters:**
   * **env_fns** – Sequence of zero-argument factories returning homogeneous
     `ParallelEnv` instances.
@@ -362,6 +368,12 @@ Shards `E` homogeneous `ParallelEnv` instances evenly across `num_workers`
 `spawn`-safe worker processes (serialized with `cloudpickle`) while preserving
 exact `SyncParallelVectorEnv` slot ordering, auto-reset behavior, `states()`,
 and per-world `call()` semantics.
+
+String info keys outside `possible_agents` (for example `common_log`)
+are shared across that world’s slots. Agent-specific fields take precedence.
+On same-step autoreset, the completed step’s fields are in `final_info`.
+Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+(`final_obs`, `final_info`, `final_state` and presence masks).
 
 * **Parameters:**
   * **env_fns** – Sequence of zero-argument factories returning homogeneous

@@ -725,6 +725,11 @@ games.</p>
 <p>Executes <code class="docutils literal notranslate"><span class="pre">E</span></code> homogeneous <code class="docutils literal notranslate"><span class="pre">ParallelEnv</span></code> instances sequentially in the main
 process while exposing standard Gymnasium <code class="docutils literal notranslate"><span class="pre">VectorEnv</span></code> <code class="docutils literal notranslate"><span class="pre">(E</span> <span class="pre">*</span> <span class="pre">N,</span> <span class="pre">...)</span></code> arrays
 alongside CTDE <code class="docutils literal notranslate"><span class="pre">states()</span></code> and per-world <code class="docutils literal notranslate"><span class="pre">call()</span></code> inspection.</p>
+<p>String info keys outside <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> (for example <code class="docutils literal notranslate"><span class="pre">common_log</span></code>)
+are shared across that world’s slots. Agent-specific fields take precedence.
+On same-step autoreset, the completed step’s fields are in <code class="docutils literal notranslate"><span class="pre">final_info</span></code>.
+Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+(<code class="docutils literal notranslate"><span class="pre">final_obs</span></code>, <code class="docutils literal notranslate"><span class="pre">final_info</span></code>, <code class="docutils literal notranslate"><span class="pre">final_state</span></code> and presence masks).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -871,6 +876,11 @@ the next step after <cite>terminated or truncated is True</cite>.</p>
 <code class="docutils literal notranslate"><span class="pre">spawn</span></code>-safe worker processes (serialized with <code class="docutils literal notranslate"><span class="pre">cloudpickle</span></code>) while preserving
 exact <code class="docutils literal notranslate"><span class="pre">SyncParallelVectorEnv</span></code> slot ordering, auto-reset behavior, <code class="docutils literal notranslate"><span class="pre">states()</span></code>,
 and per-world <code class="docutils literal notranslate"><span class="pre">call()</span></code> semantics.</p>
+<p>String info keys outside <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code> (for example <code class="docutils literal notranslate"><span class="pre">common_log</span></code>)
+are shared across that world’s slots. Agent-specific fields take precedence.
+On same-step autoreset, the completed step’s fields are in <code class="docutils literal notranslate"><span class="pre">final_info</span></code>.
+Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+(<code class="docutils literal notranslate"><span class="pre">final_obs</span></code>, <code class="docutils literal notranslate"><span class="pre">final_info</span></code>, <code class="docutils literal notranslate"><span class="pre">final_state</span></code> and presence masks).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

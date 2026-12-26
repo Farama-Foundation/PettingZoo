@@ -562,6 +562,22 @@
     <span class="k">return</span> <span class="n">mode</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_slot_infos</span><span class="p">(</span>
+    <span class="n">infos</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">possible_agents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AgentID</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Keep shared log fields in this world's slots without mutating env infos."""</span>
+    <span class="n">agents</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">possible_agents</span><span class="p">)</span>
+    <span class="n">shared</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">key</span><span class="p">:</span> <span class="n">value</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">infos</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">agents</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">shared</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">infos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="p">{})</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
+    <span class="c1"># A field supplied by an individual agent takes precedence.</span>
+    <span class="k">return</span> <span class="p">[{</span><span class="o">**</span><span class="n">shared</span><span class="p">,</span> <span class="o">**</span><span class="n">infos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="p">{})}</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_reset_world</span><span class="p">(</span>
     <span class="n">env</span><span class="p">:</span> <span class="n">ParallelEnv</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">possible_agents</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">AgentID</span><span class="p">],</span>
@@ -573,7 +589,7 @@
     <span class="n">obs_dict</span><span class="p">,</span> <span class="n">info_dict</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
     <span class="n">_require_full_agent_set</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">possible_agents</span><span class="p">,</span> <span class="n">phase</span><span class="o">=</span><span class="s2">"reset()"</span><span class="p">)</span>
     <span class="n">obs_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">obs_dict</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
-    <span class="n">info_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">info_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="p">{})</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
+    <span class="n">info_list</span> <span class="o">=</span> <span class="n">_slot_infos</span><span class="p">(</span><span class="n">info_dict</span><span class="p">,</span> <span class="n">possible_agents</span><span class="p">)</span>
     <span class="n">state</span> <span class="o">=</span> <span class="n">_snapshot_state</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">has_state</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">obs_list</span><span class="p">,</span> <span class="n">info_list</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="kc">False</span>
 
@@ -628,12 +644,18 @@
     <span class="n">rew_list</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">rew_dict</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
     <span class="n">term_list</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bool</span><span class="p">(</span><span class="n">term_dict</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
     <span class="n">trunc_list</span> <span class="o">=</span> <span class="p">[</span><span class="nb">bool</span><span class="p">(</span><span class="n">trunc_dict</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
-    <span class="n">info_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">info_dict</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="p">{})</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">]</span>
+    <span class="n">info_list</span> <span class="o">=</span> <span class="n">_slot_infos</span><span class="p">(</span><span class="n">info_dict</span><span class="p">,</span> <span class="n">possible_agents</span><span class="p">)</span>
     <span class="n">state</span> <span class="o">=</span> <span class="n">_snapshot_state</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">has_state</span><span class="p">)</span>
 
-    <span class="n">episode_done</span> <span class="o">=</span> <span class="p">(</span><span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">all</span><span class="p">(</span>
-        <span class="n">term_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">or</span> <span class="n">trunc_list</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_agents</span><span class="p">)</span>
-    <span class="p">)</span>
+    <span class="n">done</span> <span class="o">=</span> <span class="p">[</span><span class="n">term</span> <span class="ow">or</span> <span class="n">trunc</span> <span class="k">for</span> <span class="n">term</span><span class="p">,</span> <span class="n">trunc</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">term_list</span><span class="p">,</span> <span class="n">trunc_list</span><span class="p">)]</span>
+    <span class="n">episode_done</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">done</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">episode_done</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">any</span><span class="p">(</span><span class="n">done</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">):</span>
+        <span class="c1"># A done slot must have terminal data and be reset before its next action.</span>
+        <span class="c1"># Resetting just one agent would also reset its live teammates.</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"All slots must finish together. Wrap environments with "</span>
+            <span class="s2">"BlackDeathParallelV4 when agents can depart early."</span>
+        <span class="p">)</span>
 
     <span class="k">if</span> <span class="n">episode_done</span> <span class="ow">and</span> <span class="n">autoreset_mode</span> <span class="o">==</span> <span class="n">AutoresetMode</span><span class="o">.</span><span class="n">SAME_STEP</span><span class="p">:</span>
         <span class="n">final_obs</span><span class="p">,</span> <span class="n">final_infos</span><span class="p">,</span> <span class="n">final_state</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">((</span><span class="n">obs_list</span><span class="p">,</span> <span class="n">info_list</span><span class="p">,</span> <span class="n">state</span><span class="p">))</span>
@@ -1011,6 +1033,12 @@
 <span class="sd">    process while exposing standard Gymnasium ``VectorEnv`` ``(E * N, ...)`` arrays</span>
 <span class="sd">    alongside CTDE ``states()`` and per-world ``call()`` inspection.</span>
 
+<span class="sd">    String info keys outside ``possible_agents`` (for example ``common_log``)</span>
+<span class="sd">    are shared across that world's slots. Agent-specific fields take precedence.</span>
+<span class="sd">    On same-step autoreset, the completed step's fields are in ``final_info``.</span>
+<span class="sd">    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys</span>
+<span class="sd">    (``final_obs``, ``final_info``, ``final_state`` and presence masks).</span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        env_fns: Sequence of zero-argument factories returning homogeneous</span>
 <span class="sd">            ``ParallelEnv`` instances.</span>
@@ -1256,6 +1284,12 @@
 <span class="sd">    ``spawn``-safe worker processes (serialized with ``cloudpickle``) while preserving</span>
 <span class="sd">    exact ``SyncParallelVectorEnv`` slot ordering, auto-reset behavior, ``states()``,</span>
 <span class="sd">    and per-world ``call()`` semantics.</span>
+
+<span class="sd">    String info keys outside ``possible_agents`` (for example ``common_log``)</span>
+<span class="sd">    are shared across that world's slots. Agent-specific fields take precedence.</span>
+<span class="sd">    On same-step autoreset, the completed step's fields are in ``final_info``.</span>
+<span class="sd">    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys</span>
+<span class="sd">    (``final_obs``, ``final_info``, ``final_state`` and presence masks).</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        env_fns: Sequence of zero-argument factories returning homogeneous</span>
