@@ -66,7 +66,7 @@ A wrapper is an environment transformation that takes in an environment as input
 from pettingzoo import make
 from pettingzoo.wrappers import ClipOutOfBoundsWrapper
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 wrapped_env = ClipOutOfBoundsWrapper(env)
 # Wrapped environments must be reset before use
 wrapped_env.reset()
@@ -102,11 +102,11 @@ The DeprecatedModule is used in PettingZoo to help guide the user away from old 
 For example, when the user tries to import the `knights_archers_zombies_v0` environment, they import the following variable (defined in `pettingzoo/butterfly/__init__.py`):
 ```python
 from pettingzoo.utils.deprecated_module import DeprecatedModule
-knights_archers_zombies_v0 = DeprecatedModule("knights_archers_zombies", "v0", "v11")
+knights_archers_zombies_v0 = DeprecatedModule("knights_archers_zombies", "v0", "v12")
 ```
-This declaration tells the user that `knights_archers_zombies_v0` is deprecated and `knights_archers_zombies_v11` should be used instead. In particular, it gives the following error:
+This declaration tells the user that `knights_archers_zombies_v0` is deprecated and `knights_archers_zombies_v12` should be used instead. In particular, it gives the following error:
 ```python notest
 from pettingzoo.butterfly import knights_archers_zombies_v0
 knights_archers_zombies_v0.env()
-# pettingzoo.utils.deprecated_module.DeprecatedEnv: knights_archers_zombies_v0 is now deprecated, use knights_archers_zombies_v11 instead
+# pettingzoo.utils.deprecated_module.DeprecatedEnv: knights_archers_zombies_v0 is now deprecated, use knights_archers_zombies_v12 instead
 ```

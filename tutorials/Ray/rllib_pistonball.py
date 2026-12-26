@@ -13,8 +13,7 @@ from ray.rllib.core.rl_module.default_model_config import DefaultModelConfig
 from ray.rllib.env.wrappers.pettingzoo_env import ParallelPettingZooEnv
 from ray.tune.registry import register_env
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 
 # Conv stack applied to each agent's (84, 84, 3) observation, as
 # [num_out_channels, kernel, stride, padding] entries. Valid padding preserves
@@ -31,7 +30,7 @@ CONV_FILTERS = [
 def env_creator(args):
     env = make(
         "parallel",
-        "butterfly/pistonball-v6",
+        "butterfly/pistonball-v7",
         n_pistons=20,
         time_penalty=-0.1,
         continuous=True,
@@ -53,7 +52,7 @@ def env_creator(args):
 if __name__ == "__main__":
     ray.init()
 
-    env_name = "pistonball_v6"
+    env_name = "pistonball_v7"
 
     def _make_rllib_env(config):
         base = env_creator(config)

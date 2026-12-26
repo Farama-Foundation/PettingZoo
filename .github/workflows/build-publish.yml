@@ -44,6 +44,7 @@ jobs:
         environment: pypi
         if: github.event_name == 'release' && github.event.action == 'published'
         permissions:
+            id-token: write
             contents: read
         steps:
             - name: Download dist
@@ -53,5 +54,3 @@ jobs:
                   path: dist
             - name: Publish
               uses: pypa/gh-action-pypi-publish@release/v1
-              with:
-                  password: ${{ secrets.PYPI_API_TOKEN }}

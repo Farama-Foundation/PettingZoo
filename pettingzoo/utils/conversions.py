@@ -11,6 +11,13 @@ from pettingzoo.utils.env import ActionType, AECEnv, AgentID, ObsType, ParallelE
 from pettingzoo.utils.wrappers import OrderEnforcingWrapper
 
 
+def _missing_spaces_error(name: str) -> AttributeError:
+    """Returns the error for an environment without the spaces dictionary ``name``."""
+    return AttributeError(
+        f"The base environment does not have an `{name}` dict attribute. Use the environments `{name.removesuffix('s')}` method instead"
+    )
+
+
 def parallel_wrapper_fn(env_fn: Callable[..., Any]) -> Callable[..., Any]:
     def par_fn(**kwargs):
         env = env_fn(**kwargs)
@@ -65,7 +72,8 @@ def parallel_to_aec(
     """Converts a Parallel environment to an AEC environment.
 
     In the case of an existing AEC environment wrapped using a `aec_to_parallel_wrapper`, this function will return the original AEC environment.
-    Otherwise, it will apply the `parallel_to_aec_wrapper` to convert the environment.
+    Otherwise, `parallel_to_aec_wrapper` collects actions until all agents have acted.
+    It copies pending actions so a policy can reuse its output buffer between turns.
     """
     if isinstance(par_env, aec_to_parallel_wrapper):
         return par_env.aec_env
@@ -140,9 +148,9 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
-        if isinstance(getattr(type(self), name, None), property):
-            # The property raised an AttributeError. Raise its message again.
-            return object.__getattribute__(self, name)
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
         return getattr(self.aec_env, name)
 
     @property
@@ -156,9 +164,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -169,9 +175,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -271,7 +275,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
 
         # Not every environment has the .state_space attribute implemented
         try:
-            self.state_space = self.env.state_space  # type: ignore
+            self.state_space = self.env.state_space
         except AttributeError:
             pass
 
@@ -279,9 +283,9 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
-        if isinstance(getattr(type(self), name, None), property):
-            # The property raised an AttributeError. Raise its message again.
-            return object.__getattribute__(self, name)
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
         return getattr(self.env, name)
 
     @property
@@ -300,9 +304,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -313,9 +315,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -383,8 +383,8 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             assert action is None
             self._was_dead_step(action)
             return
-        self._actions[self.agent_selection] = action
         if self._agent_selector.is_last():
+            self._actions[self.agent_selection] = action
             obss, rews, terminations, truncations, infos = self.env.step(self._actions)
 
             self._observations = copy.copy(obss)
@@ -408,6 +408,9 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
 
             self._deads_step_first()
         else:
+            # The caller may reuse a buffer, even inside a Dict or Tuple action,
+            # before the last agent triggers the parallel step.
+            self._actions[self.agent_selection] = copy.deepcopy(action)
             if self._agent_selector.is_first():
                 self._clear_rewards()
 
@@ -453,7 +456,7 @@ class turn_based_aec_to_parallel_wrapper(
 
         # Not every environment has the .state_space attribute implemented
         try:
-            self.state_space = self.aec_env.state_space  # type: ignore
+            self.state_space = self.aec_env.state_space
         except AttributeError:
             pass
 
@@ -468,9 +471,9 @@ class turn_based_aec_to_parallel_wrapper(
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
-        if isinstance(getattr(type(self), name, None), property):
-            # The property raised an AttributeError. Raise its message again.
-            return object.__getattribute__(self, name)
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
         return getattr(self.aec_env, name)
 
     @property
@@ -489,9 +492,7 @@ class turn_based_aec_to_parallel_wrapper(
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -502,9 +503,7 @@ class turn_based_aec_to_parallel_wrapper(
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):

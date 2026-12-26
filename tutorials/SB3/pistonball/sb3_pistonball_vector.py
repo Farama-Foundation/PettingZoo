@@ -11,16 +11,16 @@ import glob
 import os
 import sys
 import time
+from contextlib import closing
 
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
-def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+def make_env(env_id, **env_kwargs):
     def make_game():
         env = make("parallel", env_id, **env_kwargs)
 
@@ -29,40 +29,42 @@ def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
         env = wrappers.FrameStackV3(env, 3, initial="zeros")
         return env
 
-    env = SB3ParallelVecEnv([make_game] * 4)
-    env_name = env.vector.metadata["name"]
-    print(f"Starting training on {env_name}.")
-    model = PPO(
-        CnnPolicy,
-        env,
-        verbose=3,
-        seed=seed,
-        gamma=0.95,
-        n_steps=256,
-        ent_coef=0.0905168,
-        learning_rate=0.00062211,
-        vf_coef=0.042202,
-        max_grad_norm=0.9,
-        gae_lambda=0.99,
-        n_epochs=5,
-        clip_range=0.3,
-        batch_size=256,
-    )
+    return SB3ParallelVecEnv([make_game] * 4, num_workers=2)
 
-    model.learn(total_timesteps=steps)
 
-    model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
+def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+    with closing(make_env(env_id, **env_kwargs)) as env:
+        env_name = env.vector.metadata["name"]
+        print(f"Starting training on {env_name}.")
+        model = PPO(
+            CnnPolicy,
+            env,
+            verbose=3,
+            seed=seed,
+            gamma=0.95,
+            n_steps=256,
+            ent_coef=0.0905168,
+            learning_rate=0.00062211,
+            vf_coef=0.042202,
+            max_grad_norm=0.9,
+            gae_lambda=0.99,
+            n_epochs=5,
+            clip_range=0.3,
+            batch_size=256,
+        )
 
-    print("Model has been saved.")
+        model.learn(total_timesteps=steps)
 
-    print(f"Finished training on {env_name}.")
+        model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
 
-    env.close()
+        print("Model has been saved.")
+
+        print(f"Finished training on {env_name}.")
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
-    # Evaluate a trained agent vs a random agent
-    env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
+    # Evaluate the shared policy on all pistons.
+    env = make("aec", env_id, render_mode=render_mode or "rgb_array", **env_kwargs)
 
     env = wrappers.ColorReductionObservationV1(env, mode="B")
     env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
@@ -85,30 +87,29 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
     rewards = dict.fromkeys(env.possible_agents, 0)
 
     # Note: We train using the Parallel API but evaluate using the AEC API
-    # SB3 models are designed for single-agent settings, we get around this by using he same model for every agent
     for i in range(num_games):
         env.reset(seed=i)
 
-        for _agent in env.agent_iter():
+        for agent in env.agent_iter():
             obs, reward, termination, truncation, info = env.last()
 
+            rewards[agent] += reward
             if termination or truncation:
-                for a in env.agents:
-                    rewards[a] += env.rewards[a]
-                break
+                env.step(None)
+                continue
             act = model.predict(obs, deterministic=True)[0]
 
             env.step(act)
 
     env.close()
 
-    avg_reward = sum(rewards.values()) / len(rewards.values())
+    avg_reward = sum(rewards.values()) / (num_games * len(rewards))
     print(f"Avg reward: {avg_reward}")
     return avg_reward
 
 
 if __name__ == "__main__":
-    env_id = "butterfly/pistonball-v6"
+    env_id = "butterfly/pistonball-v7"
 
     env_kwargs = {
         "n_pistons": 20,

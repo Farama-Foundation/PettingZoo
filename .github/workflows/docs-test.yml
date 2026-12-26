@@ -36,4 +36,8 @@ jobs:
               run: python docs/_scripts/gen_envs_mds.py
             - name: Documentation test
               run: |
+                  if python -m pip show supersuit >/dev/null 2>&1; then
+                    echo "::error::A dependency installed SuperSuit. Check the resolved requirements."
+                    exit 1
+                  fi
                   xvfb-run -s "-screen 0 1024x768x24" pytest docs --markdown-docs -m markdown-docs --ignore=tutorials --ignore=docs/tutorials --splits 3 --group ${{ matrix.group }}
