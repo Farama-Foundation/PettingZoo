@@ -455,7 +455,8 @@
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic,butterfly]&gt;=1.28.0
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[classic,butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
 Pillow&gt;=9.4.0
 ray[rllib]==2.57.0
 torch&gt;=1.13.1

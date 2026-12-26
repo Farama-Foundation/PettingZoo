@@ -452,12 +452,14 @@
 <h1>SB3: PPO for Knights-Archers-Zombies<a class="headerlink" href="#sb3-ppo-for-knights-archers-zombies" title="Link to this heading">¶</a></h1>
 <p>This tutorial shows how to train agents using <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html">Proximal Policy Optimization</a> (PPO) on the <a class="reference internal" href="../../../environments/butterfly/knights_archers_zombies/"><span class="doc std std-doc">Knights-Archers-Zombies</span></a> environment using the <a class="reference internal" href="../../../api/parallel/"><span class="doc std std-doc">Parallel API</span></a> for training and the <a class="reference internal" href="../../../api/aec/"><span class="doc std std-doc">AEC API</span></a> for evaluation.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SB3ParallelVecEnv</span></code> runs eight games synchronously. Each game contributes one <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html">SB3 vector slot</a> per agent, so all agents train the same policy. Wrap each game in <code class="docutils literal notranslate"><span class="pre">BlackDeathParallelV4</span></code> to keep those slots stable. Agents that leave early receive blank observations and zero rewards on subsequent steps until the game ends.</p>
+<p>Evaluation plays every game to completion, including turns after the first agent leaves. It reports mean reward per agent per game.</p>
 <p>After training and evaluation, this script will launch a demo game using human rendering. Trained models are saved and loaded from disk (see SB3’s <a class="reference external" href="https://stable-baselines3.readthedocs.io/en/master/guide/save_format.html">model saving documentation</a>).</p>
 <p>The example uses an MLP with <code class="docutils literal notranslate"><span class="pre">obs_method=&quot;vector&quot;</span></code>. For a CNN, set <code class="docutils literal notranslate"><span class="pre">obs_method=&quot;image&quot;</span></code>. Both training and evaluation select the blue channel, resize each frame to 84 × 84 pixels and stack three frames in image mode.</p>
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[butterfly]&gt;=1.28.0
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
 stable-baselines3&gt;=2.2.1
 pillow&gt;=8.0.1
 gymnasium&gt;=1.1.0
@@ -484,21 +486,18 @@ gymnasium&gt;=1.1.0
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">closing</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">stable_baselines3</span><span class="w"> </span><span class="kn">import</span> <span class="n">PPO</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">stable_baselines3.ppo</span><span class="w"> </span><span class="kn">import</span> <span class="n">CnnPolicy</span><span class="p">,</span> <span class="n">MlpPolicy</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span><span class="p">,</span> <span class="n">wrappers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.sb3</span><span class="w"> </span><span class="kn">import</span> <span class="n">SB3ParallelVecEnv</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">train</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10_000</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_env</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">num_games</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">make_game</span><span class="p">():</span>
         <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="n">env_id</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">)</span>
-
-        <span class="c1"># Add black death wrapper so the number of agents stays constant</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">BlackDeathParallelV4</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
 
         <span class="n">visual_observation</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">vector_state</span>
         <span class="k">if</span> <span class="n">visual_observation</span><span class="p">:</span>
@@ -506,29 +505,33 @@ gymnasium&gt;=1.1.0
             <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
             <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationParallelV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
             <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">env</span>
+        <span class="c1"># Pad after preprocessing so a departed agent has a completely</span>
+        <span class="c1"># blank stack, with no frames carried over from its last live turn.</span>
+        <span class="k">return</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">BlackDeathParallelV4</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
 
-    <span class="n">env</span> <span class="o">=</span> <span class="n">SB3ParallelVecEnv</span><span class="p">([</span><span class="n">make_game</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span><span class="p">)</span>
-    <span class="n">env_name</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Starting training on </span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-    <span class="n">visual_observation</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span>
-    <span class="n">model</span> <span class="o">=</span> <span class="n">PPO</span><span class="p">(</span>
-        <span class="n">CnnPolicy</span> <span class="k">if</span> <span class="n">visual_observation</span> <span class="k">else</span> <span class="n">MlpPolicy</span><span class="p">,</span>
-        <span class="n">env</span><span class="p">,</span>
-        <span class="n">verbose</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-        <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
-        <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">SB3ParallelVecEnv</span><span class="p">([</span><span class="n">make_game</span><span class="p">]</span> <span class="o">*</span> <span class="n">num_games</span><span class="p">)</span>
 
-    <span class="n">model</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="n">total_timesteps</span><span class="o">=</span><span class="n">steps</span><span class="p">)</span>
 
-    <span class="n">model</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">'%Y%m</span><span class="si">%d</span><span class="s1">-%H%M%S'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">train</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10_000</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">closing</span><span class="p">(</span><span class="n">make_env</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">))</span> <span class="k">as</span> <span class="n">env</span><span class="p">:</span>
+        <span class="n">env_name</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Starting training on </span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+        <span class="n">visual_observation</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">PPO</span><span class="p">(</span>
+            <span class="n">CnnPolicy</span> <span class="k">if</span> <span class="n">visual_observation</span> <span class="k">else</span> <span class="n">MlpPolicy</span><span class="p">,</span>
+            <span class="n">env</span><span class="p">,</span>
+            <span class="n">verbose</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+            <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+            <span class="n">batch_size</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+        <span class="p">)</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"Model has been saved."</span><span class="p">)</span>
+        <span class="n">model</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="n">total_timesteps</span><span class="o">=</span><span class="n">steps</span><span class="p">)</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Finished training on </span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+        <span class="n">model</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">'%Y%m</span><span class="si">%d</span><span class="s1">-%H%M%S'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-    <span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Model has been saved."</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Finished training on </span><span class="si">{</span><span class="n">env_name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">eval</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">num_games</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span> <span class="n">render_mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">env_kwargs</span><span class="p">):</span>
@@ -567,11 +570,12 @@ gymnasium&gt;=1.1.0
         <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agent_iter</span><span class="p">():</span>
             <span class="n">obs</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">termination</span><span class="p">,</span> <span class="n">truncation</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">last</span><span class="p">()</span>
 
-            <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
-                <span class="n">rewards</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">+=</span> <span class="n">env</span><span class="o">.</span><span class="n">rewards</span><span class="p">[</span><span class="n">a</span><span class="p">]</span>
-
+            <span class="c1"># A dead agent can have live teammates. Consume its last reward</span>
+            <span class="c1"># and advance the AEC iterator until the entire game ends.</span>
+            <span class="n">rewards</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">+=</span> <span class="n">reward</span>
             <span class="k">if</span> <span class="n">termination</span> <span class="ow">or</span> <span class="n">truncation</span><span class="p">:</span>
-                <span class="k">break</span>
+                <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+                <span class="k">continue</span>
             <span class="k">if</span> <span class="n">agent</span> <span class="o">==</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
                 <span class="n">act</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
             <span class="k">else</span><span class="p">:</span>
@@ -579,7 +583,7 @@ gymnasium&gt;=1.1.0
             <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">act</span><span class="p">)</span>
     <span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 
-    <span class="n">avg_reward</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">rewards</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">rewards</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+    <span class="n">avg_reward</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">rewards</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="n">num_games</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">rewards</span><span class="p">))</span>
     <span class="n">avg_reward_per_agent</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">agent</span><span class="p">:</span> <span class="n">rewards</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">/</span> <span class="n">num_games</span> <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">possible_agents</span>
     <span class="p">}</span>

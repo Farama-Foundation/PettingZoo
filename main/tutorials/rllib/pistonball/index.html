@@ -454,7 +454,8 @@
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pettingzoo[classic,butterfly]&gt;=1.28.0
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[classic,butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
 Pillow&gt;=9.4.0
 ray[rllib]==2.57.0
 torch&gt;=1.13.1
@@ -482,8 +483,7 @@ tensorflow-probability&gt;=0.19.0
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray.rllib.env.wrappers.pettingzoo_env</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParallelPettingZooEnv</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">ray.tune.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_env</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span><span class="p">,</span> <span class="n">wrappers</span>
 
 <span class="c1"># Conv stack applied to each agent's (84, 84, 3) observation, as</span>
 <span class="c1"># [num_out_channels, kernel, stride, padding] entries. Valid padding preserves</span>
@@ -501,6 +501,7 @@ tensorflow-probability&gt;=0.19.0
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
         <span class="s2">"parallel"</span><span class="p">,</span>
         <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span>
+        <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">,</span>  <span class="c1"># Pistonball v6 needs drawing enabled for fresh frames.</span>
         <span class="n">n_pistons</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
         <span class="n">time_penalty</span><span class="o">=-</span><span class="mf">0.1</span><span class="p">,</span>
         <span class="n">continuous</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>

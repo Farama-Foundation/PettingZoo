@@ -12,7 +12,8 @@ Each game contributes two adjacent slots. The runner resets a finished game imme
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-pettingzoo[butterfly,atari,testing]>=1.28.0
+# PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[butterfly,atari,testing] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
 tensorboard>=2.11.2
 torch>=1.13.1
 imageio
@@ -48,14 +49,13 @@ import time
 import gymnasium as gym
 import imageio
 import numpy as np
-from pettingzoo.utils import wrappers
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
-from pettingzoo import make
+from pettingzoo import make, wrappers
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 

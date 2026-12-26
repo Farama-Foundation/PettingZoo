@@ -7,7 +7,8 @@ This tutorial shows how to train [Proximal Policy Optimization](https://docs.ray
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-pettingzoo[classic,butterfly]>=1.28.0
+# PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[classic,butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
 Pillow>=9.4.0
 ray[rllib]==2.57.0
 torch>=1.13.1
@@ -36,8 +37,7 @@ from ray.rllib.core.rl_module.default_model_config import DefaultModelConfig
 from ray.rllib.env.wrappers.pettingzoo_env import ParallelPettingZooEnv
 from ray.tune.registry import register_env
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 
 # Conv stack applied to each agent's (84, 84, 3) observation, as
 # [num_out_channels, kernel, stride, padding] entries. Valid padding preserves
@@ -55,6 +55,7 @@ def env_creator(args):
     env = make(
         "parallel",
         "butterfly/pistonball-v6",
+        render_mode="rgb_array",  # Pistonball v6 needs drawing enabled for fresh frames.
         n_pistons=20,
         time_penalty=-0.1,
         continuous=True,
