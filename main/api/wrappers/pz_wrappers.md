@@ -192,7 +192,7 @@ while env.agents:
 env.close()
 ```
 
-`FrameSkipParallelV1` also accepts a range `num_frames=(low, high)`. The number of steps is then drawn on every call from the `np_random` generator of `env.unwrapped`, which the environment seeds on `reset(seed=...)`. Agents added partway through a call use `default_action` until the next call, and a `ValueError` is raised if none was given.
+`FrameSkipParallelV1` also accepts a range `num_frames=(low, high)`. On each call it draws the number of steps from `env.unwrapped.np_random` when available. Otherwise it uses its own generator, seeded on each `reset(seed=...)`. Agents added partway through a call use `default_action` until the next call, and a `ValueError` is raised if none was given.
 
 `FrameSkipV1` takes a fixed `num_frames` only. An agent’s action is replayed on its next `num_frames - 1` turns, and the caller is asked for an action whenever the wrapped environment selects an agent with nothing left to replay, so the turn order is unchanged. `last()` reports the rewards the agent collected since it last acted. Agents that finish during replaying still get their `step(None)` from the caller.
 
@@ -651,9 +651,9 @@ agent are the last ones the wrapped environment returned for it, so an agent
 that finishes partway through still reports its final transition.
 
 `num_frames` can also be a tuple `(low, high)`. The number of steps is
-then drawn uniformly from `low` to `high` (inclusive) on every call, using
-the `np_random` generator of `env.unwrapped`, which the environment seeds
-on `reset(seed=...)`.
+then drawn uniformly from `low` to `high` (inclusive) on every call using
+`env.unwrapped.np_random` when available. Otherwise, the wrapper uses
+its own generator seeded on each `reset(seed=...)`.
 
 An agent added by the wrapped environment partway through has no action
 from the caller yet, so it uses `default_action` until the next call to
