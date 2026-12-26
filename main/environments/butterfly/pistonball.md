@@ -4,7 +4,7 @@
 
 This environment is part of the <a href='..'>butterfly environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "butterfly/pistonball-v6")`             |
+| Creation           | `make("aec", "butterfly/pistonball-v7")`             |
 |--------------------|------------------------------------------------------|
 | Actions            | Either                                               |
 | Parallel API       | Yes                                                  |
@@ -38,7 +38,7 @@ Keys *a* and *d* control which piston is selected to move (initially the rightmo
 ```python
 from pettingzoo import make
 
-make("aec", "butterfly/pistonball-v6", n_pistons=20, time_penalty=-0.1, continuous=True,
+make("aec", "butterfly/pistonball-v7", n_pistons=20, time_penalty=-0.1, continuous=True,
 random_drop=True, random_rotate=True, ball_mass=0.75, ball_friction=0.3,
 ball_elasticity=1.5, max_cycles=125)
 ```
@@ -64,6 +64,7 @@ near the right wall, which depends on `n_pistons` (the ball’s center is at x=7
 
 ## Version History
 
+* v7: Fix the observations and state not showing the ball and pistons moving when `render_mode=None`
 * v6: Fix ball bouncing off of left wall.
 * v5: Ball moving into the left column due to physics engine imprecision no longer gives additional reward
 * v4: Changed default arguments for `max_cycles` and `continuous`, bumped PyMunk version (1.6.0)
@@ -79,7 +80,7 @@ near the right wall, which depends on `n_pistons` (the ball’s center is at x=7
 ```python
 from pettingzoo import make
 
-env = make("aec", "butterfly/pistonball-v6", render_mode="human")
+env = make("aec", "butterfly/pistonball-v7", render_mode="human")
 env.reset(seed=42)
 
 for agent in env.agent_iter():
@@ -101,7 +102,7 @@ env.close()
 ```python
 from pettingzoo import make
 
-env = make("parallel", "butterfly/pistonball-v6", render_mode="human")
+env = make("parallel", "butterfly/pistonball-v7", render_mode="human")
 observations, infos = env.reset()
 
 while env.agents:

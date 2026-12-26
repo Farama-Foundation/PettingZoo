@@ -441,7 +441,7 @@
 
 <span class="sd">This environment is part of the &lt;a href='..'&gt;butterfly environments&lt;/a&gt;. Please read that page first for general information.</span>
 
-<span class="sd">| Creation             | `make("aec", "butterfly/pistonball-v6")`             |</span>
+<span class="sd">| Creation             | `make("aec", "butterfly/pistonball-v7")`             |</span>
 <span class="sd">|----------------------|------------------------------------------------------|</span>
 <span class="sd">| Actions              | Either                                               |</span>
 <span class="sd">| Parallel API         | Yes                                                  |</span>
@@ -478,7 +478,7 @@
 <span class="sd">```python</span>
 <span class="sd">from pettingzoo import make</span>
 
-<span class="sd">make("aec", "butterfly/pistonball-v6", n_pistons=20, time_penalty=-0.1, continuous=True,</span>
+<span class="sd">make("aec", "butterfly/pistonball-v7", n_pistons=20, time_penalty=-0.1, continuous=True,</span>
 <span class="sd">random_drop=True, random_rotate=True, ball_mass=0.75, ball_friction=0.3,</span>
 <span class="sd">ball_elasticity=1.5, max_cycles=125)</span>
 <span class="sd">```</span>
@@ -505,6 +505,7 @@
 
 <span class="sd">### Version History</span>
 
+<span class="sd">* v7: Fix the observations and state not showing the ball and pistons moving when `render_mode=None`</span>
 <span class="sd">* v6: Fix ball bouncing off of left wall.</span>
 <span class="sd">* v5: Ball moving into the left column due to physics engine imprecision no longer gives additional reward</span>
 <span class="sd">* v4: Changed default arguments for `max_cycles` and `continuous`, bumped PyMunk version (1.6.0)</span>
@@ -565,7 +566,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">raw_env</span><span class="p">(</span><span class="n">AECEnv</span><span class="p">,</span> <span class="n">EzPickle</span><span class="p">):</span>
     <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"render_modes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"rgb_array"</span><span class="p">],</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"pistonball_v6"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"pistonball_v7"</span><span class="p">,</span>
         <span class="s2">"is_parallelizable"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
         <span class="s2">"render_fps"</span><span class="p">:</span> <span class="n">FPS</span><span class="p">,</span>
         <span class="s2">"has_manual_policy"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
@@ -988,8 +989,6 @@
             <span class="n">x_pos</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">piston_width</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_mode</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span>
         <span class="c1"># redraw the background image if ball goes outside valid position</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_ball_position_rect</span><span class="o">.</span><span class="n">collidepoint</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ball</span><span class="o">.</span><span class="n">position</span><span class="p">):</span>
             <span class="c1"># self.screen.blit(self.background, (0, 0))</span>

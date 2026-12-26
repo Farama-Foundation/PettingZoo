@@ -576,7 +576,7 @@ gymnasium&gt;=1.1.0
 <span class="w">    </span><span class="sd">""" ENV SETUP """</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
         <span class="s2">"parallel"</span><span class="p">,</span>
-        <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span>
+        <span class="s2">"butterfly/pistonball-v7"</span><span class="p">,</span>
         <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">,</span>
         <span class="n">continuous</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
         <span class="n">max_cycles</span><span class="o">=</span><span class="n">max_cycles</span><span class="p">,</span>
@@ -737,7 +737,7 @@ gymnasium&gt;=1.1.0
 
 <span class="w">    </span><span class="sd">""" RENDER THE POLICY """</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
-        <span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">continuous</span><span class="o">=</span><span class="kc">False</span>
+        <span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v7"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">continuous</span><span class="o">=</span><span class="kc">False</span>
     <span class="p">)</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationParallelV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span>

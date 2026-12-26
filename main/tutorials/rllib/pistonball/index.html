@@ -494,8 +494,7 @@ tensorflow-probability&gt;=0.19.0
 <span class="k">def</span><span class="w"> </span><span class="nf">env_creator</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
     <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span>
         <span class="s2">"parallel"</span><span class="p">,</span>
-        <span class="s2">"butterfly/pistonball-v6"</span><span class="p">,</span>
-        <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">,</span>  <span class="c1"># Pistonball v6 needs drawing enabled for fresh frames.</span>
+        <span class="s2">"butterfly/pistonball-v7"</span><span class="p">,</span>
         <span class="n">n_pistons</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
         <span class="n">time_penalty</span><span class="o">=-</span><span class="mf">0.1</span><span class="p">,</span>
         <span class="n">continuous</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -517,7 +516,7 @@ tensorflow-probability&gt;=0.19.0
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
     <span class="n">ray</span><span class="o">.</span><span class="n">init</span><span class="p">()</span>
 
-    <span class="n">env_name</span> <span class="o">=</span> <span class="s2">"pistonball_v6"</span>
+    <span class="n">env_name</span> <span class="o">=</span> <span class="s2">"pistonball_v7"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_rllib_env</span><span class="p">(</span><span class="n">config</span><span class="p">):</span>
         <span class="n">base</span> <span class="o">=</span> <span class="n">env_creator</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>

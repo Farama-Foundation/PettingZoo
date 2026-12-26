@@ -13,7 +13,7 @@ Import preprocessing wrappers from `pettingzoo.wrappers`. Start with the environ
 ```python
 from pettingzoo import make, wrappers
 
-env = make("aec", "butterfly/pistonball-v6", render_mode="rgb_array")
+env = make("aec", "butterfly/pistonball-v7", render_mode="rgb_array")
 env = wrappers.ColorReductionObservationV1(env, mode="full")
 env = wrappers.FrameStackV3(env, 4, initial="zeros")
 env.reset(seed=0)
@@ -102,7 +102,7 @@ from pettingzoo import make
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 def make_game():
-    return make("parallel", "butterfly/pistonball-v6", n_pistons=5, render_mode="rgb_array")
+    return make("parallel", "butterfly/pistonball-v7", n_pistons=5, render_mode="rgb_array")
 
 games = SyncParallelVectorEnv([make_game] * 2)
 observations, infos = games.reset(seed=0)

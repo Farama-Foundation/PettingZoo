@@ -455,20 +455,20 @@
 <p>Using environments in PettingZoo is very similar to using them in Gymnasium. You initialize an environment via the <code class="docutils literal notranslate"><span class="pre">make</span></code> function:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
-<span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">)</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v7"</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">&quot;aec&quot;</span></code> for the <a class="reference internal" href="../../api/aec/"><span class="std std-doc">Agent Environment Cycle</span></a> API and <code class="docutils literal notranslate"><span class="pre">&quot;parallel&quot;</span></code> for the <a class="reference internal" href="../../api/parallel/"><span class="std std-doc">Parallel</span></a> API:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">make</span>
 
-<span class="n">penv</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v6"</span><span class="p">)</span>
+<span class="n">penv</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="s2">"butterfly/pistonball-v7"</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Not every environment provides a parallel version. Check whether an ID is available with <code class="docutils literal notranslate"><span class="pre">parallel_registry</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">parallel_registry</span>
 
 <span class="s2">"classic/chess-v7"</span> <span class="ow">in</span> <span class="n">parallel_registry</span>  <span class="c1"># False — chess is AEC-only</span>
-<span class="s2">"butterfly/pistonball-v6"</span> <span class="ow">in</span> <span class="n">parallel_registry</span>  <span class="c1"># True</span>
+<span class="s2">"butterfly/pistonball-v7"</span> <span class="ow">in</span> <span class="n">parallel_registry</span>  <span class="c1"># True</span>
 </pre></div>
 </div>
 <p>Third-party environments can be added with <code class="docutils literal notranslate"><span class="pre">pettingzoo.register</span></code>:</p>
