@@ -195,6 +195,7 @@ Warns: `[WARNING]: step() called after all agents are terminated or truncated. S
 `SyncParallelVectorEnv` and `AsyncParallelVectorEnv` (under `pettingzoo.utils.vector`) wrap `E` homogeneous [Parallel](parallel.md) environments with `N` agents each as a standard Gymnasium `VectorEnv` with `num_envs = E * N`.
 
 * **Slot Ordering & Seeding**: Slots are ordered world-major, then `possible_agents`-minor (`world_idx * agents_per_world + agent_offset`). Passing an integer `seed` seeds world `i` with `seed + i`.
+* **Variable-length observations**: For a Gymnasium `Sequence` space, `reset()` and `step()` return a tuple with one sequence per slot. For example, Knights, Archers, Zombies with `obs_method="vector-sequence"` keeps each agent’s current rows without padding.
 * **Early Agent Exit**: Vectorized environments must keep the full `possible_agents` set active throughout an episode. Wrap environments where agents can terminate early with [`BlackDeathParallelV4`](wrappers/pz_wrappers.md#pettingzoo.wrappers.BlackDeathParallelV4).
 * **Autoreset Modes**: Supports `AutoresetMode.SAME_STEP` (`"same_step"`, default — resets finished worlds immediately and exposes `final_obs`, `final_info`, and `final_state`/`_final_state` in `infos`) and `AutoresetMode.NEXT_STEP` (`"next_step"`).
 * **CTDE & World Inspection**: Exposes `num_worlds`, `agents_per_world`, `state_space`, `states()` (batched `(E, ...)` global states when the underlying environment defines `state_space`), `call()`, and `get_attr()`.
@@ -224,7 +225,7 @@ from pettingzoo.wrappers import BlackDeathParallelV4
 
 def make_env():
     return BlackDeathParallelV4(
-        make("parallel", "butterfly/knights_archers_zombies-v11", max_cycles=4)
+        make("parallel", "butterfly/knights_archers_zombies-v12", max_cycles=4)
     )
 
 
