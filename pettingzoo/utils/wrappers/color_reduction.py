@@ -75,7 +75,8 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
         source = self.env.observation_space(agent)
         cached = self._obs_spaces.get(agent)
-        if cached is not None and cached[0] is source:
+        # Pickles from 1.28.0 store only the reduced Box, so rebuild those entries.
+        if isinstance(cached, tuple) and cached[0] is source:
             return cached[1]
         reduced = _reduced_space(source, self.mode, agent)
         self._obs_spaces[agent] = (source, reduced)
@@ -125,7 +126,8 @@ class ColorReductionObservationParallelV1(
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
         source = self.env.observation_space(agent)
         cached = self._obs_spaces.get(agent)
-        if cached is not None and cached[0] is source:
+        # Pickles from 1.28.0 store only the reduced Box, so rebuild those entries.
+        if isinstance(cached, tuple) and cached[0] is source:
             return cached[1]
         reduced = _reduced_space(source, self.mode, agent)
         self._obs_spaces[agent] = (source, reduced)
