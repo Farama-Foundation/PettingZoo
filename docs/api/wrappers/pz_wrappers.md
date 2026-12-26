@@ -18,9 +18,7 @@ Import utility wrappers from `pettingzoo.wrappers`. Existing imports from
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.conversions
 
-.. automodule:: pettingzoo.utils.conversions
-   :members: aec_to_parallel
-   :undoc-members:
+.. autofunction:: aec_to_parallel
 ```
 
 An environment can be converted from an AEC environment to a parallel environment with the `aec_to_parallel` wrapper shown below. Note that this wrapper makes the following assumptions about the underlying environment:
@@ -44,9 +42,7 @@ env = aec_to_parallel(env)
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.conversions
 
-.. automodule:: pettingzoo.utils.conversions
-   :members: parallel_to_aec
-   :undoc-members:
+.. autofunction:: parallel_to_aec
 ```
 
 Any parallel environment can be efficiently converted to an AEC environment with the `parallel_to_aec` wrapper.
