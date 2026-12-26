@@ -43,8 +43,7 @@ env = aec_to_parallel(env)
 Converts a Parallel environment to an AEC environment.
 
 In the case of an existing AEC environment wrapped using a aec_to_parallel_wrapper, this function will return the original AEC environment.
-Otherwise, parallel_to_aec_wrapper collects actions until all agents have acted.
-It copies pending actions so a policy can reuse its output buffer between turns.
+Otherwise, it will apply the parallel_to_aec_wrapper to convert the environment.
 
 Any parallel environment can be efficiently converted to an AEC environment with the `parallel_to_aec` wrapper.
 
