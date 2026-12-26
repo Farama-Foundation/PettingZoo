@@ -106,7 +106,7 @@ def make(
         env_type: Either ``"aec"`` or ``"parallel"``.
         id: The environment ID string or an ``EnvSpec`` instance.
         max_cycles: Maximum number of cycles before truncation. Overrides the
-            value stored in the ``EnvSpec``. Pass ``-1`` to disable.
+            value stored in the ``EnvSpec``. Pass ``-1`` to use the env's own default.
         **kwargs: Additional keyword arguments passed to the entry point
             (overrides defaults in the spec).
 
@@ -123,6 +123,8 @@ def make(
     merged_kwargs.update(kwargs)
 
     # Resolve max_cycles: explicit arg > spec default; -1 means don't pass it
+    if max_cycles is not None:
+        merged_kwargs.pop("max_cycles", None)
     effective_max_cycles = max_cycles if max_cycles is not None else env_spec.max_cycles
     if effective_max_cycles is not None and effective_max_cycles != -1:
         merged_kwargs.setdefault("max_cycles", effective_max_cycles)

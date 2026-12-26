@@ -10,6 +10,11 @@ from pettingzoo.utils.env import ActionType, AgentID, ObsType, ParallelEnv
 
 
 class BaseParallelWrapper(ParallelEnv[AgentID, ObsType, ActionType]):
+    # Only opt in wrappers that change a space. Custom accessors may rely
+    # on reading the inner dictionary directly, which would otherwise recurse.
+    _transforms_observations = False
+    _transforms_actions = False
+
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType]):
         super().__init__()
         self.env = env
@@ -18,7 +23,12 @@ class BaseParallelWrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
-        return getattr(self.env, name)
+        value = getattr(self.env, name)
+        if name == "observation_spaces" and self._transforms_observations:
+            return {agent: self.observation_space(agent) for agent in value}
+        if name == "action_spaces" and self._transforms_actions:
+            return {agent: self.action_space(agent) for agent in value}
+        return value
 
     @override
     def reset(
