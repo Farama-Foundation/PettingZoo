@@ -439,6 +439,7 @@
             <h1>Source code for pettingzoo.utils.wrappers.delay_observation</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">deque</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Final</span><span class="p">,</span> <span class="n">cast</span>
 
@@ -495,6 +496,8 @@
 <span class="sd">    Observation histories advance only when the environment progresses to an</span>
 <span class="sd">    agent. Calling :meth:`observe` repeatedly does not advance the delay.</span>
 <span class="sd">    Histories are cleared whenever the environment is reset.</span>
+<span class="sd">    For positive delays, observations are deep-copied into the history so that</span>
+<span class="sd">    later updates to reused observation buffers do not alter past observations.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        env: The AEC environment to wrap.</span>
@@ -510,8 +513,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_delayed_observations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_delay_observation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">AgentID</span><span class="p">,</span> <span class="n">observation</span><span class="p">:</span> <span class="n">ObsType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObsType</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">observation</span>
+
         <span class="n">observation_queue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_observation_queues</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">deque</span><span class="p">())</span>
-        <span class="n">observation_queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">observation</span><span class="p">)</span>
+        <span class="n">observation_queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">observation</span><span class="p">))</span>
 
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">observation_queue</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">observation_queue</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>
@@ -569,6 +575,8 @@
 <span class="sd">    dictionaries containing ``"observation"`` and ``"action_mask"``, the</span>
 <span class="sd">    initial action mask contains ones so that it does not mark every action as</span>
 <span class="sd">    illegal. Histories are cleared whenever the environment is reset.</span>
+<span class="sd">    For positive delays, observations are deep-copied into the history so that</span>
+<span class="sd">    later updates to reused observation buffers do not alter past observations.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        env: The Parallel environment to wrap.</span>
@@ -583,8 +591,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_observation_queues</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">deque</span><span class="p">[</span><span class="n">ObsType</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_delay_observation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">AgentID</span><span class="p">,</span> <span class="n">observation</span><span class="p">:</span> <span class="n">ObsType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObsType</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">observation</span>
+
         <span class="n">observation_queue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_observation_queues</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">deque</span><span class="p">())</span>
-        <span class="n">observation_queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">observation</span><span class="p">)</span>
+        <span class="n">observation_queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">observation</span><span class="p">))</span>
 
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">observation_queue</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">observation_queue</span><span class="o">.</span><span class="n">popleft</span><span class="p">()</span>

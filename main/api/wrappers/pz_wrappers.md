@@ -207,6 +207,10 @@ Each agent has an independent history, which is cleared on reset. Repeated AEC
 zero-like value from the agent’s space; dictionary observations containing
 `observation` and `action_mask` use an all-ones initial action mask.
 
+For positive delays, observations are deep-copied into the history so that
+environments can reuse observation buffers without overwriting past observations.
+With `delay=0`, observations are passed through without copying.
+
 These classes replace SuperSuit’s `delay_observations_v0`. Import them from
 `pettingzoo.wrappers` and wrap the corresponding environment with
 `delay=...`. Rewards, termination flags, infos, and observation spaces are
@@ -291,7 +295,8 @@ Clips the input action to fit in the continuous action space (emitting a warning
 Supports both AEC and Parallel environments with Box action spaces. For AEC
 environments, `step` takes a single action (or `None` for a dead agent).
 For Parallel environments, `step` takes an action dictionary and clips each
-agent’s action to that agent’s bounds. In-range actions pass through unchanged;
+agent’s action to that agent’s bounds. Clipped continuous actions use the
+Box’s floating-point dtype. Actions already in the space pass through unchanged;
 NaNs and malformed shapes are rejected. The action spaces are unchanged.
 
 ### *class* pettingzoo.wrappers.ClipRewardV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], min_reward: float = -1, max_reward: float = 1)
@@ -521,6 +526,8 @@ illegal.
 Observation histories advance only when the environment progresses to an
 agent. Calling `observe()` repeatedly does not advance the delay.
 Histories are cleared whenever the environment is reset.
+For positive delays, observations are deep-copied into the history so that
+later updates to reused observation buffers do not alter past observations.
 
 * **Parameters:**
   * **env** – The AEC environment to wrap.
@@ -537,6 +544,8 @@ zero-like observation from that agent’s observation space. For observation
 dictionaries containing `"observation"` and `"action_mask"`, the
 initial action mask contains ones so that it does not mark every action as
 illegal. Histories are cleared whenever the environment is reset.
+For positive delays, observations are deep-copied into the history so that
+later updates to reused observation buffers do not alter past observations.
 
 * **Parameters:**
   * **env** – The Parallel environment to wrap.

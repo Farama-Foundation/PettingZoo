@@ -459,7 +459,8 @@
 <span class="sd">    Supports both AEC and Parallel environments with Box action spaces. For AEC</span>
 <span class="sd">    environments, ``step`` takes a single action (or ``None`` for a dead agent).</span>
 <span class="sd">    For Parallel environments, ``step`` takes an action dictionary and clips each</span>
-<span class="sd">    agent's action to that agent's bounds. In-range actions pass through unchanged;</span>
+<span class="sd">    agent's action to that agent's bounds. Clipped continuous actions use the</span>
+<span class="sd">    Box's floating-point dtype. Actions already in the space pass through unchanged;</span>
 <span class="sd">    NaNs and malformed shapes are rejected. The action spaces are unchanged.</span>
 <span class="sd">    """</span>
 
@@ -555,7 +556,10 @@
     <span class="n">EnvLogger</span><span class="o">.</span><span class="n">warn_action_out_of_bound</span><span class="p">(</span>
         <span class="n">action</span><span class="o">=</span><span class="n">action</span><span class="p">,</span> <span class="n">action_space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">backup_policy</span><span class="o">=</span><span class="s2">"clipping to space"</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">action_array</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+    <span class="n">clipped</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">action_array</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">issubdtype</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">clipped</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">clipped</span>
 </pre></div>
           </article>
         </div>
