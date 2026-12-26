@@ -71,6 +71,7 @@ If the game ends in a draw, both players will receive a reward of 0.
 from __future__ import annotations
 
 import os
+from functools import cache
 from typing import Any
 
 import gymnasium
@@ -83,6 +84,7 @@ from pettingzoo.classic.tictactoe.board import TTT_GAME_NOT_OVER, TTT_TIE, Board
 from pettingzoo.utils import AgentSelector, wrappers
 
 
+@cache
 def get_image(path):
     """Return a pygame image loaded from the given path."""
     from os import path as os_path
@@ -256,49 +258,17 @@ class raw_env(AECEnv):
 
         self._initialize_rendering()
 
-        screen_height = self.screen_height
-        screen_width = self.screen_height
-
-        # Setup dimensions for 'x' and 'o' marks
-        tile_size = int(screen_height / 4)
-
-        # Load and blit the board image for the game
-        board_img = get_image(os.path.join("img", "board.png"))
-        board_img = pygame.transform.scale(
-            board_img, (int(screen_width), int(screen_height))
-        )
-
-        self.screen.blit(board_img, (0, 0))
-
-        # Load and blit actions for the game
-        def getSymbol(input):
-            if input == 0:
-                return None
-            if input == 1:
-                return "cross"
-            return "circle"
-
-        board_state = list(map(getSymbol, self.board.squares))
-
-        mark_pos = 0
-        for x in range(3):
-            for y in range(3):
-                mark = board_state[mark_pos]
-                mark_pos += 1
-
-                if mark is None:
-                    continue
-
-                mark_img = get_image(os.path.join("img", mark + ".png"))
-                mark_img = pygame.transform.scale(mark_img, (tile_size, tile_size))
-
-                self.screen.blit(
-                    mark_img,
-                    (
-                        (screen_width / 3.1) * x + (screen_width / 17),
-                        (screen_width / 3.145) * y + (screen_height / 19),
-                    ),
-                )
+        # Compose at the artwork's native resolution so the grid and marks scale together.
+        board = pygame.Surface((76, 76))
+        board.fill((250, 250, 246))
+        board.blit(get_image(os.path.join("img", "board.png")), (8, 8))
+        for action, player in enumerate(self.board.squares):
+            name = (f"number_{action}", "cross", "circle")[player]
+            sprite = get_image(os.path.join("img", f"{name}.png"))
+            column, row = divmod(action, 3)
+            center = (18 + 20 * column, 18 + 20 * row)
+            board.blit(sprite, sprite.get_rect(center=center))
+        pygame.transform.scale(board, self.screen.get_size(), self.screen)
 
         if self.render_mode == "human":
             pygame.display.update()

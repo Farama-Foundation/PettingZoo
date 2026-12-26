@@ -32,11 +32,11 @@ from pettingzoo.atari import (
 )
 from pettingzoo.butterfly import (
     cooperative_pong_v7,
-    knights_archers_zombies_v11,
+    knights_archers_zombies_v12,
     pistonball_v6,
 )
 from pettingzoo.classic import (
-    chess_v6,
+    chess_v7,
     connect_four_v3,
     go_v6,
     hanabi_v5,
@@ -46,7 +46,7 @@ from pettingzoo.classic import (
     texas_holdem_v4,
     tictactoe_v3,
 )
-from pettingzoo.sisl import multiwalker_v10, pursuit_v6
+from pettingzoo.sisl import multiwalker_v11, pursuit_v6
 from pettingzoo.test import max_cycles_test, parallel_api_test
 from pettingzoo.test.api_test import api_test
 from pettingzoo.test.render_test import render_test
@@ -93,7 +93,7 @@ parameterized_envs = [
     ],
     ["classic/connect_four_v3", connect_four_v3, {}],
     ["classic/rps_v2", rps_v2, {}],
-    ["classic/chess_v6", chess_v6, {}],
+    ["classic/chess_v7", chess_v7, {}],
     ["classic/tictactoe_v3", tictactoe_v3, {}],
     ["atari/boxing_v2", boxing_v2, {"max_cycles": 50}],
     ["atari/boxing_v2", boxing_v2, {"obs_type": "grayscale_image", "max_cycles": 50}],
@@ -138,53 +138,53 @@ parameterized_envs = [
     ["classic/texas_holdem_no_limit_v6", texas_holdem_no_limit_v6, {"num_players": 3}],
     ["classic/texas_holdem_no_limit_v6", texas_holdem_no_limit_v6, {"num_players": 4}],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"spawn_delay": 50, "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"num_knights": 4, "num_archers": 5, "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"killable_knights": False, "killable_archers": False, "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"obs_method": "image", "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"obs_method": "vector", "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"obs_method": "vector-sequence", "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"obs_method": "vector-masked", "max_cycles": 50},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"max_cycles": 100},
     ],
     [
-        "butterfly/knights_archers_zombies_v11",
-        knights_archers_zombies_v11,
+        "butterfly/knights_archers_zombies_v12",
+        knights_archers_zombies_v12,
         {"max_zombies": 2, "max_arrows": 60, "max_cycles": 50},
     ],
     ["butterfly/pistonball_v6", pistonball_v6, {"max_cycles": 50}],
@@ -218,20 +218,20 @@ parameterized_envs = [
     ["classic/hanabi_v5", hanabi_v5, {"observation_type": "minimal"}],
     ["classic/hanabi_v5", hanabi_v5, {"observation_type": "seer"}],
     ["classic/hanabi_v5", hanabi_v5, {"random_start_player": True}],
-    ["sisl/multiwalker_v10", multiwalker_v10, {"n_walkers": 10, "max_cycles": 50}],
+    ["sisl/multiwalker_v11", multiwalker_v11, {"n_walkers": 10, "max_cycles": 50}],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"shared_reward": False, "max_cycles": 50},
     ],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"terminate_on_fall": False, "max_cycles": 50},
     ],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"terminate_on_fall": False, "remove_on_fall": False, "max_cycles": 50},
     ],
     ["sisl/pursuit_v6", pursuit_v6, {"max_cycles": 50}],
