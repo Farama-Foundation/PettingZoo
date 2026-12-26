@@ -441,7 +441,7 @@
 
 <span class="sd">This environment is part of the &lt;a href='..'&gt;butterfly environments&lt;/a&gt;. Please read that page first for general information.</span>
 
-<span class="sd">| Creation             | `make("aec", "butterfly/knights_archers_zombies-v11")`         |</span>
+<span class="sd">| Creation             | `make("aec", "butterfly/knights_archers_zombies-v12")`         |</span>
 <span class="sd">|----------------------|----------------------------------------------------------------|</span>
 <span class="sd">| Actions              | Discrete                                                       |</span>
 <span class="sd">| Parallel API         | Yes                                                            |</span>
@@ -563,7 +563,7 @@
 <span class="sd">```python</span>
 <span class="sd">from pettingzoo import make</span>
 
-<span class="sd">make("aec", "butterfly/knights_archers_zombies-v11",</span>
+<span class="sd">make("aec", "butterfly/knights_archers_zombies-v12",</span>
 <span class="sd">  spawn_delay=20,</span>
 <span class="sd">  num_archers=2,</span>
 <span class="sd">  num_knights=2,</span>
@@ -600,6 +600,7 @@
 
 <span class="sd">### Version History</span>
 
+<span class="sd">* v12: Agents receive the reward for a kill in the cycle it happens, also when they die or the episode ends in that cycle (unreleased)</span>
 <span class="sd">* v11: Code rewrite and numerous fixes (1.25.1)</span>
 <span class="sd">* v10: Add vectorizable state space (1.17.0)</span>
 <span class="sd">* v9: Code rewrite and numerous fixes (1.16.0)</span>
@@ -692,7 +693,7 @@
 
     <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"render_modes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"rgb_array"</span><span class="p">],</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"knights_archers_zombies_v11"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"knights_archers_zombies_v12"</span><span class="p">,</span>
         <span class="s2">"is_parallelizable"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
         <span class="s2">"render_fps"</span><span class="p">:</span> <span class="n">const</span><span class="o">.</span><span class="n">FPS</span><span class="p">,</span>
         <span class="s2">"has_manual_policy"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
@@ -1173,6 +1174,8 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">line_death</span> <span class="ow">and</span> <span class="n">out_of_bounds</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_remove_agent</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clear_rewards</span><span class="p">()</span>
+
         <span class="c1"># Do these things once per cycle</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">is_last</span><span class="p">():</span>
             <span class="c1"># Update the weapons and use them against zombies</span>
@@ -1182,6 +1185,10 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_check_game_over</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">+=</span> <span class="mi">1</span>
+
+            <span class="c1"># kills only happen here, so every agent is rewarded now</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">rewards</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_map</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">score</span>
 
         <span class="n">terminate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">game_over</span>
         <span class="n">truncate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">frames</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_cycles</span>
@@ -1209,10 +1216,6 @@
         <span class="c1"># if there still exist agents, get the next one</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">agent_order</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">next</span><span class="p">()</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">_clear_rewards</span><span class="p">()</span>
-        <span class="n">next_agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_map</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">rewards</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span><span class="p">]</span> <span class="o">=</span> <span class="n">next_agent</span><span class="o">.</span><span class="n">score</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_accumulate_rewards</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_deads_step_first</span><span class="p">()</span>

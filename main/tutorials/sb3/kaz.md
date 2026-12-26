@@ -152,7 +152,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
 
 
 if __name__ == "__main__":
-    env_id = "butterfly/knights_archers_zombies-v11"
+    env_id = "butterfly/knights_archers_zombies-v12"
 
     # Set obs_method to "image" in order to use visual observations (significantly longer training time)
     env_kwargs = {"max_cycles": 100, "max_zombies": 4, "obs_method": "vector"}
@@ -209,7 +209,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from pettingzoo.butterfly import knights_archers_zombies_v11
+from pettingzoo.butterfly import knights_archers_zombies_v12
 from pettingzoo.butterfly.knights_archers_zombies.src import constants as const
 
 
@@ -388,7 +388,7 @@ def run_episode(
     frame_stride: int = 5,
 ) -> tuple[float, list[np.ndarray]]:
     """Run one KAZ episode and optionally capture RGB frames."""
-    env = knights_archers_zombies_v11.env(
+    env = knights_archers_zombies_v12.env(
         render_mode="rgb_array" if render else None,
         max_cycles=max_cycles,
         max_zombies=max_zombies,

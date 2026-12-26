@@ -588,7 +588,7 @@ gymnasium&gt;=1.1.0
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-    <span class="n">env_id</span> <span class="o">=</span> <span class="s2">"butterfly/knights_archers_zombies-v11"</span>
+    <span class="n">env_id</span> <span class="o">=</span> <span class="s2">"butterfly/knights_archers_zombies-v12"</span>
 
     <span class="c1"># Set obs_method to "image" in order to use visual observations (significantly longer training time)</span>
     <span class="n">env_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"max_cycles"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span> <span class="s2">"max_zombies"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"obs_method"</span><span class="p">:</span> <span class="s2">"vector"</span><span class="p">}</span>
@@ -647,7 +647,7 @@ sweep before evaluation.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.butterfly</span><span class="w"> </span><span class="kn">import</span> <span class="n">knights_archers_zombies_v11</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.butterfly</span><span class="w"> </span><span class="kn">import</span> <span class="n">knights_archers_zombies_v12</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.butterfly.knights_archers_zombies.src</span><span class="w"> </span><span class="kn">import</span> <span class="n">constants</span> <span class="k">as</span> <span class="n">const</span>
 
 
@@ -826,7 +826,7 @@ sweep before evaluation.</p>
     <span class="n">frame_stride</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Run one KAZ episode and optionally capture RGB frames."""</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">knights_archers_zombies_v11</span><span class="o">.</span><span class="n">env</span><span class="p">(</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">knights_archers_zombies_v12</span><span class="o">.</span><span class="n">env</span><span class="p">(</span>
         <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span> <span class="k">if</span> <span class="n">render</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">max_cycles</span><span class="o">=</span><span class="n">max_cycles</span><span class="p">,</span>
         <span class="n">max_zombies</span><span class="o">=</span><span class="n">max_zombies</span><span class="p">,</span>
