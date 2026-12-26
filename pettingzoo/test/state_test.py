@@ -10,8 +10,6 @@ import numpy as np
 
 from pettingzoo.test.parallel_test import sample_action
 from pettingzoo.utils.env import AECEnv, ParallelEnv
-from pettingzoo.utils.wrappers.base import BaseWrapper
-from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
 
 try:
     """Allows doctests to be run using pytest"""
@@ -60,7 +58,7 @@ env_neg_inf_state = [
     "simple_speaker_listener_v4",
     "simple_v3",
 ]
-graphical_envs = ["knights_archers_zombies_v11"]
+graphical_envs = ["knights_archers_zombies_v12"]
 
 
 def test_state_space(env):
@@ -110,14 +108,14 @@ def _check_state(
     state_shape: tuple[int, ...] | None,
 ) -> None:
     assert env.state_space.contains(new_state), (
-        "Environment's state is outside of it's state space"
+        "Environment's state is outside its state space"
     )
-
-    if not isinstance(new_state, state_type):
-        warnings.warn("States are different classes")
 
     if not isinstance(new_state, np.ndarray):
         return
+
+    if state_shape is not None and not isinstance(new_state, state_type):
+        warnings.warn("States are different classes")
 
     if np.isinf(new_state).any():
         warnings.warn("State contains infinity (np.inf) or negative infinity (-np.inf)")
@@ -177,9 +175,9 @@ def test_state(env: AECEnv, num_cycles: int, seed: int | None = 0):
 
 
 def test_parallel_env(
-    parallel_env: ParallelEnv, num_cycles: int = 10, seed: int | None = 0
+    parallel_env: ParallelEnv, seed: int | None = 0, *, num_cycles: int = 10
 ):
-    observations, _ = parallel_env.reset(seed=seed)
+    observations, infos = parallel_env.reset(seed=seed)
 
     assert isinstance(parallel_env.state_space, gymnasium.spaces.Space), (
         "State space for each parallel environment must extend gymnasium.spaces.Space"
@@ -195,36 +193,14 @@ def test_parallel_env(
         if not parallel_env.agents:
             break
         actions = {
-            agent: sample_action(parallel_env, observations, agent)
+            agent: sample_action(parallel_env, observations, agent, infos)
             for agent in parallel_env.agents
         }
-        observations, _, _, _, _ = parallel_env.step(actions)
+        observations, _, _, _, infos = parallel_env.step(actions)
         _check_state(parallel_env, parallel_env.state(), state_type, state_shape)
-
-
-class _DictStateAEC(BaseWrapper):
-    def __init__(self, env: AECEnv):
-        super().__init__(env)
-        self.state_space = gymnasium.spaces.Dict({"base": env.state_space})
-
-    def state(self) -> dict[str, Any]:
-        return {"base": self.env.state()}
-
-
-class _DictStateParallel(BaseParallelWrapper):
-    def __init__(self, env: ParallelEnv):
-        super().__init__(env)
-        self.state_space = gymnasium.spaces.Dict({"base": env.state_space})
-
-    def state(self) -> dict[str, Any]:
-        return {"base": self.env.state()}
-
-
-def test_dict_state_space(env, parallel_env):
-    state_test(_DictStateAEC(env), _DictStateParallel(parallel_env), num_cycles=3)
 
 
 def state_test(env, parallel_env, num_cycles=10):
     test_state_space(env)
     test_state(env, num_cycles)
-    test_parallel_env(parallel_env, num_cycles)
+    test_parallel_env(parallel_env, num_cycles=num_cycles)

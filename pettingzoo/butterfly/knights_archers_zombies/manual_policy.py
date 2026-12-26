@@ -51,22 +51,25 @@ class ManualPolicy:
 
 
 if __name__ == "__main__":
-    from pettingzoo.butterfly import knights_archers_zombies_v11
+    from pettingzoo.butterfly import knights_archers_zombies_v12
 
-    env = knights_archers_zombies_v11.env(render_mode="human")
+    env = knights_archers_zombies_v12.env(render_mode="human")
     env.reset()
 
-    manual_policy = knights_archers_zombies_v11.ManualPolicy(env)
+    manual_policy = knights_archers_zombies_v12.ManualPolicy(env)
 
     for agent in env.agent_iter():
         observation, reward, termination, truncation, info = env.last()
 
-        if agent == manual_policy.agent:
+        if termination or truncation:
+            action = None
+        elif agent == manual_policy.agent:
             action = manual_policy(observation, agent)
         else:
             action = env.action_space(agent).sample()
 
         env.step(action)
 
-        if termination or truncation:
+        # start a new game once every agent is done
+        if not env.agents:
             env.reset()

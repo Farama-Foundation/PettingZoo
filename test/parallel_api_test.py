@@ -88,6 +88,39 @@ class ActionMaskParallelEnv(ParallelEnv):
         return observations, rewards, terminations, truncations, infos
 
 
+class ReviveParallelEnv(ParallelEnv):
+    """Has no possible_agents; player_1 terminates, then returns under the same name."""
+
+    metadata = {"name": "revive_parallel_test_v0"}
+
+    @functools.cache
+    def observation_space(self, agent):
+        return spaces.Discrete(1)
+
+    @functools.cache
+    def action_space(self, agent):
+        return spaces.Discrete(1)
+
+    def reset(self, seed=None, options=None):
+        self.agents = ["player_0", "player_1"]
+        return dict.fromkeys(self.agents, 0), {a: {} for a in self.agents}
+
+    def step(self, actions):
+        stepped = ["player_0", "player_1"]
+        self.agents = ["player_0"] if "player_1" in actions else stepped
+        observations = dict.fromkeys(stepped, 0)
+        rewards = dict.fromkeys(stepped, 0)
+        terminations = {a: a not in self.agents for a in stepped}
+        truncations = dict.fromkeys(stepped, False)
+        infos = {a: {} for a in stepped}
+        return observations, rewards, terminations, truncations, infos
+
+
+def test_parallel_api_test_rejects_revived_agent_without_possible_agents():
+    with pytest.raises(AssertionError, match="agent cannot be revived once dead"):
+        parallel_api_test(ReviveParallelEnv(), num_cycles=5)
+
+
 @pytest.mark.parametrize("mask_location", ["info", "observation", "both", "none"])
 def test_parallel_api_test_samples_only_masked_actions(mask_location):
     parallel_api_test(ActionMaskParallelEnv(mask_location), num_cycles=3)

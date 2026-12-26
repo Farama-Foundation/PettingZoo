@@ -5,7 +5,7 @@
 Key points for using PettingZoo:
 
 - Install with `pip install pettingzoo`; environment families need extra dependencies, e.g., `pip install "pettingzoo[classic]"`, or `pip install "pettingzoo[all]"` for all of them.
-- Create environments with `pettingzoo.make`: `make("aec", "classic/chess-v6")` or `make("parallel", "butterfly/pistonball-v6")`. Environment IDs have the form `<family>/<name>-v<version>`; not every environment has a Parallel version (see `pettingzoo.parallel_registry`). The older `from pettingzoo.butterfly import pistonball_v6; pistonball_v6.env()` style is deprecated.
+- Create environments with `pettingzoo.make`: `make("aec", "classic/chess-v7")` or `make("parallel", "butterfly/pistonball-v6")`. Environment IDs have the form `<family>/<name>-v<version>`; not every environment has a Parallel version (see `pettingzoo.parallel_registry`). The older `from pettingzoo.butterfly import pistonball_v6; pistonball_v6.env()` style is deprecated.
 - AEC loop: `env.reset(seed=42)`, then `for agent in env.agent_iter(): observation, reward, termination, truncation, info = env.last(); env.step(action)`, passing `action = None` once the agent is terminated or truncated.
 - Parallel loop: `observations, infos = env.reset()`, then `while env.agents: observations, rewards, terminations, truncations, infos = env.step(actions)`, where each value is a dictionary keyed by agent name.
 - Spaces are per agent: `env.action_space(agent)` and `env.observation_space(agent)`. Classic environments include an action mask of legal moves in the observation (`observation["action_mask"]`).
@@ -23,7 +23,7 @@ Every page is also available as markdown by replacing the trailing `/` of its UR
 
 - [AEC API](https://pettingzoo.farama.org/api/aec.md): The `AECEnv` class, its methods and attributes, and action masking
 - [Parallel API](https://pettingzoo.farama.org/api/parallel.md): The `ParallelEnv` class for simultaneous-move environments
-- [Wrappers](https://pettingzoo.farama.org/api/wrappers.md): [PettingZoo wrappers](https://pettingzoo.farama.org/api/wrappers/pz_wrappers.md) (AEC/Parallel conversion and utility wrappers), [SuperSuit wrappers](https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers.md) (preprocessing) and [Shimmy compatibility wrappers](https://pettingzoo.farama.org/api/wrappers/shimmy_wrappers.md) (OpenSpiel, DeepMind Control Soccer and Melting Pot)
+- [Wrappers](https://pettingzoo.farama.org/api/wrappers.md): [PettingZoo wrappers](https://pettingzoo.farama.org/api/wrappers/pz_wrappers.md) (AEC/Parallel conversion and utility wrappers), [Preprocessing and migration guide](https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers.md) (preprocessing) and [Shimmy compatibility wrappers](https://pettingzoo.farama.org/api/wrappers/shimmy_wrappers.md) (OpenSpiel, DeepMind Control Soccer and Melting Pot)
 - [Utils](https://pettingzoo.farama.org/api/utils.md): `average_total_reward`, `save_observation`, `capture_stdout`, `AgentSelector` and `EnvLogger`
 
 ## Environments
@@ -42,7 +42,6 @@ Every page is also available as markdown by replacing the trailing `/` of its UR
 - [Stable-Baselines3 Tutorial](https://pettingzoo.farama.org/tutorials/sb3/index.md): [PPO for Knights-Archers-Zombies](https://pettingzoo.farama.org/tutorials/sb3/kaz.md) and [action masked PPO for Connect Four](https://pettingzoo.farama.org/tutorials/sb3/connect_four.md)
 - [Tianshou Tutorial](https://pettingzoo.farama.org/tutorials/tianshou/index.md): [Basic API usage](https://pettingzoo.farama.org/tutorials/tianshou/beginner.md), [training agents](https://pettingzoo.farama.org/tutorials/tianshou/intermediate.md) and [CLI and logging](https://pettingzoo.farama.org/tutorials/tianshou/advanced.md)
 - [Ray RLlib Tutorial](https://pettingzoo.farama.org/tutorials/rllib/index.md): [PPO for Pistonball](https://pettingzoo.farama.org/tutorials/rllib/pistonball.md) and [DQN for Simple Poker](https://pettingzoo.farama.org/tutorials/rllib/holdem.md)
-- [AgileRL Tutorial](https://pettingzoo.farama.org/tutorials/agilerl/index.md): [DQN with curriculum learning and self-play](https://pettingzoo.farama.org/tutorials/agilerl/DQN.md), [MADDPG](https://pettingzoo.farama.org/tutorials/agilerl/MADDPG.md) and [MATD3](https://pettingzoo.farama.org/tutorials/agilerl/MATD3.md)
 - [LangChain Tutorial](https://pettingzoo.farama.org/tutorials/langchain/index.md): [Creating LLM agents](https://pettingzoo.farama.org/tutorials/langchain/langchain.md) that interact with PettingZoo environments
 
 ## Optional

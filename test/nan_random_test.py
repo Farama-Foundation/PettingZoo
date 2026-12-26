@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import warnings
 
 import numpy as np
@@ -279,6 +280,20 @@ def test_seeded_reset_is_reproducible(api):
     assert replacement_sequence(env, seed=43) != first
 
 
+def test_parallel_replacements_ignore_action_dict_order():
+    inner = DummyParallel(lambda agent: Discrete(10_000))
+    env = NanRandomParallelV1(inner)
+    expected = replacement_sequence(env, seed=42)
+
+    env.reset(seed=42)
+    for step in expected:
+        actions = dict.fromkeys(reversed(env.agents), np.nan)
+        with pytest.warns(UserWarning, match="NaN"):
+            env.step(actions)
+        assert inner.received == step
+        assert all(np.isnan(action) for action in actions.values())
+
+
 def test_seeded_masked_reset_is_reproducible(api):
     wrapper, _, masked = api
     mask = np.ones(N_ACTIONS, dtype=np.int8)
@@ -326,3 +341,37 @@ def test_parallel_api():
     parallel_api_test(
         NanRandomParallelV1(MaskedParallel(obs_masks=None, info_masks=MASKS)), 5
     )
+
+
+@pytest.mark.parametrize("location", ["observation", "info"])
+@pytest.mark.parametrize(
+    "dtype,start",
+    [
+        (np.int8, -3),
+        (np.uint8, 2),
+        (np.int64, -3),
+        (np.uint64, 2),
+        (np.uint64, 2**63 + 8),
+    ],
+)
+def test_masked_replacements_preserve_integer_actions(api, location, dtype, start):
+    if "dtype" not in inspect.signature(Discrete).parameters:
+        pytest.skip("This Gymnasium version does not support Discrete dtypes")
+    wrapper, _, masked = api
+    space = Discrete(N_ACTIONS, start=start, dtype=dtype)
+    kwargs = {"space_fn": lambda agent: space}
+    if location == "observation":
+        inner = masked(obs_masks=MASKS, **kwargs)
+    else:
+        inner = masked(obs_masks=None, info_masks=MASKS, **kwargs)
+    env = wrapper(inner)
+    seen = []
+    for _ in range(2):
+        env.reset(seed=7)
+        actions = nan_step(env)
+        for agent, action in actions.items():
+            assert isinstance(action, (int, np.integer))
+            assert space.contains(action)
+            assert MASKS[agent][int(action) - start] == 1
+        seen.append(actions)
+    assert seen[0] == seen[1]
