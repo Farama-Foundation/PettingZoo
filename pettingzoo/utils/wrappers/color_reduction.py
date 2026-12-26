@@ -56,6 +56,8 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     :param mode: One of "full", "R", "G", "B".
     """
 
+    _transforms_observations = True
+
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType], mode: str = "full"):
         assert isinstance(env, AECEnv), (
             "ColorReductionObservationV1 is only compatible with AEC environments, "
@@ -103,6 +105,8 @@ class ColorReductionObservationParallelV1(
     :param env: The parallel environment to wrap.
     :param mode: One of "full", "R", "G", "B".
     """
+
+    _transforms_observations = True
 
     def __init__(
         self, env: ParallelEnv[AgentID, ObsType, ActionType], mode: str = "full"

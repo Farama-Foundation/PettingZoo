@@ -56,6 +56,8 @@ class ReshapeObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     :param shape: The new observation shape. Must have as many elements as the old one.
     """
 
+    _transforms_observations = True
+
     def __init__(
         self, env: AECEnv[AgentID, ObsType, ActionType], shape: tuple[int, ...]
     ):
@@ -106,6 +108,8 @@ class ReshapeObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     :param env: The parallel environment to wrap.
     :param shape: The new observation shape. Must have as many elements as the old one.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self, env: ParallelEnv[AgentID, ObsType, ActionType], shape: tuple[int, ...]

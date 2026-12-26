@@ -191,6 +191,8 @@ class FrameStackV3:
     :param initial: ``"first_obs"`` or ``"zeros"``, what fills the history at first.
     """
 
+    _transforms_observations = True
+
     env: Any
     stack_size: int
     stack_dim: int

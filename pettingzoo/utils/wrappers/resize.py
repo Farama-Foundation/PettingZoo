@@ -208,6 +208,8 @@ class ResizeObservationV2(BaseWrapper[AgentID, Any, ActionType]):
         nearest-neighbor sampling when ``False``.
     """
 
+    _transforms_observations = True
+
     def __init__(
         self,
         env: AECEnv[AgentID, ObsType, ActionType],
@@ -269,6 +271,8 @@ class ResizeObservationParallelV2(BaseParallelWrapper[AgentID, Any, ActionType])
     :param linear_interp: Use bilinear interpolation when ``True``, or
         nearest-neighbor sampling when ``False``.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,

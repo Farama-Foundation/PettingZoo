@@ -44,6 +44,8 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
     :param env: The Parallel environment to wrap.
     """
 
+    _transforms_observations = True
+
     def __init__(self, env: ParallelEnv[AgentID, Any, ActionType]):
         super().__init__(env)
         self._episode_agents: list[AgentID] = []

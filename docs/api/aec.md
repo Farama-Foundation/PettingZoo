@@ -181,13 +181,13 @@ Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 
 .. autoattribute:: AECEnv.observation_spaces
 
-    A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+    Legacy dictionary of observation spaces keyed by agent. Use ``observation_space(agent)`` to read the current space, including any wrapper transformations.
 
     :type: Dict[AgentID, gymnasium.spaces.Space]
 
 .. autoattribute:: AECEnv.action_spaces
 
-    A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+    Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
     :type: Dict[AgentID, gymnasium.spaces.Space]
 ```

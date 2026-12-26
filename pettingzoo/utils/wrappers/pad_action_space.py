@@ -55,6 +55,8 @@ class PadActionSpaceV1(BaseWrapper[AgentID, ObsType, Any]):
     :param env: The AEC environment to wrap.
     """
 
+    _transforms_actions = True
+
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType]):
         assert isinstance(env, AECEnv), (
             "PadActionSpaceV1 is only compatible with AEC environments, "
@@ -108,6 +110,8 @@ class PadActionSpaceParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
 
     :param env: The parallel environment to wrap.
     """
+
+    _transforms_actions = True
 
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType]):
         assert isinstance(env, ParallelEnv), (

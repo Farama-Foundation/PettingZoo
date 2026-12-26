@@ -46,6 +46,8 @@ class TransformActionV2(BaseWrapper[AgentID, ObsType, Any]):
         the action space exposed to the policy.
     """
 
+    _transforms_actions = True
+
     def __init__(
         self,
         env: AECEnv[AgentID, ObsType, ActionType],
@@ -82,6 +84,8 @@ class TransformActionParallelV2(BaseParallelWrapper[AgentID, ObsType, Any]):
     :param change_space_fn: Function of (original_space[, agent]) returning
         the action space exposed to the policy.
     """
+
+    _transforms_actions = True
 
     def __init__(
         self,
