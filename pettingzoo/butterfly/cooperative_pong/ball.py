@@ -110,45 +110,26 @@ class Ball(pygame.sprite.Sprite):
             p0: The left paddle
             p1: The right paddle
         """
-        # move ball
         self._position[0] += self._speed[0]
         self._position[1] += self._speed[1]
-        self._rect.x = round(self._position[0])
-        self._rect.y = round(self._position[1])
 
-        if not area.contains(self._rect):
-            # bottom wall
-            if self._rect.bottom > area.bottom:
-                self._rect.bottom = area.bottom
-                self._position[1] = self._rect.y
-                self._speed[1] = -self._speed[1]
-            # top wall
-            elif self._rect.top < area.top:
-                self._rect.top = area.top
-                self._position[1] = self._rect.y
-                self._speed[1] = -self._speed[1]
+        # Reflect the distance travelled beyond the wall before rounding for display.
+        bottom = area.bottom - self._rect.height
+        y = self._position[1]
+        if y < area.top or y > bottom:
+            wall = area.top if y < area.top else bottom
+            self._position[1] = 2 * wall - y
+            self._speed[1] = -self._speed[1]
 
-        # after bouncing back from the top/bottom, if it is still out of
-        # bounds, it is because it went out the left or right. No need to
-        # finish the update.
-        if not area.contains(self._rect):
+        self._rect.topleft = (round(self._position[0]), round(self._position[1]))
+        if self._rect.left < area.left or self._rect.right > area.right:
             self._out_of_bounds = True
             return
 
-        # Do ball and paddle collide?
-        if self._rect.center[0] < area.center[0]:  # ball in left half of screen
-            paddle = p0
-        else:  # ball in right half
-            paddle = p1
-        x, y = self._rect.topleft
+        paddle = p0 if self._rect.centerx < area.centerx else p1
         is_collision, self._rect, self._speed = paddle.process_collision(
-            self._rect, self._speed
+            self._rect, self._speed, position=self._position
         )
-        # sync the position along an axis on which the paddle moved the ball
-        if self._rect.x != x:
-            self._position[0] = self._rect.x
-        if self._rect.y != y:
-            self._position[1] = self._rect.y
 
         # add randomness if there was a collision (if requested)
         if is_collision and self._bounce_randomness:
