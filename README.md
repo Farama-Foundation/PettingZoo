@@ -1,16 +1,22 @@
-[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://badge.fury.io/py/pettingzoo) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![PyPI version](https://img.shields.io/pypi/v/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/PettingZoo/linux-test.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/PettingZoo/actions/workflows/linux-test.yml)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 <p align="center">
-    <a href = "https://pettingzoo.farama.org/" target = "_blank"><picture>
+  <a href="https://pettingzoo.farama.org/">
+    <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/_static/img/pettingzoo-text-transparent-white.png">
       <source media="(prefers-color-scheme: light)" srcset="docs/_static/img/pettingzoo-text-transparent.png">
       <img alt="PettingZoo" src="https://raw.githubusercontent.com/Farama-Foundation/PettingZoo/main/docs/_static/img/pettingzoo-text-transparent.png" width="500px">
-    </picture> </a>
+    </picture>
+  </a>
 </p>
 
-PettingZoo is a Python library for conducting research in multi-agent reinforcement learning, akin to a multi-agent version of [Gymnasium](https://github.com/Farama-Foundation/Gymnasium).
+PettingZoo is a Python library for multi-agent reinforcement learning. Use the [AEC API](https://pettingzoo.farama.org/api/aec/) when agents take turns and the [Parallel API](https://pettingzoo.farama.org/api/parallel/) when they act simultaneously.
 
-The documentation website is at [pettingzoo.farama.org](https://pettingzoo.farama.org) and we have a public discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/nhvKkYa6qX
+[Documentation](https://pettingzoo.farama.org/) · [PyPI](https://pypi.org/project/pettingzoo/) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/PettingZoo/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Environments
 
@@ -41,7 +47,7 @@ For examples of training RL models using PettingZoo see our tutorials:
 
 ## API
 
-PettingZoo model environments as [*Agent Environment Cycle* (AEC) games](https://arxiv.org/pdf/2009.14471.pdf), in order to be able to cleanly support all types of multi-agent RL environments under one API and to minimize the potential for certain classes of common bugs.
+PettingZoo models environments as [*Agent Environment Cycle* (AEC) games](https://arxiv.org/pdf/2009.14471.pdf), in order to be able to cleanly support all types of multi-agent RL environments under one API and to minimize the potential for certain classes of common bugs.
 
 Using environments in PettingZoo is very similar to Gymnasium, i.e. you initialize an environment via:
 
@@ -64,15 +70,15 @@ For the complete API documentation, please see https://pettingzoo.farama.org/api
 
 ### Parallel API
 
-In certain environments, it's a valid to assume that agents take their actions at the same time. For these games, we offer a secondary API to allow for parallel actions, documented at https://pettingzoo.farama.org/api/parallel/
+In certain environments, it's valid to assume that agents take their actions at the same time. For these games, we offer a secondary API to allow for parallel actions, documented at https://pettingzoo.farama.org/api/parallel/
 
-## SuperSuit
+## Preprocessing
 
-SuperSuit is a library that includes all commonly used wrappers in RL (frame stacking, observation, normalization, etc.) for PettingZoo and Gymnasium environments with a nice API. We developed it in lieu of wrappers built into PettingZoo. https://github.com/Farama-Foundation/SuperSuit
+PettingZoo includes [wrappers](https://pettingzoo.farama.org/api/wrappers/) for frame stacking, color reduction, reward clipping and other common transformations. Import them with `from pettingzoo.utils import wrappers`.
 
 ## Environment Versioning
 
-PettingZoo keeps strict versioning for reproducibility reasons. All environments end in a suffix like "\_v0".  When changes are made to environments that might impact learning results, the number is increased by one to prevent potential confusion.
+PettingZoo keeps strict versioning for reproducibility reasons. Versioned environment IDs end in a suffix such as `-v0`, while module names use `_v0`.  When changes are made to environments that might impact learning results, the number is increased by one to prevent potential confusion.
 
 ## Citation
 

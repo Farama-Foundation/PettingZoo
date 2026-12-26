@@ -23,7 +23,7 @@ Every page is also available as markdown by replacing the trailing `/` of its UR
 
 - [AEC API](https://pettingzoo.farama.org/api/aec.md): The `AECEnv` class, its methods and attributes, and action masking
 - [Parallel API](https://pettingzoo.farama.org/api/parallel.md): The `ParallelEnv` class for simultaneous-move environments
-- [Wrappers](https://pettingzoo.farama.org/api/wrappers.md): [PettingZoo wrappers](https://pettingzoo.farama.org/api/wrappers/pz_wrappers.md) (AEC/Parallel conversion and utility wrappers), [SuperSuit wrappers](https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers.md) (preprocessing) and [Shimmy compatibility wrappers](https://pettingzoo.farama.org/api/wrappers/shimmy_wrappers.md) (OpenSpiel, DeepMind Control Soccer and Melting Pot)
+- [Wrappers](https://pettingzoo.farama.org/api/wrappers.md): [PettingZoo wrappers](https://pettingzoo.farama.org/api/wrappers/pz_wrappers.md) (AEC/Parallel conversion and utility wrappers), [Preprocessing and migration guide](https://pettingzoo.farama.org/api/wrappers/supersuit_wrappers.md) (preprocessing) and [Shimmy compatibility wrappers](https://pettingzoo.farama.org/api/wrappers/shimmy_wrappers.md) (OpenSpiel, DeepMind Control Soccer and Melting Pot)
 - [Utils](https://pettingzoo.farama.org/api/utils.md): `average_total_reward`, `save_observation`, `capture_stdout`, `AgentSelector` and `EnvLogger`
 
 ## Environments

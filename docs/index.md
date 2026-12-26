@@ -53,9 +53,10 @@ tutorials/agilerl/index
 :hidden:
 :caption: Development
 
-Github <https://github.com/Farama-Foundation/PettingZoo>
 release_notes/index
-Contribute to the Docs <https://github.com/Farama-Foundation/PettingZoo/tree/master/docs/>
+GitHub <https://github.com/Farama-Foundation/PettingZoo>
+Contribute to the Docs <https://github.com/Farama-Foundation/PettingZoo/blob/main/docs/README.md>
+Farama Discord <https://discord.gg/PfR7a79FpQ>
 ```
 
 ```{project-logo} _static/img/pettingzoo-text-transparent.png
@@ -75,7 +76,7 @@ An API standard for multi-agent reinforcement learning.
 **PettingZoo is a simple, pythonic interface capable of representing general multi-agent reinforcement learning (MARL) problems.**
 PettingZoo includes a wide variety of reference environments, helpful utilities, and tools for creating your own custom environments.
 
-The [AEC API](/api/aec/) supports sequential turn based environments, while the [Parallel API](/api/parallel/) supports environments with simultaneous actions.
+The [AEC API](/api/aec/) supports sequential, turn-based environments, while the [Parallel API](/api/parallel/) supports environments with simultaneous actions.
 
 Environments can be interacted with using a similar interface to [Gymnasium](https://gymnasium.farama.org):
 

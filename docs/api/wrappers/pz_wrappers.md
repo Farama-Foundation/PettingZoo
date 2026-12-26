@@ -8,6 +8,9 @@ PettingZoo includes the following types of wrappers:
 * [Conversion Wrappers](#conversion-wrappers): wrappers for converting environments between the [AEC](/api/aec/) and [Parallel](/api/parallel/) APIs
 * [Utility Wrappers](#utility-wrappers): a set of wrappers which provide convenient reusable logic, such as enforcing turn order or clipping out-of-bounds actions.
 
+Import utility wrappers from `pettingzoo.wrappers`. Existing imports from
+`pettingzoo.utils` and `pettingzoo.utils.wrappers` remain supported.
+
 ## Conversion wrappers
 
 ### AEC to Parallel
@@ -67,7 +70,7 @@ You can apply these wrappers to your environment in a similar manner to the belo
 To wrap an AEC environment:
 ```python
 from pettingzoo import make
-from pettingzoo.utils import TerminateIllegalWrapper
+from pettingzoo.wrappers import TerminateIllegalWrapper
 
 env = make("aec", "classic/tictactoe-v3")
 env = TerminateIllegalWrapper(env, illegal_reward=-1)
@@ -87,7 +90,7 @@ Note: Most AEC environments include TerminateIllegalWrapper in their initializat
 To wrap a Parallel environment.
 ```python
 from pettingzoo import make
-from pettingzoo.utils import BaseParallelWrapper
+from pettingzoo.wrappers import BaseParallelWrapper
 
 parallel_env = make("parallel", "butterfly/pistonball-v7", render_mode="human")
 parallel_env = BaseParallelWrapper(parallel_env)
@@ -114,7 +117,7 @@ environment's reset and step return values.
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils import ClipOutOfBoundsWrapper
+from pettingzoo.wrappers import ClipOutOfBoundsWrapper
 
 parallel_env = make("parallel", "sisl/multiwalker-v10", render_mode="human")
 parallel_env = ClipOutOfBoundsWrapper(parallel_env)
@@ -137,7 +140,7 @@ For example, action `1` means stay still in discrete Pistonball:
 ```python
 import numpy as np
 from pettingzoo import make
-from pettingzoo.utils.wrappers import NanNoopParallelV1
+from pettingzoo.wrappers import NanNoopParallelV1
 
 env = NanNoopParallelV1(
     make("parallel", "butterfly/pistonball-v7", continuous=False),
@@ -163,7 +166,7 @@ For example, every NaN below becomes a random legal Connect Four move:
 ```python
 import numpy as np
 from pettingzoo import make
-from pettingzoo.utils.wrappers import NanRandomV1
+from pettingzoo.wrappers import NanRandomV1
 
 env = NanRandomV1(make("aec", "classic/connect_four-v3"))
 env.reset(seed=42)
@@ -181,7 +184,7 @@ Actions without NaNs pass through unchanged, even if the mask forbids them, and 
 
 ```python
 from pettingzoo import make
-from pettingzoo.utils.wrappers import FrameSkipParallelV1
+from pettingzoo.wrappers import FrameSkipParallelV1
 
 env = FrameSkipParallelV1(
     make("parallel", "butterfly/pistonball-v7", continuous=False), num_frames=4
@@ -209,7 +212,7 @@ zero-like value from the agent's space; dictionary observations containing
 `observation` and `action_mask` use an all-ones initial action mask.
 
 These classes replace SuperSuit's `delay_observations_v0`. Import them from
-`pettingzoo.utils.wrappers` and wrap the corresponding environment with
+`pettingzoo.wrappers` and wrap the corresponding environment with
 `delay=...`. Rewards, termination flags, infos, and observation spaces are
 unchanged. An action mask is delayed with its observation, so a historical mask
 may differ from the environment's current legal actions.
@@ -223,10 +226,25 @@ Discrete observations become one-hot arrays, and Dict and Tuple components are
 combined in their space order. Each agent keeps its own observation space.
 
 These classes replace SuperSuit's `flatten_v0`. Import them from
-`pettingzoo.utils.wrappers` and wrap the environment for the corresponding API.
+`pettingzoo.wrappers` and wrap the environment for the corresponding API.
+
+### Resizing observations
+
+`ResizeObservationV2` (AEC) and `ResizeObservationParallelV2` (Parallel) resize
+each agent's 2D `(H, W)` or 3D `(H, W, C)` `Box` image observation to target
+width `x_size` and height `y_size`, producing shape `(y_size, x_size)` or
+`(y_size, x_size, C)` while preserving the channel count and dtype. Set
+`linear_interp=True` (default) for bilinear interpolation or
+`linear_interp=False` for nearest-neighbor sampling. Each agent's observation
+space bounds are transformed with the same resize operation, and non-image or
+empty observation spaces are rejected.
+
+These classes replace SuperSuit's `resize_v1`. Import them from
+`pettingzoo.wrappers` and wrap the environment with `x_size=...` and
+`y_size=...`.
 
 ```{eval-rst}
-.. currentmodule:: pettingzoo.utils.wrappers
+.. currentmodule:: pettingzoo.wrappers
 
 .. autoclass:: BaseWrapper
 .. autoclass:: BlackDeathParallelV4
@@ -236,6 +254,8 @@ These classes replace SuperSuit's `flatten_v0`. Import them from
 .. autoclass:: ClipOutOfBoundsWrapper
 .. autoclass:: ClipRewardV1
 .. autoclass:: ClipRewardParallelV1
+.. autoclass:: TransformRewardV1
+.. autoclass:: TransformRewardParallelV1
 .. autoclass:: OrderEnforcingWrapper
 .. autoclass:: NanNoopV1
 .. autoclass:: NanNoopParallelV1
@@ -251,6 +271,8 @@ These classes replace SuperSuit's `flatten_v0`. Import them from
 .. autoclass:: DelayObservationParallelV1
 .. autoclass:: DtypeObservationV1
 .. autoclass:: DtypeObservationParallelV1
+.. autoclass:: TransformObservationV1
+.. autoclass:: TransformObservationParallelV1
 .. autoclass:: FlattenObservationV1
 .. autoclass:: FlattenObservationParallelV1
 .. autoclass:: FrameSkipV1
@@ -266,6 +288,10 @@ These classes replace SuperSuit's `flatten_v0`. Import them from
 .. autoclass:: RescaleObservationParallelV1
 .. autoclass:: ReshapeObservationV1
 .. autoclass:: ReshapeObservationParallelV1
+.. autoclass:: ResizeObservationV2
+.. autoclass:: ResizeObservationParallelV2
+.. autoclass:: TransformActionV2
+.. autoclass:: TransformActionParallelV2
 .. autoclass:: ScaleActionV1
 .. autoclass:: ScaleActionParallelV1
 .. autoclass:: StickyActionV1

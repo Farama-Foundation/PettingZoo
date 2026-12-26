@@ -55,6 +55,10 @@ from pettingzoo.utils.wrappers.reshape import (
     ReshapeObservationParallelV1,
     ReshapeObservationV1,
 )
+from pettingzoo.utils.wrappers.resize import (
+    ResizeObservationParallelV2,
+    ResizeObservationV2,
+)
 from pettingzoo.utils.wrappers.scale_action import (
     ScaleActionParallelV1,
     ScaleActionV1,
@@ -64,6 +68,18 @@ from pettingzoo.utils.wrappers.sticky_action import (
     StickyActionV1,
 )
 from pettingzoo.utils.wrappers.terminate_illegal import TerminateIllegalWrapper
+from pettingzoo.utils.wrappers.transform_action import (
+    TransformActionParallelV2,
+    TransformActionV2,
+)
+from pettingzoo.utils.wrappers.transform_observation import (
+    TransformObservationParallelV1,
+    TransformObservationV1,
+)
+from pettingzoo.utils.wrappers.transform_reward import (
+    TransformRewardParallelV1,
+    TransformRewardV1,
+)
 
 __all__ = [
     "AgentIndicatorParallelV1",
@@ -108,9 +124,17 @@ __all__ = [
     "RescaleObservationV1",
     "ReshapeObservationParallelV1",
     "ReshapeObservationV1",
+    "ResizeObservationParallelV2",
+    "ResizeObservationV2",
     "ScaleActionParallelV1",
     "ScaleActionV1",
     "StickyActionParallelV1",
     "StickyActionV1",
     "TerminateIllegalWrapper",
+    "TransformActionParallelV2",
+    "TransformActionV2",
+    "TransformObservationParallelV1",
+    "TransformObservationV1",
+    "TransformRewardParallelV1",
+    "TransformRewardV1",
 ]
