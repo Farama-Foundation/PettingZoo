@@ -5,7 +5,7 @@ from pettingzoo import make
 
 def test_connect_four_render():
     env = make(
-        "aec", "classic/connect_four-v3", render_mode="rgb_array", screen_scaling=2
+        "aec", "classic/connect_four-v4", render_mode="rgb_array", screen_scaling=2
     )
     try:
         env.reset()
