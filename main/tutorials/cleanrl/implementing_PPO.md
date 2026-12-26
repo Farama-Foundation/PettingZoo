@@ -105,6 +105,20 @@ def unbatchify(x, env):
     return x
 
 
+def episode_advantages(rewards, values, terminated, next_value, gamma, gae_lambda):
+    """Compute advantages for one complete rollout of the Pistonball team."""
+    advantages = torch.zeros_like(rewards)
+    trace = 0
+    for t in reversed(range(len(rewards))):
+        # A time limit ends this rollout, but the final state still has value.
+        live = 1.0 - terminated[t]
+        delta = rewards[t] + gamma * live * next_value - values[t]
+        trace = delta + gamma * gae_lambda * live * trace
+        advantages[t] = trace
+        next_value = values[t]
+    return advantages
+
+
 if __name__ == "__main__":
     """ALGO PARAMS"""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -112,6 +126,7 @@ if __name__ == "__main__":
     vf_coef = 0.1
     clip_coef = 0.1
     gamma = 0.99
+    gae_lambda = 0.95
     batch_size = 32
     stack_size = 4
     frame_size = (64, 64)
@@ -138,8 +153,6 @@ if __name__ == "__main__":
     optimizer = optim.Adam(agent.parameters(), lr=0.001, eps=1e-5)
 
     """ ALGO LOGIC: EPISODE STORAGE"""
-    end_step = 0
-    total_episodic_return = 0
     rb_obs = torch.zeros((max_cycles, num_agents, stack_size, *frame_size)).to(device)
     rb_actions = torch.zeros((max_cycles, num_agents)).to(device)
     rb_logprobs = torch.zeros((max_cycles, num_agents)).to(device)
@@ -183,20 +196,21 @@ if __name__ == "__main__":
 
                 # if we reach termination or truncation, end
                 if any(terms[a] for a in terms) or any(truncs[a] for a in truncs):
-                    end_step = step
                     break
 
-        # bootstrap value if not done
+        # Include the final transition, even if the game lasted just one step.
+        end_step = step + 1
         with torch.no_grad():
-            rb_advantages = torch.zeros_like(rb_rewards).to(device)
-            for t in reversed(range(end_step)):
-                delta = (
-                    rb_rewards[t]
-                    + gamma * rb_values[t + 1] * rb_terms[t + 1]
-                    - rb_values[t]
-                )
-                rb_advantages[t] = delta + gamma * gamma * rb_advantages[t + 1]
-            rb_returns = rb_advantages + rb_values
+            next_value = agent.get_value(batchify_obs(next_obs, device)).flatten()
+            rb_advantages = episode_advantages(
+                rb_rewards[:end_step],
+                rb_values[:end_step],
+                rb_terms[:end_step],
+                next_value,
+                gamma,
+                gae_lambda,
+            )
+            rb_returns = rb_advantages + rb_values[:end_step]
 
         # convert our episodes to batch of individual transitions
         b_obs = torch.flatten(rb_obs[:end_step], start_dim=0, end_dim=1)
@@ -231,15 +245,15 @@ if __name__ == "__main__":
                         ((ratio - 1.0).abs() > clip_coef).float().mean().item()
                     ]
 
-                # normalize advantaegs
+                # Normalize advantages for both terms of the clipped objective.
                 advantages = b_advantages[batch_index]
                 advantages = (advantages - advantages.mean()) / (
-                    advantages.std() + 1e-8
+                    advantages.std(unbiased=False) + 1e-8
                 )
 
                 # Policy loss
-                pg_loss1 = -b_advantages[batch_index] * ratio
-                pg_loss2 = -b_advantages[batch_index] * torch.clamp(
+                pg_loss1 = -advantages * ratio
+                pg_loss2 = -advantages * torch.clamp(
                     ratio, 1 - clip_coef, 1 + clip_coef
                 )
                 pg_loss = torch.max(pg_loss1, pg_loss2).mean()
@@ -276,8 +290,10 @@ if __name__ == "__main__":
         print(f"Old Approx KL: {old_approx_kl.item()}")
         print(f"Approx KL: {approx_kl.item()}")
         print(f"Clip Fraction: {np.mean(clip_fracs)}")
-        print(f"Explained Variance: {explained_var.item()}")
+        print(f"Explained Variance: {float(explained_var)}")
         print("\n-------------------------------------------\n")
+
+    env.close()
 
     """ RENDER THE POLICY """
     env = make(
@@ -302,4 +318,5 @@ if __name__ == "__main__":
                 obs = batchify_obs(obs, device)
                 terms = [terms[a] for a in terms]
                 truncs = [truncs[a] for a in truncs]
+    env.close()
 ```

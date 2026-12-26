@@ -468,9 +468,10 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="cleanrl-advanced-ppo">
 <h1>CleanRL: Advanced PPO<a class="headerlink" href="#cleanrl-advanced-ppo" title="Link to this heading">¶</a></h1>
-<p>This tutorial shows how to train <a class="reference external" href="https://docs.cleanrl.dev/rl-algorithms/ppo/">PPO</a> agents on <a class="reference internal" href="../../../environments/butterfly/pistonball/"><span class="doc std std-doc">Atari</span></a> environments (<a class="reference internal" href="../../../api/parallel/"><span class="doc std std-doc">Parallel</span></a>).
+<p>This tutorial shows how to train <a class="reference external" href="https://docs.cleanrl.dev/rl-algorithms/ppo/">PPO</a> agents on <a class="reference internal" href="../../../environments/atari/"><span class="std std-doc">Atari Pong</span></a> environments (<a class="reference internal" href="../../../api/parallel/"><span class="doc std std-doc">Parallel</span></a>).
 This is a full training script including CLI, logging and integration with <a class="reference external" href="https://www.tensorflow.org/tensorboard">TensorBoard</a> and <a class="reference external" href="https://wandb.ai/">WandB</a> for experiment tracking.</p>
 <p>This tutorial is mirrored from <a class="reference external" href="https://github.com/vwxyzjn/cleanrl">CleanRL</a>’s examples. Full documentation and experiment results can be found at <a class="reference external" href="https://docs.cleanrl.dev/rl-algorithms/ppo/#ppo_pettingzoo_ma_ataripy">https://docs.cleanrl.dev/rl-algorithms/ppo/#ppo_pettingzoo_ma_ataripy</a></p>
+<p>Each game contributes two adjacent slots. The runner resets a finished game immediately. On a time limit, the critic uses the pre-reset frame in <code class="docutils literal notranslate"><span class="pre">final_obs</span></code> to estimate remaining value. On a true termination that value is zero. The logged episode return uses the rewards before this adjustment.</p>
 <section id="environment-setup">
 <h2>Environment Setup<a class="headerlink" href="#environment-setup" title="Link to this heading">¶</a></h2>
 <p>To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.</p>
@@ -493,7 +494,7 @@ gymnasium&gt;=1.1.0
 
 <span class="sd">Full documentation and experiment results can be found at https://docs.cleanrl.dev/rl-algorithms/ppo/#ppo_pettingzoo_ma_ataripy.</span>
 
-<span class="sd">Note: default value for total-timesteps has been changed from 2 million to 8000, for easier testing.</span>
+<span class="sd">Note: default value for total-timesteps has been changed from 2 million to 12000, for easier testing.</span>
 
 <span class="sd">Authors: Costa (https://github.com/vwxyzjn), Elliot (https://github.com/elliottower)</span>
 <span class="sd">"""</span>
@@ -550,7 +551,7 @@ gymnasium&gt;=1.1.0
         <span class="n">help</span><span class="o">=</span><span class="s2">"whether to capture videos of the agent performances (check out `videos` folder)"</span><span class="p">)</span>
 
     <span class="c1"># Algorithm specific arguments</span>
-    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--env-id"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"pong_v3"</span><span class="p">,</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--env-id"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"pong-v3"</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">"the id of the environment"</span><span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--total-timesteps"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">12000</span><span class="p">,</span>  <span class="c1"># CleanRL default: 2000000</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">"total timesteps of the experiments"</span><span class="p">)</span>
@@ -616,18 +617,30 @@ gymnasium&gt;=1.1.0
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
-        <span class="n">x</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]]</span> <span class="o">/=</span> <span class="mf">255.0</span>
+        <span class="c1"># The two agent indicator channels also use the image maximum (255).</span>
+        <span class="n">x</span> <span class="o">/=</span> <span class="mf">255.0</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">critic</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">permute</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">))))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_action_and_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
-        <span class="n">x</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]]</span> <span class="o">/=</span> <span class="mf">255.0</span>
+        <span class="c1"># The two agent indicator channels also use the image maximum (255).</span>
+        <span class="n">x</span> <span class="o">/=</span> <span class="mf">255.0</span>
         <span class="n">hidden</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">network</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">permute</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))</span>
         <span class="n">logits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">actor</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>
         <span class="n">probs</span> <span class="o">=</span> <span class="n">Categorical</span><span class="p">(</span><span class="n">logits</span><span class="o">=</span><span class="n">logits</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">action</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">action</span> <span class="o">=</span> <span class="n">probs</span><span class="o">.</span><span class="n">sample</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">action</span><span class="p">,</span> <span class="n">probs</span><span class="o">.</span><span class="n">log_prob</span><span class="p">(</span><span class="n">action</span><span class="p">),</span> <span class="n">probs</span><span class="o">.</span><span class="n">entropy</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">critic</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>
+
+
+<span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">bootstrap_time_limits</span><span class="p">(</span><span class="n">rewards</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">infos</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="n">gamma</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Use the last observation before same-step autoreset for time limits."""</span>
+    <span class="n">slots</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">truncated</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">terminated</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">slots</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">frames</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">infos</span><span class="p">[</span><span class="s2">"final_obs"</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">slots</span><span class="p">])</span>
+        <span class="n">final_obs</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">rewards</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+        <span class="n">rewards</span><span class="p">[</span><span class="n">slots</span><span class="p">]</span> <span class="o">+=</span> <span class="n">gamma</span> <span class="o">*</span> <span class="n">agent</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="n">final_obs</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
@@ -667,8 +680,8 @@ gymnasium&gt;=1.1.0
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">num_envs</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">args</span><span class="o">.</span><span class="n">num_envs</span> <span class="o">%</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"--num-envs must be a positive multiple of two"</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">make_game</span><span class="p">():</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"atari/</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">env_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_game</span><span class="p">(</span><span class="n">render_mode</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"atari/</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">env_id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="n">render_mode</span><span class="p">)</span>
         <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">MaxObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
         <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameSkipParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
         <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ClipRewardParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">min_reward</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_reward</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -681,10 +694,6 @@ gymnasium&gt;=1.1.0
     <span class="n">envs</span> <span class="o">=</span> <span class="n">SyncParallelVectorEnv</span><span class="p">([</span><span class="n">make_game</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">num_envs</span> <span class="o">//</span> <span class="mi">2</span><span class="p">))</span>
     <span class="n">episode_returns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">envs</span><span class="o">.</span><span class="n">num_envs</span><span class="p">)</span>
     <span class="n">episode_lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">envs</span><span class="o">.</span><span class="n">num_envs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">capture_video</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">"capture_video=True, but RecordVideo is disabled for vectorized PettingZoo environments."</span>
-        <span class="p">)</span>
     <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">envs</span><span class="o">.</span><span class="n">single_action_space</span><span class="p">,</span> <span class="n">gym</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Discrete</span><span class="p">),</span> <span class="p">(</span>
         <span class="s2">"only discrete action space is supported"</span>
     <span class="p">)</span>
@@ -739,6 +748,11 @@ gymnasium&gt;=1.1.0
                 <span class="n">action</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
             <span class="p">)</span>
             <span class="n">rewards</span><span class="p">[</span><span class="n">step</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">reward</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="c1"># Stop GAE at either boundary. Bootstrap only pure truncations</span>
+            <span class="c1"># here, keeping the raw rewards for episode logging.</span>
+            <span class="n">bootstrap_time_limits</span><span class="p">(</span>
+                <span class="n">rewards</span><span class="p">[</span><span class="n">step</span><span class="p">],</span> <span class="n">termination</span><span class="p">,</span> <span class="n">truncation</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">gamma</span>
+            <span class="p">)</span>
             <span class="n">next_obs</span><span class="p">,</span> <span class="n">next_termination</span><span class="p">,</span> <span class="n">next_truncation</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">(</span><span class="n">next_obs</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
                 <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">(</span><span class="n">termination</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
@@ -874,21 +888,15 @@ gymnasium&gt;=1.1.0
             <span class="s2">"charts/SPS"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">global_step</span> <span class="o">/</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start_time</span><span class="p">)),</span> <span class="n">global_step</span>
         <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">record_video</span><span class="p">(</span><span class="n">env_id</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="n">run_name</span><span class="p">,</span> <span class="n">num_frames</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">record_video</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">run_name</span><span class="p">,</span> <span class="n">num_frames</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"Recording video..."</span><span class="p">)</span>
 
         <span class="n">device</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">agent</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="o">.</span><span class="n">device</span>
 
-        <span class="c1"># Create a fresh non-vectorized Atari env with RGB rendering.</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"parallel"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"atari/</span><span class="si">{</span><span class="n">env_id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ColorReductionObservationParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"B"</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">ResizeObservationParallelV2</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">x_size</span><span class="o">=</span><span class="mi">84</span><span class="p">,</span> <span class="n">y_size</span><span class="o">=</span><span class="mi">84</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">FrameStackV3</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="s2">"zeros"</span><span class="p">)</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">wrappers</span><span class="o">.</span><span class="n">AgentIndicatorParallelV1</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">type_only</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-
+        <span class="c1"># Reuse the training pipeline, including frame skip and max pooling.</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">make_game</span><span class="p">(</span><span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
         <span class="n">frames</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">obs</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
-        <span class="n">terminated</span> <span class="o">=</span> <span class="p">{</span><span class="n">agent_name</span><span class="p">:</span> <span class="kc">False</span> <span class="k">for</span> <span class="n">agent_name</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">}</span>
 
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_frames</span><span class="p">):</span>
             <span class="c1"># Use trained agent's policy</span>
@@ -910,7 +918,7 @@ gymnasium&gt;=1.1.0
             <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">frames</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
 
-            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">terminations</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="ow">or</span> <span class="nb">all</span><span class="p">(</span><span class="n">truncations</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
                 <span class="k">break</span>
 
         <span class="n">video_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"runs/</span><span class="si">{</span><span class="n">run_name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">run_name</span><span class="si">}</span><span class="s2">.mp4"</span>
@@ -920,7 +928,7 @@ gymnasium&gt;=1.1.0
         <span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">capture_video</span><span class="p">:</span>
-        <span class="n">record_video</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">env_id</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="n">run_name</span><span class="p">)</span>
+        <span class="n">record_video</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">run_name</span><span class="p">)</span>
 
     <span class="n">envs</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
     <span class="n">writer</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
