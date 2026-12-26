@@ -861,8 +861,8 @@ Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that nu
 
 * **Parameters:**
   * **env** – The AEC environment to wrap.
-  * **min_obs** – Lower bound of the rescaled observations.
-  * **max_obs** – Upper bound of the rescaled observations.
+  * **min_obs** – Finite lower bound of the rescaled observations.
+  * **max_obs** – Finite upper bound of the rescaled observations.
 
 ### *class* pettingzoo.wrappers.RescaleObservationParallelV1(env: [ParallelEnv](../parallel.md#pettingzoo.utils.env.ParallelEnv)[AgentID, ObsType, ActionType], min_obs: float = 0.0, max_obs: float = 1.0)
 
@@ -880,8 +880,8 @@ Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that nu
 
 * **Parameters:**
   * **env** – The parallel environment to wrap.
-  * **min_obs** – Lower bound of the rescaled observations.
-  * **max_obs** – Upper bound of the rescaled observations.
+  * **min_obs** – Finite lower bound of the rescaled observations.
+  * **max_obs** – Finite upper bound of the rescaled observations.
 
 ### *class* pettingzoo.wrappers.ReshapeObservationV1(env: [AECEnv](../aec.md#pettingzoo.utils.env.AECEnv)[AgentID, ObsType, ActionType], shape: tuple[int, ...])
 

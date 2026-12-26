@@ -451,6 +451,10 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_range</span><span class="p">(</span><span class="n">min_obs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">max_obs</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">min_obs</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">max_obs</span><span class="p">),</span> <span class="p">(</span>
+        <span class="s2">"min_obs and max_obs must be finite, "</span>
+        <span class="sa">f</span><span class="s2">"got min_obs=</span><span class="si">{</span><span class="n">min_obs</span><span class="si">}</span><span class="s2"> and max_obs=</span><span class="si">{</span><span class="n">max_obs</span><span class="si">}</span><span class="s2">."</span>
+    <span class="p">)</span>
     <span class="k">assert</span> <span class="n">max_obs</span> <span class="o">&gt;</span> <span class="n">min_obs</span><span class="p">,</span> <span class="p">(</span>
         <span class="sa">f</span><span class="s2">"max_obs must be greater than min_obs, got min_obs=</span><span class="si">{</span><span class="n">min_obs</span><span class="si">}</span><span class="s2"> and max_obs=</span><span class="si">{</span><span class="n">max_obs</span><span class="si">}</span><span class="s2">."</span>
     <span class="p">)</span>
@@ -527,8 +531,8 @@
 <span class="sd">    Ported from SuperSuit's normalize_obs_v0; the version suffix continues that numbering.</span>
 
 <span class="sd">    :param env: The AEC environment to wrap.</span>
-<span class="sd">    :param min_obs: Lower bound of the rescaled observations.</span>
-<span class="sd">    :param max_obs: Upper bound of the rescaled observations.</span>
+<span class="sd">    :param min_obs: Finite lower bound of the rescaled observations.</span>
+<span class="sd">    :param max_obs: Finite upper bound of the rescaled observations.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -590,8 +594,8 @@
 <span class="sd">    Ported from SuperSuit's normalize_obs_v0; the version suffix continues that numbering.</span>
 
 <span class="sd">    :param env: The parallel environment to wrap.</span>
-<span class="sd">    :param min_obs: Lower bound of the rescaled observations.</span>
-<span class="sd">    :param max_obs: Upper bound of the rescaled observations.</span>
+<span class="sd">    :param min_obs: Finite lower bound of the rescaled observations.</span>
+<span class="sd">    :param max_obs: Finite upper bound of the rescaled observations.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
