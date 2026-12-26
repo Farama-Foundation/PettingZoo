@@ -42,7 +42,6 @@ Every page is also available as markdown by replacing the trailing `/` of its UR
 - [Stable-Baselines3 Tutorial](https://pettingzoo.farama.org/tutorials/sb3/index.md): [PPO for Knights-Archers-Zombies](https://pettingzoo.farama.org/tutorials/sb3/kaz.md) and [action masked PPO for Connect Four](https://pettingzoo.farama.org/tutorials/sb3/connect_four.md)
 - [Tianshou Tutorial](https://pettingzoo.farama.org/tutorials/tianshou/index.md): [Basic API usage](https://pettingzoo.farama.org/tutorials/tianshou/beginner.md), [training agents](https://pettingzoo.farama.org/tutorials/tianshou/intermediate.md) and [CLI and logging](https://pettingzoo.farama.org/tutorials/tianshou/advanced.md)
 - [Ray RLlib Tutorial](https://pettingzoo.farama.org/tutorials/rllib/index.md): [PPO for Pistonball](https://pettingzoo.farama.org/tutorials/rllib/pistonball.md) and [DQN for Simple Poker](https://pettingzoo.farama.org/tutorials/rllib/holdem.md)
-- [AgileRL Tutorial](https://pettingzoo.farama.org/tutorials/agilerl/index.md): [DQN with curriculum learning and self-play](https://pettingzoo.farama.org/tutorials/agilerl/DQN.md), [MADDPG](https://pettingzoo.farama.org/tutorials/agilerl/MADDPG.md) and [MATD3](https://pettingzoo.farama.org/tutorials/agilerl/MATD3.md)
 - [LangChain Tutorial](https://pettingzoo.farama.org/tutorials/langchain/index.md): [Creating LLM agents](https://pettingzoo.farama.org/tutorials/langchain/langchain.md) that interact with PettingZoo environments
 
 ## Optional
