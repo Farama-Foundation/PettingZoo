@@ -11,12 +11,12 @@ from pettingzoo.butterfly import (
 )
 from pettingzoo.classic import (
     chess_v7,
-    connect_four_v3,
+    connect_four_v4,
     go_v6,
     leduc_holdem_v4,
     rps_v2,
     texas_holdem_v4,
-    tictactoe_v3,
+    tictactoe_v4,
 )
 from pettingzoo.sisl import multiwalker_v11, pursuit_v6
 
@@ -25,12 +25,12 @@ pygame_envs = [
     knights_archers_zombies_v12,
     pistonball_v6,
     chess_v7,
-    connect_four_v3,
+    connect_four_v4,
     go_v6,
     leduc_holdem_v4,
     rps_v2,
     texas_holdem_v4,
-    tictactoe_v3,
+    tictactoe_v4,
     multiwalker_v11,
     pursuit_v6,
 ]
