@@ -7,7 +7,7 @@ import pytest
 from pettingzoo.butterfly import (
     cooperative_pong_v7,
     knights_archers_zombies_v12,
-    pistonball_v6,
+    pistonball_v7,
 )
 from pettingzoo.classic import (
     chess_v7,
@@ -23,7 +23,7 @@ from pettingzoo.sisl import multiwalker_v11, pursuit_v6
 pygame_envs = [
     cooperative_pong_v7,
     knights_archers_zombies_v12,
-    pistonball_v6,
+    pistonball_v7,
     chess_v7,
     connect_four_v4,
     go_v6,

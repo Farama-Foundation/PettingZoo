@@ -21,10 +21,6 @@ from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
 def make_env(env_id, **env_kwargs):
-    # Pistonball v6 skips drawing the observation surface in headless None mode.
-    if env_kwargs.get("render_mode") is None:
-        env_kwargs["render_mode"] = "rgb_array"
-
     def make_game():
         env = make("parallel", env_id, **env_kwargs)
 
@@ -113,7 +109,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
 
 
 if __name__ == "__main__":
-    env_id = "butterfly/pistonball-v6"
+    env_id = "butterfly/pistonball-v7"
 
     env_kwargs = {
         "n_pistons": 20,

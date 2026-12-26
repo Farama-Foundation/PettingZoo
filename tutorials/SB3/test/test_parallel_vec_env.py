@@ -52,7 +52,7 @@ def test_pistonball_workers():
         "make_env"
     ]
     env = make_env(
-        "butterfly/pistonball-v6", n_pistons=5, continuous=True, max_cycles=2
+        "butterfly/pistonball-v7", n_pistons=5, continuous=True, max_cycles=2
     )
     try:
         assert isinstance(env.vector, AsyncParallelVectorEnv)
