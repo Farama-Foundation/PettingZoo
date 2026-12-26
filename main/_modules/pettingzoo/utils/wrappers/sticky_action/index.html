@@ -564,6 +564,9 @@
 <span class="sd">    a later episode repeated. The remembered action is a deep copy, so reusing an</span>
 <span class="sd">    action buffer between steps does not defeat the wrapper.</span>
 
+<span class="sd">    Repeat decisions follow the environment's agent order, so changing the</span>
+<span class="sd">    insertion order of the action dictionary does not reassign random draws.</span>
+
 <span class="sd">    Seeding follows the usual PettingZoo pattern: :meth:`reset` reseeds from the</span>
 <span class="sd">    seed it is given, which means ``reset(seed=None)`` starts a fresh unseeded</span>
 <span class="sd">    stream. Pass a seed on every reset if you want a whole multi-episode run to</span>
@@ -616,11 +619,19 @@
         <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
         <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
     <span class="p">]:</span>
-        <span class="n">actions</span> <span class="o">=</span> <span class="p">{</span>
-            <span class="n">agent</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sticky_action</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">action</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">agent</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">actions</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="c1"># Keep the same order in the forwarded dict in case the environment</span>
+        <span class="c1"># uses it to build its next list of agents.</span>
+        <span class="n">sticky_actions</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">agent</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sticky_action</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">actions</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="p">,</span> <span class="s2">"agents"</span><span class="p">,</span> <span class="p">())</span>
+            <span class="k">if</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">actions</span>
         <span class="p">}</span>
-        <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+        <span class="c1"># Let the environment handle unexpected keys and steps before reset.</span>
+        <span class="k">for</span> <span class="n">agent</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">actions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">sticky_actions</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">action</span><span class="p">)</span>
+        <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span>
+            <span class="n">sticky_actions</span>
+        <span class="p">)</span>
         <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_prev_actions</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">terminations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">or</span> <span class="n">truncations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prev_actions</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span>

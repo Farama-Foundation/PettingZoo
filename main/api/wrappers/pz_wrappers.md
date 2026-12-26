@@ -43,7 +43,8 @@ env = aec_to_parallel(env)
 Converts a Parallel environment to an AEC environment.
 
 In the case of an existing AEC environment wrapped using a aec_to_parallel_wrapper, this function will return the original AEC environment.
-Otherwise, it will apply the parallel_to_aec_wrapper to convert the environment.
+Otherwise, parallel_to_aec_wrapper collects actions until all agents have acted.
+It copies pending actions so a policy can reuse its output buffer between turns.
 
 Any parallel environment can be efficiently converted to an AEC environment with the `parallel_to_aec` wrapper.
 
@@ -1039,6 +1040,9 @@ the memory: an environment that auto-resets underneath it, such as
 `MultiEpisodeParallelEnv` on the inside, can still have the first action of
 a later episode repeated. The remembered action is a deep copy, so reusing an
 action buffer between steps does not defeat the wrapper.
+
+Repeat decisions follow the environment’s agent order, so changing the
+insertion order of the action dictionary does not reassign random draws.
 
 Seeding follows the usual PettingZoo pattern: `reset()` reseeds from the
 seed it is given, which means `reset(seed=None)` starts a fresh unseeded

@@ -509,7 +509,8 @@
 <span class="w">    </span><span class="sd">"""Converts a Parallel environment to an AEC environment.</span>
 
 <span class="sd">    In the case of an existing AEC environment wrapped using a `aec_to_parallel_wrapper`, this function will return the original AEC environment.</span>
-<span class="sd">    Otherwise, it will apply the `parallel_to_aec_wrapper` to convert the environment.</span>
+<span class="sd">    Otherwise, `parallel_to_aec_wrapper` collects actions until all agents have acted.</span>
+<span class="sd">    It copies pending actions so a policy can reuse its output buffer between turns.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">par_env</span><span class="p">,</span> <span class="n">aec_to_parallel_wrapper</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">par_env</span><span class="o">.</span><span class="n">aec_env</span>
@@ -810,8 +811,8 @@
             <span class="k">assert</span> <span class="n">action</span> <span class="ow">is</span> <span class="kc">None</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_was_dead_step</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
             <span class="k">return</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_actions</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span><span class="p">]</span> <span class="o">=</span> <span class="n">action</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">is_last</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_actions</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span><span class="p">]</span> <span class="o">=</span> <span class="n">action</span>
             <span class="n">obss</span><span class="p">,</span> <span class="n">rews</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_actions</span><span class="p">)</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_observations</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="n">obss</span><span class="p">)</span>
@@ -835,6 +836,9 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_deads_step_first</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># The caller may reuse a buffer, even inside a Dict or Tuple action,</span>
+            <span class="c1"># before the last agent triggers the parallel step.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_actions</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">is_first</span><span class="p">():</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_clear_rewards</span><span class="p">()</span>
 
