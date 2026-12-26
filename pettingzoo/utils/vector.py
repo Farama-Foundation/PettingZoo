@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import os
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from copy import deepcopy
@@ -586,6 +587,8 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
         autoreset_mode: str | AutoresetMode = AutoresetMode.SAME_STEP,
         copy: bool = True,
     ) -> None:
+        # Gymnasium may finalize partially initialized runners.
+        self.closed = True
         if not env_fns:
             raise ValueError("Expected at least 1 environment factory in 'env_fns'.")
 
@@ -597,23 +600,24 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
             possible_agents, obs_space, act_space, state_space = (
                 _verify_homogeneous_envs(envs)
             )
+
+            self.env_fns = list(env_fns)
+            self.envs = envs
+            super().__init__(
+                num_worlds=len(envs),
+                possible_agents=possible_agents,
+                single_obs_space=obs_space,
+                single_act_space=act_space,
+                single_state_space=state_space,
+                env_metadata=getattr(envs[0], "metadata", {}),
+                render_mode=getattr(envs[0], "render_mode", None),
+                autoreset_mode=autoreset_mode,
+                copy=copy,
+            )
         except Exception:
+            self.closed = True
             _close_envs_quietly(envs)
             raise
-
-        self.env_fns = list(env_fns)
-        self.envs = envs
-        super().__init__(
-            num_worlds=len(envs),
-            possible_agents=possible_agents,
-            single_obs_space=obs_space,
-            single_act_space=act_space,
-            single_state_space=state_space,
-            env_metadata=getattr(envs[0], "metadata", {}),
-            render_mode=getattr(envs[0], "render_mode", None),
-            autoreset_mode=autoreset_mode,
-            copy=copy,
-        )
 
     @override
     def reset(
@@ -719,7 +723,9 @@ def _async_worker(
     envs: list[ParallelEnv[Any, Any, Any]] = []
     try:
         env_fns = cloudpickle.loads(pickled_fns)
-        envs = [fn() for fn in env_fns]
+        # Retain earlier worlds for cleanup if a later factory raises.
+        for fn in env_fns:
+            envs.append(fn())
         spec = _verify_homogeneous_envs(envs, world_offset=world_offset)
         possible_agents, _, _, state_space = spec
         has_state = state_space is not None
@@ -822,6 +828,8 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         copy: bool = True,
         context: str = "spawn",
     ) -> None:
+        # Gymnasium may finalize partially initialized runners.
+        self.closed = True
         if not env_fns:
             raise ValueError("Expected at least 1 environment factory in 'env_fns'.")
 
@@ -844,15 +852,20 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         try:
             worker_specs: list[tuple[_WorldSpec, dict[str, Any], str | None]] = []
             for sl in self._world_slices:
-                parent_pipe, child_pipe = mp_ctx.Pipe()
                 pickled_fns = cloudpickle.dumps(self.env_fns[sl])
+                parent_pipe, child_pipe = mp_ctx.Pipe()
                 proc = mp_ctx.Process(
                     target=_async_worker,
                     args=(child_pipe, pickled_fns, mode, sl.start),
                     daemon=True,
                 )
-                proc.start()
-                child_pipe.close()
+                try:
+                    proc.start()
+                except Exception:
+                    parent_pipe.close()
+                    raise
+                finally:
+                    child_pipe.close()
                 self._parent_pipes.append(parent_pipe)
                 self._processes.append(proc)
 
@@ -867,22 +880,23 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
                 self._world_slices[1:], worker_specs[1:]
             ):
                 _check_world_spec_match(reference_spec, worker_spec, sl.start)
+
+            possible_agents, obs_space, act_space, state_space = reference_spec
+            super().__init__(
+                num_worlds=num_worlds,
+                possible_agents=possible_agents,
+                single_obs_space=obs_space,
+                single_act_space=act_space,
+                single_state_space=state_space,
+                env_metadata=env_metadata,
+                render_mode=render_mode,
+                autoreset_mode=mode,
+                copy=copy,
+            )
         except Exception:
+            self.closed = True
             self._shutdown_workers(timeout=2.0)
             raise
-
-        possible_agents, obs_space, act_space, state_space = reference_spec
-        super().__init__(
-            num_worlds=num_worlds,
-            possible_agents=possible_agents,
-            single_obs_space=obs_space,
-            single_act_space=act_space,
-            single_state_space=state_space,
-            env_metadata=env_metadata,
-            render_mode=render_mode,
-            autoreset_mode=mode,
-            copy=copy,
-        )
 
     def _recv_packet(self, pipe: Any) -> tuple[str, Any]:
         """Receive a message from a worker pipe or raises on worker crash."""
@@ -1019,37 +1033,32 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         return outputs
 
     def _shutdown_workers(self, timeout: float = 5.0) -> None:
-        """Close pipes and terminates worker subprocesses cleanly."""
-        if getattr(self, "_pending_step", False):
-            for pipe in getattr(self, "_parent_pipes", []):
-                try:
-                    pipe.recv()
-                except Exception:
-                    pass
-            self._pending_step = False
+        """Bound shutdown even when an outstanding step never returns."""
+        deadline = time.monotonic() + max(0.0, timeout)
+        # Queue close behind any in-flight step, then drain replies. Waiting on
+        # recv() unconditionally would bypass the join timeout for a stuck env.
+        for pipe in self._parent_pipes:
+            try:
+                pipe.send(("close", None))
+            except OSError:
+                pass
 
-        for pipe, proc in zip(
-            getattr(self, "_parent_pipes", []), getattr(self, "_processes", [])
-        ):
-            if proc.is_alive():
-                try:
-                    pipe.send(("close", None))
-                    pipe.recv()
-                except Exception:
-                    pass
-
-        for proc in getattr(self, "_processes", []):
-            proc.join(timeout=timeout)
+        for pipe, proc in zip(self._parent_pipes, self._processes):
+            try:
+                while proc.is_alive() and pipe.poll(
+                    max(0.0, deadline - time.monotonic())
+                ):
+                    pipe.recv_bytes()
+            except (EOFError, OSError):
+                pass
+            finally:
+                pipe.close()
+            proc.join(timeout=max(0.0, deadline - time.monotonic()))
             if proc.is_alive():
                 proc.terminate()
                 proc.join(timeout=1.0)
 
-        for pipe in getattr(self, "_parent_pipes", []):
-            try:
-                pipe.close()
-            except Exception:
-                pass
-
+        self._pending_step = False
         self._parent_pipes = []
         self._processes = []
 
