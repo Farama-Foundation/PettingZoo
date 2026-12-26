@@ -219,12 +219,12 @@ EnvLogger provides functionality for common warnings and errors for environments
    :undoc-members:
 ```
 
-### Vectorized Parallel Environments
+## Vectorized Parallel Environments
 
 `SyncParallelVectorEnv` and `AsyncParallelVectorEnv` (under `pettingzoo.utils.vector`) wrap `E` homogeneous [Parallel](/api/parallel/) environments with `N` agents each as a standard Gymnasium `VectorEnv` with `num_envs = E * N`.
 
 * **Slot Ordering & Seeding**: Slots are ordered world-major, then `possible_agents`-minor (`world_idx * agents_per_world + agent_offset`). Passing an integer `seed` seeds world `i` with `seed + i`.
-* **Early Agent Exit**: Vectorized environments must keep the full `possible_agents` set active throughout an episode. Wrap environments where agents can terminate early with [BlackDeathParallelV4](/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.BlackDeathParallelV4).
+* **Early Agent Exit**: Vectorized environments must keep the full `possible_agents` set active throughout an episode. Wrap environments where agents can terminate early with {py:class}`~pettingzoo.wrappers.BlackDeathParallelV4`.
 * **Autoreset Modes**: Supports `AutoresetMode.SAME_STEP` (`"same_step"`, default — resets finished worlds immediately and exposes `final_obs`, `final_info`, and `final_state`/`_final_state` in `infos`) and `AutoresetMode.NEXT_STEP` (`"next_step"`).
 * **CTDE & World Inspection**: Exposes `num_worlds`, `agents_per_world`, `state_space`, `states()` (batched `(E, ...)` global states when the underlying environment defines `state_space`), `call()`, and `get_attr()`.
 
@@ -243,12 +243,12 @@ obs, rewards, terminations, truncations, infos = vec.step(actions)
 vec.close()
 ```
 
-Multiprocess sharded usage (`AsyncParallelVectorEnv`) with `BlackDeathParallelV4` and CTDE `states()`:
+To run two games in separate processes, save this example as a Python script. The default `spawn` start method imports the script in each worker. The main guard prevents workers from creating more workers. Each game has a single global state for centralized training.
 
 ```python
 from pettingzoo import make
 from pettingzoo.utils.vector import AsyncParallelVectorEnv
-from pettingzoo.utils.wrappers import BlackDeathParallelV4
+from pettingzoo.wrappers import BlackDeathParallelV4
 
 
 def make_env():
@@ -257,15 +257,16 @@ def make_env():
     )
 
 
-vec = AsyncParallelVectorEnv([make_env, make_env], num_workers=2)
-obs, infos = vec.reset(seed=42)
-actions = vec.action_space.sample()
-obs, rewards, terminations, truncations, infos = vec.step(actions)
-global_states = vec.states()
-vec.close()
+if __name__ == "__main__":
+    vec = AsyncParallelVectorEnv([make_env, make_env], num_workers=2)
+    try:
+        obs, infos = vec.reset(seed=42)
+        actions = vec.action_space.sample()
+        obs, rewards, terminations, truncations, infos = vec.step(actions)
+        global_states = vec.states()
+    finally:
+        vec.close()
 ```
-
-Note: on Windows and macOS (`context="spawn"`), guard scripts that create `AsyncParallelVectorEnv` with `if __name__ == "__main__":`.
 
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.vector
