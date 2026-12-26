@@ -71,3 +71,11 @@ def test_custom_wrapper_can_read_inner_space_mapping():
     assert CustomWrapper(base).observation_space("player") is base.observation_space(
         "player"
     )
+
+
+def test_black_death_mapping_uses_the_advertised_bounds():
+    inner = ParallelSpaces()
+    inner.observation_spaces["player"] = Box(1, 2, shape=(3,), dtype=np.float32)
+    env = wrappers.BlackDeathParallelV4(inner)
+    assert env.observation_spaces["player"] is env.observation_space("player")
+    assert np.all(inner.observation_spaces["player"].low == 1)
