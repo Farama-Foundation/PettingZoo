@@ -472,6 +472,37 @@
         <span class="n">DISABLED</span> <span class="o">=</span> <span class="s2">"Disabled"</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_same_space</span><span class="p">(</span>
+    <span class="n">left</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">right</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Space</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Compare Box bounds exactly, including inside structured spaces."""</span>
+    <span class="k">if</span> <span class="n">left</span> <span class="ow">is</span> <span class="n">right</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">):</span>
+        <span class="c1"># Box equality uses allclose, which can accept endpoints outside the</span>
+        <span class="c1"># declared batch space (even when the bounds are integers).</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">left</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">right</span><span class="o">.</span><span class="n">dtype</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">low</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">high</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Dict</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">spaces</span><span class="p">)</span> <span class="o">==</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">right</span><span class="o">.</span><span class="n">spaces</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">_same_space</span><span class="p">(</span><span class="n">left</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">right</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">left</span><span class="o">.</span><span class="n">spaces</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Tuple</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="nb">isinstance</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">Tuple</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">spaces</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">right</span><span class="o">.</span><span class="n">spaces</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">_same_space</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">spaces</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">spaces</span><span class="p">))</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">left</span> <span class="o">==</span> <span class="n">right</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_validate_world</span><span class="p">(</span>
     <span class="n">env</span><span class="p">:</span> <span class="n">ParallelEnv</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span>
@@ -488,17 +519,20 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">possible_agents</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ParallelEnv must define a non-empty 'possible_agents' list."</span><span class="p">)</span>
 
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">possible_agents</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">possible_agents</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Each entry in possible_agents must be unique."</span><span class="p">)</span>
+
     <span class="n">first_agent</span> <span class="o">=</span> <span class="n">possible_agents</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">obs_space</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">(</span><span class="n">first_agent</span><span class="p">)</span>
     <span class="n">act_space</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">first_agent</span><span class="p">)</span>
 
     <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">possible_agents</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="k">if</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span> <span class="o">!=</span> <span class="n">obs_space</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_space</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">(</span><span class="n">agent</span><span class="p">),</span> <span class="n">obs_space</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="s2">"All agents must share an identical observation_space; "</span>
                 <span class="sa">f</span><span class="s2">"mismatch for agent </span><span class="si">{</span><span class="n">agent</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">obs_space</span><span class="si">}</span><span class="s2">."</span>
             <span class="p">)</span>
-        <span class="k">if</span> <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span> <span class="o">!=</span> <span class="n">act_space</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_space</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">),</span> <span class="n">act_space</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="s2">"All agents must share an identical action_space; "</span>
                 <span class="sa">f</span><span class="s2">"mismatch for agent </span><span class="si">{</span><span class="n">agent</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">act_space</span><span class="si">}</span><span class="s2">."</span>
@@ -994,11 +1028,11 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"World </span><span class="si">{</span><span class="n">world_idx</span><span class="si">}</span><span class="s2"> possible_agents </span><span class="si">{</span><span class="n">act_agents</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">exp_agents</span><span class="si">}</span><span class="s2">."</span>
         <span class="p">)</span>
-    <span class="k">if</span> <span class="n">act_obs</span> <span class="o">!=</span> <span class="n">exp_obs</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_space</span><span class="p">(</span><span class="n">act_obs</span><span class="p">,</span> <span class="n">exp_obs</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"World </span><span class="si">{</span><span class="n">world_idx</span><span class="si">}</span><span class="s2"> observation_space </span><span class="si">{</span><span class="n">act_obs</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">exp_obs</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">act_act</span> <span class="o">!=</span> <span class="n">exp_act</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_space</span><span class="p">(</span><span class="n">act_act</span><span class="p">,</span> <span class="n">exp_act</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"World </span><span class="si">{</span><span class="n">world_idx</span><span class="si">}</span><span class="s2"> action_space </span><span class="si">{</span><span class="n">act_act</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">exp_act</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">act_state</span> <span class="o">!=</span> <span class="n">exp_state</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">_same_space</span><span class="p">(</span><span class="n">act_state</span><span class="p">,</span> <span class="n">exp_state</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"World </span><span class="si">{</span><span class="n">world_idx</span><span class="si">}</span><span class="s2"> state_space </span><span class="si">{</span><span class="n">act_state</span><span class="si">}</span><span class="s2"> != </span><span class="si">{</span><span class="n">exp_state</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
 
 
