@@ -441,7 +441,7 @@
 
 <span class="sd">This environment is part of the &lt;a href='..'&gt;classic environments&lt;/a&gt;. Please read that page first for general information.</span>
 
-<span class="sd">| Creation           | `make("aec", "classic/chess-v6")`  |</span>
+<span class="sd">| Creation           | `make("aec", "classic/chess-v7")`  |</span>
 <span class="sd">|--------------------|------------------------------------|</span>
 <span class="sd">| Actions            | Discrete                           |</span>
 <span class="sd">| Parallel API       | Yes                                |</span>
@@ -463,17 +463,17 @@
 <span class="sd">Like AlphaZero, the main observation space is an 8x8 image representing the board. It has 111 channels representing:</span>
 
 <span class="sd">* Channels 0 - 3: Castling rights:</span>
-<span class="sd">  * Channel 0: All ones if white can castle queenside</span>
-<span class="sd">  * Channel 1: All ones if white can castle kingside</span>
-<span class="sd">  * Channel 2: All ones if black can castle queenside</span>
-<span class="sd">  * Channel 3: All ones if black can castle kingside</span>
-<span class="sd">* Channel 4: Is black or white</span>
-<span class="sd">* Channel 5: A move clock counting up to the 50 move rule. Represented by a single channel where the *n* th element in the flattened channel is set if there has been *n* moves</span>
+<span class="sd">  * Channel 0: All ones if the observing player can castle queenside</span>
+<span class="sd">  * Channel 1: All ones if the observing player can castle kingside</span>
+<span class="sd">  * Channel 2: All ones if the opponent can castle queenside</span>
+<span class="sd">  * Channel 3: All ones if the opponent can castle kingside</span>
+<span class="sd">* Channel 4: All ones if the observing player is black (`player_1`)</span>
+<span class="sd">* Channel 5: A move clock counting up to the 50 move rule. Represented by a single channel where the *n* th element (counting from 0) in the flattened channel is set if there have been *n* moves since the last capture or pawn move, i.e. *n* is the half-move clock divided by 2 and rounded down</span>
 <span class="sd">* Channel 6: All ones to help neural networks find board edges in padded convolutions</span>
-<span class="sd">* Channel 7 - 18: One channel for each piece type and player color combination. For example, there is a specific channel that represents black knights. An index of this channel is set to 1 if a black knight is in the corresponding spot on the game board, otherwise, it is set to 0.</span>
+<span class="sd">* Channel 7 - 18: One channel for each piece type and player combination. Channels 7 - 12 hold the observing player's pawns, knights, bishops, rooks, queens and king, and channels 13 - 18 the opponent's. For example, an index of channel 14 is set to 1 if one of the opponent's knights is in the corresponding spot on the game board, otherwise, it is set to 0.</span>
 <span class="sd">Similar to LeelaChessZero, en passant possibilities are represented by displaying the vulnerable pawn on the 8th row instead of the 5th.</span>
 <span class="sd">* Channel 19: represents whether a position has been seen before (whether a position is a 2-fold repetition)</span>
-<span class="sd">* Channel 20 - 111 represents the previous 7 boards, with each board represented by 13 channels. The latest board occupies the first 13 channels, followed by the second latest board, and so on. These 13 channels correspond to channels 7 - 20.</span>
+<span class="sd">* Channel 20 - 110 represents the previous 7 boards, with each board represented by 13 channels. The latest board occupies the first 13 channels, followed by the second latest board, and so on. These 13 channels correspond to channels 7 - 19. Boards from before the start of the game are all zeros.</span>
 
 
 <span class="sd">Similar to AlphaZero, our observation space follows a stacking approach, where it accumulates the previous 8 board observations.</span>
@@ -525,6 +525,7 @@
 
 <span class="sd">### Version History</span>
 
+<span class="sd">* v7: Fixed the observation: added the start position to the board history, made the move clock channel the same for both players, and fixed the order of the castling channels (unreleased)</span>
 <span class="sd">* v6: Fixed wrong player starting first, check for insufficient material/50-turn rule/three fold repetition (1.23.2)</span>
 <span class="sd">* v5: Changed python-chess version to version 1.7 (1.13.1)</span>
 <span class="sd">* v4: Changed observation space to proper AlphaZero style frame stacking (1.11.0)</span>
@@ -568,7 +569,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">raw_env</span><span class="p">(</span><span class="n">AECEnv</span><span class="p">,</span> <span class="n">EzPickle</span><span class="p">):</span>
     <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"render_modes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"ansi"</span><span class="p">,</span> <span class="s2">"rgb_array"</span><span class="p">],</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"chess_v6"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"chess_v7"</span><span class="p">,</span>
         <span class="s2">"is_parallelizable"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"render_fps"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
     <span class="p">}</span>
@@ -660,8 +661,8 @@
         <span class="n">observation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dstack</span><span class="p">((</span><span class="n">observation</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:</span><span class="mi">7</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">board_history</span><span class="p">))</span>
         <span class="c1"># We need to swap the white 6 channels with black 6 channels</span>
         <span class="k">if</span> <span class="n">current_index</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="c1"># 1. Mirror the board</span>
-            <span class="n">observation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">observation</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="c1"># 1. Mirror the boards. Channels 0 - 6 already are from black's perspective.</span>
+            <span class="n">observation</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">7</span><span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">observation</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">7</span><span class="p">:],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
             <span class="c1"># 2. Swap the white 6 channels with the black 6 channels</span>
             <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">):</span>
                 <span class="n">tmp</span> <span class="o">=</span> <span class="n">observation</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">13</span> <span class="o">*</span> <span class="n">i</span> <span class="o">-</span> <span class="mi">6</span> <span class="p">:</span> <span class="mi">13</span> <span class="o">*</span> <span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -696,7 +697,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">truncations</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">infos</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">{}</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">}</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">board_history</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">104</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="c1"># The current board followed by the previous 7 (all zeros before the game starts)</span>
+        <span class="n">start_board</span> <span class="o">=</span> <span class="n">chess_utils</span><span class="o">.</span><span class="n">get_observation</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">board</span><span class="p">,</span> <span class="n">player</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">board_history</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dstack</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">start_board</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">7</span><span class="p">:],</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">91</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">))</span>
+        <span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">render_mode</span> <span class="o">==</span> <span class="s2">"human"</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">render</span><span class="p">()</span></div>

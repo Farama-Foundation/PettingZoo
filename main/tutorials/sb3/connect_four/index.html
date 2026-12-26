@@ -701,7 +701,7 @@ sb3-contrib&gt;=2.0.0
 <span class="n">MEDIUM_ENVS</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"classic/hanabi-v5"</span><span class="p">,</span>  <span class="c1"># even with 10x as many steps, total score seems to always be tied between the two agents</span>
     <span class="s2">"classic/texas_holdem-v4"</span><span class="p">,</span>  <span class="c1"># this performs poorly with updates to SB3 wrapper</span>
-    <span class="s2">"classic/chess-v6"</span><span class="p">,</span>  <span class="c1"># difficult to train because games take so long, performance varies heavily</span>
+    <span class="s2">"classic/chess-v7"</span><span class="p">,</span>  <span class="c1"># difficult to train because games take so long, performance varies heavily</span>
 <span class="p">]</span>
 
 <span class="k">if</span> <span class="n">find_spec</span><span class="p">(</span><span class="s2">"pyspiel"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># Hanabi needs open_spiel (Python &gt;= 3.11)</span>
