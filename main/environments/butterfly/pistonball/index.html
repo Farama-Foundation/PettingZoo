@@ -530,7 +530,8 @@ time-penalty (default: -0.1)  added to the distance-based reward at each time-st
 <p><code class="docutils literal notranslate"><span class="pre">n_pistons</span></code>: The number of pistons (agents) in the environment.</p>
 <p><code class="docutils literal notranslate"><span class="pre">time_penalty</span></code>: Amount of reward added to each piston each time step. Higher values mean higher weight towards getting the ball across the screen to terminate the game.</p>
 <p><code class="docutils literal notranslate"><span class="pre">continuous</span></code>:  If true, piston action is a real value between -1 and 1 which is added to the piston height. If False, then action is a discrete value to move a unit up or down.</p>
-<p><code class="docutils literal notranslate"><span class="pre">random_drop</span></code>:  If True, ball will initially spawn in a random x value. If False, ball will always spawn at x=800</p>
+<p><code class="docutils literal notranslate"><span class="pre">random_drop</span></code>:  If True, the ball spawns at a random position up to 30 pixels left or right and up to 15 pixels up or down from where it spawns when False. If False, the ball always spawns at the same position
+near the right wall, which depends on <code class="docutils literal notranslate"><span class="pre">n_pistons</span></code> (the ball’s center is at x=770 for the default 20 pistons)</p>
 <p><code class="docutils literal notranslate"><span class="pre">random_rotate</span></code>:  If True, ball will spawn with a random angular momentum</p>
 <p><code class="docutils literal notranslate"><span class="pre">ball_mass</span></code>:  Sets the mass of the ball physics object</p>
 <p><code class="docutils literal notranslate"><span class="pre">ball_friction</span></code>:  Sets the friction of the ball physics object</p>

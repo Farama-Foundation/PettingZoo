@@ -492,7 +492,7 @@
 <span class="sd">make("aec", "classic/rps-v2", num_actions=3, max_cycles=15)</span>
 <span class="sd">```</span>
 
-<span class="sd">`num_actions`:  number of actions applicable in the game. The default value is 3 for the game of Rock, Paper, Scissors. This argument must be an integer greater than 3 and with odd parity. If the value given is 5, the game is expanded to Rock, Paper, Scissors, Lizard, Spock.</span>
+<span class="sd">`num_actions`:  number of actions applicable in the game. The default value is 3 for the game of Rock, Paper, Scissors. This argument must be an odd integer greater than or equal to 3. If the value given is 5, the game is expanded to Rock, Paper, Scissors, Lizard, Spock.</span>
 
 <span class="sd">`max_cycles`:  after max_cycles steps all agents will return done.</span>
 
@@ -513,7 +513,7 @@
 <span class="sd">#### Expanded Game</span>
 
 <span class="sd">If the number of actions required in the game is greater than 3, the observation is still the last opponent action and its space is a scalar with 1 + n possible values, where n is the number of actions. The observation will as well be None until both players have acted and the largest possible</span>
-<span class="sd">scalar value for the space, 1 + n, represents no action taken yet. The additional actions are encoded in increasing order starting from the 0 Rock action. If 5 actions are required the game is expanded to Rock, Paper, Scissors, Lizard, Spock. The following table shows an example of an observation</span>
+<span class="sd">scalar value for the space, n, represents no action taken yet. The additional actions are encoded in increasing order starting from the 0 Rock action. If 5 actions are required the game is expanded to Rock, Paper, Scissors, Lizard, Spock. The following table shows an example of an observation</span>
 <span class="sd">space with 7 possible actions.</span>
 
 <span class="sd">| Value  |  Observation |</span>
@@ -521,8 +521,8 @@
 <span class="sd">| 0      | Rock         |</span>
 <span class="sd">| 1      | Paper        |</span>
 <span class="sd">| 2      | Scissors     |</span>
-<span class="sd">| 3      | Lizard       |</span>
-<span class="sd">| 4      | Spock        |</span>
+<span class="sd">| 3      | Spock        |</span>
+<span class="sd">| 4      | Lizard       |</span>
 <span class="sd">| 5      | Action_6     |</span>
 <span class="sd">| 6      | Action_7     |</span>
 <span class="sd">| 7      | None         |</span>
@@ -541,15 +541,15 @@
 
 <span class="sd">#### Expanded Game</span>
 
-<span class="sd">The action space is a scalar value with n possible values, where n is the number of additional action pairs. The values for 7 possible actions are encoded as in the following table.</span>
+<span class="sd">The action space is a scalar value with n possible values, where n is the number of actions. The values for 7 possible actions are encoded as in the following table.</span>
 
 <span class="sd">| Value  |  Action |</span>
 <span class="sd">| :----: | :---------:  |</span>
 <span class="sd">| 0      | Rock         |</span>
 <span class="sd">| 1      | Paper        |</span>
 <span class="sd">| 2      | Scissors     |</span>
-<span class="sd">| 3      | Lizard       |</span>
-<span class="sd">| 4      | Spock        |</span>
+<span class="sd">| 3      | Spock        |</span>
+<span class="sd">| 4      | Lizard       |</span>
 <span class="sd">| 5      | Action_6     |</span>
 <span class="sd">| 6      | Action_7     |</span>
 
@@ -644,12 +644,12 @@
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">max_cycles</span> <span class="o">=</span> <span class="n">max_cycles</span>
 
-        <span class="c1"># number of actions must be odd and greater than 3</span>
+        <span class="c1"># number of actions must be odd and at least 3</span>
         <span class="k">assert</span> <span class="n">num_actions</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"The number of actions must be equal or greater than 3."</span>
         <span class="k">assert</span> <span class="n">num_actions</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"The number of actions must be an odd number."</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_moves</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ROCK"</span><span class="p">,</span> <span class="s2">"PAPER"</span><span class="p">,</span> <span class="s2">"SCISSORS"</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">num_actions</span> <span class="o">&gt;</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="c1"># expand to lizard, spock for first extra action pair</span>
+            <span class="c1"># expand to spock, lizard for first extra action pair</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_moves</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="s2">"SPOCK"</span><span class="p">,</span> <span class="s2">"LIZARD"</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">action</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_actions</span> <span class="o">-</span> <span class="mi">5</span><span class="p">):</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_moves</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ACTION_</span><span class="si">{</span><span class="n">action</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">6</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>

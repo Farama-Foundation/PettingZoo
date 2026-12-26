@@ -514,7 +514,7 @@ other half. The most common expansion of this game is <a class="reference extern
 <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/rps-v2"</span><span class="p">,</span> <span class="n">num_actions</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">max_cycles</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">num_actions</span></code>:  number of actions applicable in the game. The default value is 3 for the game of Rock, Paper, Scissors. This argument must be an integer greater than 3 and with odd parity. If the value given is 5, the game is expanded to Rock, Paper, Scissors, Lizard, Spock.</p>
+<p><code class="docutils literal notranslate"><span class="pre">num_actions</span></code>:  number of actions applicable in the game. The default value is 3 for the game of Rock, Paper, Scissors. This argument must be an odd integer greater than or equal to 3. If the value given is 5, the game is expanded to Rock, Paper, Scissors, Lizard, Spock.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_cycles</span></code>:  after max_cycles steps all agents will return done.</p>
 </section>
 <section id="observation-space">
@@ -550,7 +550,7 @@ Therefore, 3 represents no action taken yet. Rock is represented with 0, paper w
 <section id="expanded-game">
 <h3>Expanded Game<a class="headerlink" href="#expanded-game" title="Link to this heading">¶</a></h3>
 <p>If the number of actions required in the game is greater than 3, the observation is still the last opponent action and its space is a scalar with 1 + n possible values, where n is the number of actions. The observation will as well be None until both players have acted and the largest possible
-scalar value for the space, 1 + n, represents no action taken yet. The additional actions are encoded in increasing order starting from the 0 Rock action. If 5 actions are required the game is expanded to Rock, Paper, Scissors, Lizard, Spock. The following table shows an example of an observation
+scalar value for the space, n, represents no action taken yet. The additional actions are encoded in increasing order starting from the 0 Rock action. If 5 actions are required the game is expanded to Rock, Paper, Scissors, Lizard, Spock. The following table shows an example of an observation
 space with 7 possible actions.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -570,10 +570,10 @@ space with 7 possible actions.</p>
 <td class="text-center"><p>Scissors</p></td>
 </tr>
 <tr class="row-odd"><td class="text-center"><p>3</p></td>
-<td class="text-center"><p>Lizard</p></td>
+<td class="text-center"><p>Spock</p></td>
 </tr>
 <tr class="row-even"><td class="text-center"><p>4</p></td>
-<td class="text-center"><p>Spock</p></td>
+<td class="text-center"><p>Lizard</p></td>
 </tr>
 <tr class="row-odd"><td class="text-center"><p>5</p></td>
 <td class="text-center"><p>Action_6</p></td>
@@ -617,7 +617,7 @@ space with 7 possible actions.</p>
 </section>
 <section id="id3">
 <h3>Expanded Game<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
-<p>The action space is a scalar value with n possible values, where n is the number of additional action pairs. The values for 7 possible actions are encoded as in the following table.</p>
+<p>The action space is a scalar value with n possible values, where n is the number of actions. The values for 7 possible actions are encoded as in the following table.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -636,10 +636,10 @@ space with 7 possible actions.</p>
 <td class="text-center"><p>Scissors</p></td>
 </tr>
 <tr class="row-odd"><td class="text-center"><p>3</p></td>
-<td class="text-center"><p>Lizard</p></td>
+<td class="text-center"><p>Spock</p></td>
 </tr>
 <tr class="row-even"><td class="text-center"><p>4</p></td>
-<td class="text-center"><p>Spock</p></td>
+<td class="text-center"><p>Lizard</p></td>
 </tr>
 <tr class="row-odd"><td class="text-center"><p>5</p></td>
 <td class="text-center"><p>Action_6</p></td>
