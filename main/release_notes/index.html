@@ -449,22 +449,28 @@
             
             <section class="tex2jax_ignore mathjax_ignore" id="release-notes">
 <h1>Release Notes<a class="headerlink" href="#release-notes" title="Link to this heading">¶</a></h1>
+<section id="unreleased">
+<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">¶</a></h2>
+<p>Preprocessing is available from <code class="docutils literal notranslate"><span class="pre">pettingzoo.wrappers</span></code>. Use <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.vector</span></code> to batch Parallel games and the optional <code class="docutils literal notranslate"><span class="pre">pettingzoo.utils.sb3</span></code> adapter for shared-policy training. The <a class="reference internal" href="../api/wrappers/supersuit_wrappers/"><span class="std std-doc">migration guide</span></a> maps the SuperSuit functions, explains changes to action scaling and frame padding, and lists discontinued adapters.</p>
+</section>
+<section id="published-releases">
+<h2>Published releases<a class="headerlink" href="#published-releases" title="Link to this heading">¶</a></h2>
 <section id="release-1-28-0">
-<h2>PettingZoo 1.28.0<a class="headerlink" href="#release-1-28-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.28.0<a class="headerlink" href="#release-1-28-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2026-11-30 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.28.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.28.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-28-0-release-note">
-<span id="pettingzoo-1280-release-note"></span><h3>PettingZoo 1.28.0 release note<a class="headerlink" href="#pettingzoo-1-28-0-release-note" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1280-release-note"></span><h4>PettingZoo 1.28.0 release note<a class="headerlink" href="#pettingzoo-1-28-0-release-note" title="Link to this heading">¶</a></h4>
 <p>This release adds native PettingZoo ports of selected SuperSuit wrappers for observation preprocessing, action handling, reward clipping, and more. It also adds a configurable center obstacle to Pursuit, updates Multiwalker to <code class="docutils literal notranslate"><span class="pre">multiwalker_v10</span></code> to fix its time-limit signals, and raises the minimum supported Python version to 3.11.</p>
 </section>
 <section id="breaking-changes">
-<span id="breaking-changes"></span><h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h3>
+<span id="breaking-changes"></span><h4>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Dropped Python 3.10 support. The minimum supported Python version is now 3.11. (#1508)</p></li>
 <li><p>Updated Multiwalker to <code class="docutils literal notranslate"><span class="pre">multiwalker_v10</span></code> to correct how it signals episode time limits. Update imports and environment IDs that reference <code class="docutils literal notranslate"><span class="pre">multiwalker_v9</span></code>. (#1499)</p></li>
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<span id="new-features-and-improvements"></span><h3>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<span id="new-features-and-improvements"></span><h4>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Added native observation wrappers for agent indicators, dtype conversion, reshaping, color reduction, and rescaling. (#1425, #1426, #1427, #1428, #1429)</p></li>
 <li><p>Added native observation wrappers for max observations, padding, frame stacking, flattening, and observation delay. (#1430, #1433, #1490, #1509, #1513)</p></li>
@@ -475,7 +481,7 @@
 </ul>
 </section>
 <section id="bug-fixes">
-<span id="bug-fixes"></span><h3>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<span id="bug-fixes"></span><h4>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Allowed non-string agent IDs in <code class="docutils literal notranslate"><span class="pre">aec_to_parallel</span></code> and fixed empty step results in turn-based Parallel conversions. (#1528, #1452)</p></li>
 <li><p>Corrected rewards for drawn Go games and preserved Tic-Tac-Toe state when copying the environment. (#1536, #1424)</p></li>
@@ -488,7 +494,7 @@
 </ul>
 </section>
 <section id="documentation-updates">
-<span id="documentation-updates"></span><h3>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<span id="documentation-updates"></span><h4>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Clarified Go’s 17-plane observation, how rewards accumulate in AEC environments, and when <code class="docutils literal notranslate"><span class="pre">env.agents</span></code> becomes empty after termination. (#1529, #1518, #1414)</p></li>
 <li><p>Corrected the action-masking tutorial to declare a dictionary observation space and documented the SMAC installation blocker. (#1485, #1525)</p></li>
@@ -498,7 +504,7 @@
 </ul>
 </section>
 <section id="contributors">
-<span id="contributors"></span><h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<span id="contributors"></span><h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>Thanks to &#64;antonsoo, &#64;aroraanushri, &#64;AryanRG, &#64;BolunDai0216, &#64;deavgprime,
 &#64;DenisDrobyshev, &#64;Doribelove, &#64;emecii, &#64;huxiaoyi-ovo, &#64;itzzdev09,
 &#64;jyotirmaypaliwal, &#64;laulauraluo, &#64;mmporong, &#64;Mohammad2460, &#64;mottopanikeiku,
@@ -510,15 +516,15 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-27-0">
-<h2>PettingZoo 1.27.0<a class="headerlink" href="#release-1-27-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.27.0<a class="headerlink" href="#release-1-27-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2026-08-13 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.27.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.27.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-27-0-release-note">
-<span id="pettingzoo-1270-release-note"></span><h3>PettingZoo 1.27.0 release note<a class="headerlink" href="#pettingzoo-1-27-0-release-note" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1270-release-note"></span><h4>PettingZoo 1.27.0 release note<a class="headerlink" href="#pettingzoo-1-27-0-release-note" title="Link to this heading">¶</a></h4>
 <p>This release adds <code class="docutils literal notranslate"><span class="pre">RecordVideo</span></code> wrappers, a Gymnasium-style environment registry, pygame rendering for Hanabi, and <code class="docutils literal notranslate"><span class="pre">state()</span></code> support for the Pursuit environment.</p>
 <p>This release also removes the <code class="docutils literal notranslate"><span class="pre">gin_rummy</span></code> environment, drops support for Python 3.9, and deprecates the old environment creation API.</p>
 </section>
 <section id="breaking-changes">
-<h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h3>
+<h4>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">gin_rummy</span></code> was removed from PettingZoo (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1397">https://github.com/Farama-Foundation/PettingZoo/pull/1397</a>).</p></li>
 <li><p>Support for Python 3.9 was removed (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1375">https://github.com/Farama-Foundation/PettingZoo/pull/1375</a>).</p></li>
@@ -527,7 +533,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<h3>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">RecordVideo</span></code> wrappers were added (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1306">https://github.com/Farama-Foundation/PettingZoo/pull/1306</a>).</p></li>
 <li><p>A Gymnasium-style environment registry was added (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1388">https://github.com/Farama-Foundation/PettingZoo/pull/1388</a>).</p></li>
@@ -539,7 +545,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Environment registry IDs were normalized to use the <code class="docutils literal notranslate"><span class="pre">-v[version]</span></code> format (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1390">https://github.com/Farama-Foundation/PettingZoo/pull/1390</a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">parallel_api_test</span></code> was updated to accept action spaces with shapes other than <code class="docutils literal notranslate"><span class="pre">Discrete</span></code> (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1313">https://github.com/Farama-Foundation/PettingZoo/pull/1313</a>).</p></li>
@@ -549,7 +555,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Documentation and tutorials were updated to use the new environment registry (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1404">https://github.com/Farama-Foundation/PettingZoo/pull/1404</a>).</p></li>
 <li><p>MAgent and MPE users are now directed to MAgent2 and MPE2 on the documentation site (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1417">https://github.com/Farama-Foundation/PettingZoo/pull/1417</a>).</p></li>
@@ -560,20 +566,20 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="contributors">
-<h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>This release includes contributions from: &#64;b10902118, &#64;BolunDai0216, &#64;discobot, &#64;dm-ackerman, &#64;duncan-hintz, &#64;jkterry1, &#64;Kayzwer, &#64;Lauqz, &#64;mfornet, &#64;mrochk, &#64;Nikelroid, &#64;nightly, &#64;RewardGuard, &#64;teddytennant, &#64;Trenza1ore, &#64;tzh476, &#64;virgilt, &#64;Wovchena</p>
 <p><strong>Full Changelog</strong>: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/compare/1.26.1...1.27.0">https://github.com/Farama-Foundation/PettingZoo/compare/1.26.1…1.27.0</a></p>
 </section>
 </section>
 <section id="release-1-26-1">
-<h2>PettingZoo 1.26.1<a class="headerlink" href="#release-1-26-1" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.26.1<a class="headerlink" href="#release-1-26-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2026-04-27 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.26.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.26.1/">PyPI</a></em></p>
 <section id="pettingzoo-1-26-1-release-note">
-<span id="pettingzoo-1261-release-note"></span><h3>PettingZoo 1.26.1 release note<a class="headerlink" href="#pettingzoo-1-26-1-release-note" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1261-release-note"></span><h4>PettingZoo 1.26.1 release note<a class="headerlink" href="#pettingzoo-1-26-1-release-note" title="Link to this heading">¶</a></h4>
 <p>This is a patch release for PettingZoo addressing dependency updates.</p>
 </section>
 <section id="dependency-updates">
-<span id="dependency-updates"></span><h3>Dependency updates<a class="headerlink" href="#dependency-updates" title="Link to this heading">¶</a></h3>
+<span id="dependency-updates"></span><h4>Dependency updates<a class="headerlink" href="#dependency-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Updated Ray dependency in tutorials from 2.7.0 to 2.55.0 (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1329">https://github.com/Farama-Foundation/PettingZoo/pull/1329</a>).</p></li>
 </ul>
@@ -581,22 +587,22 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-26-0">
-<h2>PettingZoo 1.26.0<a class="headerlink" href="#release-1-26-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.26.0<a class="headerlink" href="#release-1-26-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2026-04-26 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.26.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.26.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-26-0-release-note">
-<span id="pettingzoo-1260-release-note"></span><h3>PettingZoo 1.26.0 release note<a class="headerlink" href="#pettingzoo-1-26-0-release-note" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1260-release-note"></span><h4>PettingZoo 1.26.0 release note<a class="headerlink" href="#pettingzoo-1-26-0-release-note" title="Link to this heading">¶</a></h4>
 <p>This is a maintenance release for PettingZoo, adding support for <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">3.13</span></code> and <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">3.14</span></code>.</p>
 <p>This release also removes the deprecated MPE environments from PettingZoo. MPE environments are now maintained in the package <a class="reference external" href="http://mpe2.farama.org">MPE2</a>.</p>
 </section>
 <section id="breaking-changes">
-<h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h3>
+<h4>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>MPE environments were removed from PettingZoo.</p></li>
 <li><p>Waterworld was removed from PettingZoo.</p></li>
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<h3>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Support for Python 3.13 and Python 3.14 was added.</p></li>
 <li><p>Python 3.13 and Python 3.14 were added to CI workflows.</p></li>
@@ -606,36 +612,36 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Updated Tune <code class="docutils literal notranslate"><span class="pre">local_dir</span></code> to <code class="docutils literal notranslate"><span class="pre">storage_path</span></code> (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1311">https://github.com/Farama-Foundation/PettingZoo/pull/1311</a>).</p></li>
 <li><p>Fixed CleanRL Advanced PPO video recording by replacing RecordVideo with a custom RGB recorder (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1317">https://github.com/Farama-Foundation/PettingZoo/pull/1317</a>).</p></li>
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Maintainer information updated (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1309">https://github.com/Farama-Foundation/PettingZoo/pull/1309</a>).</p></li>
 <li><p>MPE documentation updated to reflect migration to <code class="docutils literal notranslate"><span class="pre">mpe2</span></code>.</p></li>
 </ul>
 </section>
 <section id="contributors">
-<h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>This release includes contributions from: &#64;virgilt, &#64;mwydmuch, &#64;dm-ackerman, &#64;David-GERARD</p>
 <p><strong>Full Changelog</strong>: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/compare/1.25.0...1.26.0">https://github.com/Farama-Foundation/PettingZoo/compare/1.25.0…1.26.0</a></p>
 </section>
 </section>
 <section id="release-1-25-0">
-<h2>PettingZoo 1.25.0<a class="headerlink" href="#release-1-25-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.25.0<a class="headerlink" href="#release-1-25-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2025-04-22 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.25.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.25.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-25-0-release-note">
-<span id="pettingzoo-1250-release-note"></span><h3>PettingZoo 1.25.0 release note<a class="headerlink" href="#pettingzoo-1-25-0-release-note" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1250-release-note"></span><h4>PettingZoo 1.25.0 release note<a class="headerlink" href="#pettingzoo-1-25-0-release-note" title="Link to this heading">¶</a></h4>
 <p>In this release of PettingZoo, we have introduced support for <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">3.12</span></code>, <code class="docutils literal notranslate"><span class="pre">gymnasium&gt;=1.0.0</span></code>, and <code class="docutils literal notranslate"><span class="pre">agilerl&gt;=2.0.0</span></code>. We have deprecated <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">3.8</span></code>, and added warnings to prepare the future transfer of the MPE environments to the package <a class="reference external" href="http://mpe2.farama.org">MPE2</a> in a future release.</p>
 <p>We have worked on implementing bug fixes since the last release in January 2024.</p>
 <p>PettingZoo 1.25.0 coincides with a new release of <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit">Supersuit</a>.</p>
 </section>
 <section id="breaking-changes">
-<h3>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h3>
+<h4>Breaking changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Class <code class="docutils literal notranslate"><span class="pre">agent_selector</span></code> was renamed <code class="docutils literal notranslate"><span class="pre">AgentSelector</span></code> (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1194">https://github.com/Farama-Foundation/PettingZoo/pull/1194</a>).</p></li>
 <li><p>Python 3.8 is no longer supported (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1246">https://github.com/Farama-Foundation/PettingZoo/pull/1246</a>).</p></li>
@@ -644,7 +650,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<h3>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New features and improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Unused ansi rendering code was removed from tictactoe (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1171">https://github.com/Farama-Foundation/PettingZoo/pull/1171</a>).</p></li>
 <li><p>Compatibility with pytest version 8 was added (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1177">https://github.com/Farama-Foundation/PettingZoo/pull/1177</a>).</p></li>
@@ -661,7 +667,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>30,000-ish warnings from pytest fixed (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1157">https://github.com/Farama-Foundation/PettingZoo/pull/1157</a>).</p></li>
 <li><p>Pyright upgrade fixed (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1166">https://github.com/Farama-Foundation/PettingZoo/pull/1166</a>).</p></li>
@@ -683,7 +689,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Observation type in parallel_rps doc example was corrected (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1170">https://github.com/Farama-Foundation/PettingZoo/pull/1170</a>).</p></li>
 <li><p>Observation space documentation in simple_adversary.py was corrected (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1189">https://github.com/Farama-Foundation/PettingZoo/pull/1189</a>).</p></li>
@@ -698,7 +704,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-contributors">
-<span id="new-contributors"></span><h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<span id="new-contributors"></span><h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;dm-ackerman made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1157">https://github.com/Farama-Foundation/PettingZoo/pull/1157</a></p></li>
 <li><p>&#64;mikepratt1 made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1196">https://github.com/Farama-Foundation/PettingZoo/pull/1196</a></p></li>
@@ -721,15 +727,15 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-24-3">
-<h2>PettingZoo 1.24.3<a class="headerlink" href="#release-1-24-3" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.24.3<a class="headerlink" href="#release-1-24-3" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2024-01-18 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.3">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.24.3/">PyPI</a></em></p>
 <section id="pettingzoo-1-24-3-release-notes">
-<span id="pettingzoo-1243-release-notes"></span><h3>PettingZoo 1.24.3 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-3-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1243-release-notes"></span><h4>PettingZoo 1.24.3 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-3-release-notes" title="Link to this heading">¶</a></h4>
 <p>This is a minor release with some minor bugfixes, improvements, documentation updates. Most notably, we have added a <code class="docutils literal notranslate"><span class="pre">state</span></code> function to the multiwalker env, and fixed a bug causing wrappers to clear custom attributes from underlying environments, see <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1140">https://github.com/Farama-Foundation/PettingZoo/pull/1140</a> for more information.</p>
 <p>We have also added a dictionary, mapping from env name to env modules for each environment type, accessible as follows: <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pettingzoo.mpe</span> <span class="pre">import</span> <span class="pre">mpe_environments</span></code>. These mapping are combined to make a list of all environments: <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">pettingzoo.utils.all_modules</span> <span class="pre">import</span> <span class="pre">all_environments</span></code>, both mappings containing keys such as <code class="docutils literal notranslate"><span class="pre">mpe/simple_adversary_v3</span></code>. For more information, see <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1155">https://github.com/Farama-Foundation/PettingZoo/pull/1155</a></p>
 </section>
 <section id="new-features-and-improvements">
-<h3>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>feature/provide access to wrapped attr (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1140">https://github.com/Farama-Foundation/PettingZoo/pull/1140</a>)</p></li>
 <li><p>Adding state function to multiwalker (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1149">https://github.com/Farama-Foundation/PettingZoo/pull/1149</a>)</p></li>
@@ -737,14 +743,14 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Fix ray requirements for tutorial (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1139">https://github.com/Farama-Foundation/PettingZoo/pull/1139</a>)</p></li>
 <li><p>Fix MPE SimpleEnv continuous actions to move in the same direction as discrete case (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1144">https://github.com/Farama-Foundation/PettingZoo/pull/1144</a>)</p></li>
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Add MATS Gym to 3rd party env list (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1152">https://github.com/Farama-Foundation/PettingZoo/pull/1152</a>)</p></li>
 <li><p>Fix the comments for check_for_winner (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1148">https://github.com/Farama-Foundation/PettingZoo/pull/1148</a>)</p></li>
@@ -754,21 +760,21 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="contributors">
-<h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>This release includes contributions from: &#64;elliottower, &#64;ffelten, &#64;axelbr, &#64;shahofblah, &#64;helpingstar and &#64;nicku-a</p>
 <p>Many thanks to our contributors, as well as many past contributors who have made this possible. We would also like to thank everyone who has helped out with bug reports or feature suggestions, which are critical to our development. We are always welcoming new contributors, if you are interested please join our Discord server at <a class="reference external" href="https://discord.gg/nhvKkYa6qX">https://discord.gg/nhvKkYa6qX</a></p>
 <p><strong>Full Changelog</strong>: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/compare/1.24.2...1.24.3">https://github.com/Farama-Foundation/PettingZoo/compare/1.24.2…1.24.3</a></p>
 </section>
 </section>
 <section id="release-1-24-2">
-<h2>PettingZoo 1.24.2<a class="headerlink" href="#release-1-24-2" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.24.2<a class="headerlink" href="#release-1-24-2" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-11-16 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.2">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.24.2/">PyPI</a></em></p>
 <section id="pettingzoo-1-24-2-release-notes">
-<span id="pettingzoo-1242-release-notes"></span><h3>PettingZoo 1.24.2 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-2-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1242-release-notes"></span><h4>PettingZoo 1.24.2 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-2-release-notes" title="Link to this heading">¶</a></h4>
 <p>This release includes three new tutorials from <a class="reference external" href="https://github.com/AgileRL/AgileRL">AgileRL</a>, as well as a number of bugfixes, testing improvements, and documentation updates.</p>
 </section>
 <section id="new-features-and-improvements">
-<h3>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>AgileRL tutorials: <a class="reference external" href="https://pettingzoo.farama.org/main/tutorials/agilerl/MATD3/">MATD3</a>, <a class="reference external" href="https://pettingzoo.farama.org/main/tutorials/agilerl/MADDPG/">MADDPG</a>, and <a class="reference external" href="https://pettingzoo.farama.org/main/tutorials/agilerl/DQN/">DQN</a> self-play/curriculum learning (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1086">https://github.com/Farama-Foundation/PettingZoo/pull/1086</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1124">https://github.com/Farama-Foundation/PettingZoo/pull/1124</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1128">https://github.com/Farama-Foundation/PettingZoo/pull/1128</a>)</p>
 <ul>
@@ -783,7 +789,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Check <code class="docutils literal notranslate"><span class="pre">parallel_seed_test</span></code> for all envs, fix <code class="docutils literal notranslate"><span class="pre">seed_test</span></code> to actually use <code class="docutils literal notranslate"><span class="pre">num_cycles</span></code> arg (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1088">https://github.com/Farama-Foundation/PettingZoo/pull/1088</a>)</p></li>
 <li><p>Fix hanabi not rendering on <code class="docutils literal notranslate"><span class="pre">env.step()</span></code>, clean up code (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1087">https://github.com/Farama-Foundation/PettingZoo/pull/1087</a>)</p></li>
@@ -804,7 +810,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Update documentation testing (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1089">https://github.com/Farama-Foundation/PettingZoo/pull/1089</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1090">https://github.com/Farama-Foundation/PettingZoo/pull/1090</a>)</p></li>
 <li><p>Fix broken documentation links (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1092">https://github.com/Farama-Foundation/PettingZoo/pull/1092</a>)</p></li>
@@ -812,23 +818,23 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="contributors">
-<h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>This release includes contributions from: &#64;elliottower, &#64;nicku-a, &#64;mikepratt1, &#64;xixinzhang, &#64;umutucak, &#64;jjshoots, &#64;chrisyeh96, &#64;Fernadoo, and &#64;Kchour</p>
 <p>Many thanks to our contributors, as well as many past contributors who have made this possible. We would also like to thank everyone who has helped out with bug reports or feature suggestions, which are critical to our development. We are always welcoming new contributors, if you are interested please join our Discord server at <a class="reference external" href="https://discord.gg/nhvKkYa6qX">https://discord.gg/nhvKkYa6qX</a></p>
 <p><strong>Full Changelog</strong>: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/compare/1.24.1...1.24.2">https://github.com/Farama-Foundation/PettingZoo/compare/1.24.1…1.24.2</a></p>
 </section>
 </section>
 <section id="release-1-24-1">
-<h2>PettingZoo 1.24.1<a class="headerlink" href="#release-1-24-1" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.24.1<a class="headerlink" href="#release-1-24-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-09-04 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.24.1/">PyPI</a></em></p>
 <section id="pettingzoo-1-24-1-release-notes">
-<span id="pettingzoo-1241-release-notes"></span><h3>PettingZoo 1.24.1 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-1-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1241-release-notes"></span><h4>PettingZoo 1.24.1 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-1-release-notes" title="Link to this heading">¶</a></h4>
 <p>This is a hotfix release to fix compatibility issues with <a class="reference external" href="https://github.com/Farama-Foundation/Shimmy">Shimmy</a>, due to an unintentional typevar deletion.</p>
 <p>Other changes include: minor fixes to the <code class="docutils literal notranslate"><span class="pre">knights_archers_zombies</span></code> environment, improved CI testing (including using <a class="reference external" href="https://github.com/pytest-dev/pytest-xdist">pytest-xdist</a> to utilize parallelization), and new documentation testing using <a class="reference external" href="https://github.com/modal-labs/pytest-markdown-docs">pytest-markdown-docs</a>, ensuring that every codeblock in our documentation runs successfully–including environment usage scripts.</p>
 <p>Environment creation documentation has also improved and made more beginner-friendly. The <code class="docutils literal notranslate"><span class="pre">Environment</span> <span class="pre">Creation</span> <span class="pre">Tutorial</span></code> has also been renamed to <code class="docutils literal notranslate"><span class="pre">Custom</span> <span class="pre">Environment</span> <span class="pre">Tutorial</span></code>, to avoid confusion with the Getting Started section’s <code class="docutils literal notranslate"><span class="pre">Environment</span> <span class="pre">Creation</span></code> page.</p>
 </section>
 <section id="bug-fixes">
-<h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Add back ObsDict and ActionDict to env.py (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1077">https://github.com/Farama-Foundation/PettingZoo/pull/1077</a>)</p>
 <ul>
@@ -840,7 +846,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Add doctesting for all codeblocks in documentation, including usage scripts (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1083">https://github.com/Farama-Foundation/PettingZoo/pull/1083</a>)</p></li>
 <li><p>Update environment creation tutorials (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1082">https://github.com/Farama-Foundation/PettingZoo/pull/1082</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1084">https://github.com/Farama-Foundation/PettingZoo/pull/1084</a>)</p></li>
@@ -849,16 +855,16 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-24-0">
-<h2>PettingZoo 1.24.0<a class="headerlink" href="#release-1-24-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.24.0<a class="headerlink" href="#release-1-24-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-08-22 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.24.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-24-0-release-notes">
-<span id="pettingzoo-1240-release-notes"></span><h3>PettingZoo 1.24.0 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-0-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1240-release-notes"></span><h4>PettingZoo 1.24.0 Release Notes:<a class="headerlink" href="#pettingzoo-1-24-0-release-notes" title="Link to this heading">¶</a></h4>
 <p>This release includes support for Python 3.11, many updates to <a class="reference external" href="https://pettingzoo.farama.org/environments/classic/">Classic</a> environments (including updated Chess and Hanabi environment versions, and rendering for all RLCard envs), and many bugfixes, testing expansion, documentation updates.</p>
 <p>We are also excited to announce 3 tutorials for <a class="reference external" href="https://github.com/DLR-RM/stable-baselines3">Stable-Baselines3</a>, updated RLlib tutorials (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1051">https://github.com/Farama-Foundation/PettingZoo/pull/1051</a>), and an updated <a class="reference external" href="https://github.com/vwxyzjn/cleanrl">CleanRL</a> multi-agent Atari tutorial including <a class="reference external" href="https://wandb.ai/">WandB</a> and <a class="reference external" href="https://www.tensorflow.org/tensorboard">TensorBoard</a> integration.</p>
 <p>Co-released in order to make this release possible are <a class="reference external" href="https://github.com/Farama-Foundation/SuperSuit/releases/tag/3.9.0">SuperSuit 3.9.0</a> and <a class="reference external" href="https://github.com/Farama-Foundation/Shimmy/releases/tag/v1.2.0">Shimmy 1.2.0</a>, fixing <a class="reference external" href="https://github.com/DLR-RM/stable-baselines3">Stable-Baselines3</a> and <a class="reference external" href="https://github.com/deepmind/open_spiel">OpenSpiel</a> compatibility, respectively.</p>
 </section>
 <section id="breaking-changes">
-<h3>Breaking Changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h3>
+<h4>Breaking Changes<a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Python 3.7 is no longer supported, as it has reached end-of-life (<a class="reference external" href="https://endoflife.date/python">link</a>)</p></li>
 <li><p>We have deprecated <code class="docutils literal notranslate"><span class="pre">chess_v5</span></code> in favor of updated <code class="docutils literal notranslate"><span class="pre">chess_v6</span></code></p></li>
@@ -866,7 +872,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<h3>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h3>
+<h4>New Features and Improvements<a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Python 3.11 support (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1029">https://github.com/Farama-Foundation/PettingZoo/pull/1029</a>)</p></li>
 <li><p>Permit AgentIDs other than <code class="docutils literal notranslate"><span class="pre">str</span></code> (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1071">https://github.com/Farama-Foundation/PettingZoo/pull/1071</a>)</p>
@@ -908,7 +914,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h3>
+<h4>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Fix <a class="reference external" href="https://pettingzoo.farama.org/environments/butterfly/pistonball">Pistonball</a> to only render if render_mode is not None (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1014">https://github.com/Farama-Foundation/PettingZoo/pull/1014</a>)</p></li>
 <li><p>Fix <a class="reference external" href="https://pettingzoo.farama.org/environments/classic/connect_four/">Connect Four</a> not switching to next agent after termination (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1020">https://github.com/Farama-Foundation/PettingZoo/pull/1020</a>)</p></li>
@@ -921,7 +927,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h3>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h3>
+<h4>Documentation Updates<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Add working usage examples for every environment automatically (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1057">https://github.com/Farama-Foundation/PettingZoo/pull/1057</a>)</p></li>
 <li><p>Significantly expand <a class="reference external" href="https://pettingzoo.farama.org/api/aec/">AEC</a> and <a class="reference external" href="https://pettingzoo.farama.org/api/parallel/#">Parallel API</a> documentation with comparisons to EFGs/POSGs (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1041">https://github.com/Farama-Foundation/PettingZoo/pull/1041</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/1055">https://github.com/Farama-Foundation/PettingZoo/pull/1055</a>)</p></li>
@@ -937,20 +943,20 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="contributors">
-<h3>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h3>
+<h4>Contributors<a class="headerlink" href="#contributors" title="Link to this heading">¶</a></h4>
 <p>This release includes contributions from: &#64;elliottower, &#64;DmytroIvasiuk, &#64;jacob975, &#64;dylwil3, &#64;Jammf, &#64;Bamboofungus, &#64;BertrandDecoster, &#64;murtazarang and &#64;pimpale.</p>
 <p>Many thanks to our contributors, as well as many past contributors who have made this possible. We would also like to thank everyone who has helped out with bug reports or feature suggestions, which are critical to our development. We are always welcoming new contributors, if you are interested please join our Discord server at <a class="reference external" href="https://discord.gg/nhvKkYa6qX">https://discord.gg/nhvKkYa6qX</a></p>
 <p><strong>Full Changelog</strong>: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/compare/1.23.1...1.24.0">https://github.com/Farama-Foundation/PettingZoo/compare/1.23.1…1.24.0</a></p>
 </section>
 </section>
 <section id="release-1-23-1">
-<h2>PettingZoo 1.23.1<a class="headerlink" href="#release-1-23-1" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.23.1<a class="headerlink" href="#release-1-23-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-05-24 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.23.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.23.1/">PyPI</a></em></p>
 <section id="pettingzoo-1-23-1-release-notes">
-<span id="pettingzoo-1231-release-notes"></span><h3><strong>PettingZoo 1.23.1 Release Notes:</strong><a class="headerlink" href="#pettingzoo-1-23-1-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1231-release-notes"></span><h4><strong>PettingZoo 1.23.1 Release Notes:</strong><a class="headerlink" href="#pettingzoo-1-23-1-release-notes" title="Link to this heading">¶</a></h4>
 <p>This release is a small hotfix to fix compatibility issues with <a class="reference external" href="https://github.com/Farama-Foundation/shimmy">Shimmy</a> and other small bugs.</p>
 <section id="bug-fixes">
-<h4><strong>Bug Fixes:</strong><a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
+<h5><strong>Bug Fixes:</strong><a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Fix bug in API test <code class="docutils literal notranslate"><span class="pre">test_action_flexibility()</span></code> (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/986">https://github.com/Farama-Foundation/PettingZoo/pull/986</a>)</p>
 <ul>
@@ -966,7 +972,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h4><strong>Documentation Updates:</strong><a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
+<h5><strong>Documentation Updates:</strong><a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Add info about aec and parallel APIs to homepage (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/985">https://github.com/Farama-Foundation/PettingZoo/pull/985</a>)</p></li>
 <li><p>Create CITATION.cff (<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/990">https://github.com/Farama-Foundation/PettingZoo/pull/990</a>)</p></li>
@@ -977,15 +983,15 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-23-0">
-<h2>PettingZoo 1.23.0<a class="headerlink" href="#release-1-23-0" title="Link to this heading">¶</a></h2>
+<h3>PettingZoo 1.23.0<a class="headerlink" href="#release-1-23-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-05-15 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.23.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.23.0/">PyPI</a></em></p>
 <section id="pettingzoo-1-23-0-release-notes">
-<span id="pettingzoo-1230-release-notes"></span><h3><strong>PettingZoo 1.23.0 Release Notes:</strong><a class="headerlink" href="#pettingzoo-1-23-0-release-notes" title="Link to this heading">¶</a></h3>
+<span id="pettingzoo-1230-release-notes"></span><h4><strong>PettingZoo 1.23.0 Release Notes:</strong><a class="headerlink" href="#pettingzoo-1-23-0-release-notes" title="Link to this heading">¶</a></h4>
 <p>This release finishes the process of standardizing the PettingZoo API to fully match <a class="reference external" href="https://github.com/Farama-Foundation/Gymnasium">Gymnasium</a>. The deprecated <code class="docutils literal notranslate"><span class="pre">env.seed()</span></code> method has been removed in favor of <code class="docutils literal notranslate"><span class="pre">env.reset(seed=seed)</span></code>, and the <code class="docutils literal notranslate"><span class="pre">return_info</span></code> argument from <code class="docutils literal notranslate"><span class="pre">reset()</span></code> has been removed—info is now always returned on reset.</p>
 <p>New features include full support for serialization using <a class="reference external" href="https://docs.python.org/3/library/pickle.html">Pickle</a>, and updated testing: <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/928">pickle tests</a>, <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/946">improved API test</a>, and <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/946">re-written seed test</a> (matching Gymnasium). The library has also been updated to use <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>, to make installation more consistent and reliable, and to comply with<a class="reference external" href="https://peps.python.org/pep-0621/"> PEP 621</a> standards.</p>
 <p>This release includes significant documentation updates: full installation and usage examples for each environment type (<a class="reference external" href="https://pettingzoo.farama.org/environments/atari/#installation">Atari</a>,<a class="reference external" href="https://pettingzoo.farama.org/environments/butterfly/#installation"> Butterfly</a>,<a class="reference external" href="https://pettingzoo.farama.org/environments/classic/#installation"> Classic</a>,<a class="reference external" href="https://pettingzoo.farama.org/environments/mpe/#installation"> MPE</a>,<a class="reference external" href="https://pettingzoo.farama.org/environments/sisl/#installation"> SISL</a>), 9+ new<a class="reference external" href="https://pettingzoo.farama.org/environments/third_party_envs/"> third-party-environments</a>, new <a class="reference external" href="https://pettingzoo.farama.org/api/aec/#action-masking">action masking documentation</a>, new <a class="reference external" href="https://pettingzoo.farama.org/tutorials/langchain/">LangChain tutorial</a>, updated <a class="reference external" href="https://pettingzoo.farama.org/tutorials/cleanrl/">CleanRL</a>, <a class="reference external" href="https://pettingzoo.farama.org/tutorials/tianshou/">Tianshou</a>, and <a class="reference external" href="https://pettingzoo.farama.org/tutorials/rllib/">RLlib</a> tutorials, and more.</p>
 <section id="breaking-changes">
-<h4><strong>Breaking Changes:</strong><a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h4>
+<h5><strong>Breaking Changes:</strong><a class="headerlink" href="#breaking-changes" title="Link to this heading">¶</a></h5>
 <p>To ensure full consistency between the PettingZoo and Gymnasium API’s, the following changes have been made:</p>
 <p>The deprecated environment <code class="docutils literal notranslate"><span class="pre">seed()</span></code> method has been fully removed.</p>
 <ul class="simple">
@@ -997,7 +1003,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-features-and-improvements">
-<h4><strong>New Features and Improvements</strong><a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h4>
+<h5><strong>New Features and Improvements</strong><a class="headerlink" href="#new-features-and-improvements" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Action masking is now supported using either <code class="docutils literal notranslate"><span class="pre">observation[action_mask]</span></code> or <code class="docutils literal notranslate"><span class="pre">info[action_mask]</span></code>, with documentation and examples (#953)</p></li>
 <li><p>Replace setup.py with pyproject.toml (#875)</p></li>
@@ -1009,7 +1015,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="bug-fixes">
-<h4><strong>Bug Fixes:</strong><a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
+<h5><strong>Bug Fixes:</strong><a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Rename <code class="docutils literal notranslate"><span class="pre">BaseParallelWraper</span></code> to <code class="docutils literal notranslate"><span class="pre">BaseParallelWrapper</span></code> (fixed typo) (#876, #908)</p></li>
 <li><p>Removed casting actions to int in parallel_to_aec conversion (#975)</p></li>
@@ -1023,7 +1029,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h4><strong>Documentation Updates:</strong><a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
+<h5><strong>Documentation Updates:</strong><a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Add full installation and usage examples for each environment type (#906)</p></li>
 <li><p>Update<a class="reference external" href="https://pettingzoo.farama.org/environments/third_party_envs/"> Third-Party Environments</a> with two new custom board game environments (<a class="reference external" href="https://github.com/elliottower/gobblet-rl">gobblet-rl</a> and<a class="reference external" href="https://github.com/elliottower/cathedral-rl"> cathedral-rl</a>) (#907)</p></li>
@@ -1041,15 +1047,15 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-22-4">
-<h2>1.22.4<a class="headerlink" href="#release-1-22-4" title="Link to this heading">¶</a></h2>
+<h3>1.22.4<a class="headerlink" href="#release-1-22-4" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2023-03-20 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.4">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.22.4/">PyPI</a></em></p>
 <section id="this-release-has-been-yanked-due-to-breaking-api-changes-we-are-working-hard-to-address-this-in-the-next-release">
-<span id="this-release-has-been-yanked-due-to-breaking-api-changes-we-are-working-hard-to-address-this-in-the-next-release"></span><h3>This release has been yanked due to breaking API changes. We are working hard to address this in the next release.<a class="headerlink" href="#this-release-has-been-yanked-due-to-breaking-api-changes-we-are-working-hard-to-address-this-in-the-next-release" title="Link to this heading">¶</a></h3>
+<span id="this-release-has-been-yanked-due-to-breaking-api-changes-we-are-working-hard-to-address-this-in-the-next-release"></span><h4>This release has been yanked due to breaking API changes. We are working hard to address this in the next release.<a class="headerlink" href="#this-release-has-been-yanked-due-to-breaking-api-changes-we-are-working-hard-to-address-this-in-the-next-release" title="Link to this heading">¶</a></h4>
 </section>
 <section id="what-s-changed">
-<span id="whats-changed"></span><h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<span id="whats-changed"></span><h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <section id="bug-fixes">
-<h4>Bug Fixes:<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h4>
+<h5>Bug Fixes:<a class="headerlink" href="#bug-fixes" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Fix CI issues by <a class="reference external" href="https://github.com/pseudo-rnd-thoughts">&#64;pseudo-rnd-thoughts</a> in<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/886"> #886</a></p></li>
 <li><p>Fix pre-commit hooks <a class="reference external" href="https://github.com/jjshoots">&#64;jjshoots</a> in<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/835"> #835</a></p></li>
@@ -1068,7 +1074,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="documentation-updates">
-<h4>Documentation Updates:<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h4>
+<h5>Documentation Updates:<a class="headerlink" href="#documentation-updates" title="Link to this heading">¶</a></h5>
 <ul class="simple">
 <li><p>Add a new CONTRIBUTING.md for documentation by<a class="reference external" href="https://github.com/mgoulao"> &#64;mgoulao</a> in<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/883"> #883</a></p></li>
 <li><p>Add usage examples for each environment type by<a class="reference external" href="https://github.com/elliottower"> &#64;elliottower</a> in<a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/906"> #906</a></p></li>
@@ -1081,10 +1087,10 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-22-3">
-<h2>1.22.3<a class="headerlink" href="#release-1-22-3" title="Link to this heading">¶</a></h2>
+<h3>1.22.3<a class="headerlink" href="#release-1-22-3" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-12-28 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.3">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.22.3/">PyPI</a></em></p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Waterworld_v4: Fixed incorrect pursuer being selected when adding rewards by &#64;TheMikeste1 in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/855">https://github.com/Farama-Foundation/PettingZoo/pull/855</a></p></li>
 <li><p>Remove AEC diagrams from environments pages by &#64;mgoulao in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/856">https://github.com/Farama-Foundation/PettingZoo/pull/856</a></p></li>
@@ -1099,7 +1105,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-contributors">
-<h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;TheMikeste1 made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/855">https://github.com/Farama-Foundation/PettingZoo/pull/855</a></p></li>
 <li><p>&#64;dependabot made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/859">https://github.com/Farama-Foundation/PettingZoo/pull/859</a></p></li>
@@ -1109,10 +1115,10 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-22-2">
-<h2>1.22.2<a class="headerlink" href="#release-1-22-2" title="Link to this heading">¶</a></h2>
+<h3>1.22.2<a class="headerlink" href="#release-1-22-2" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-11-11 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.2">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.22.2/">PyPI</a></em></p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Fixing for Issue #840 by &#64;BolunDai0216 in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/841">https://github.com/Farama-Foundation/PettingZoo/pull/841</a></p></li>
 <li><p>fix #845 by &#64;WillDudley in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/846">https://github.com/Farama-Foundation/PettingZoo/pull/846</a></p></li>
@@ -1127,7 +1133,7 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </ul>
 </section>
 <section id="new-contributors">
-<h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;tobirohrer made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/848">https://github.com/Farama-Foundation/PettingZoo/pull/848</a></p></li>
 <li><p>&#64;RaffaeleGalliera made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/854">https://github.com/Farama-Foundation/PettingZoo/pull/854</a></p></li>
@@ -1136,10 +1142,10 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-22-1">
-<h2>1.22.1<a class="headerlink" href="#release-1-22-1" title="Link to this heading">¶</a></h2>
+<h3>1.22.1<a class="headerlink" href="#release-1-22-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-10-25 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.22.1/">PyPI</a></em></p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Docs Update 2 by &#64;mgoulao in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/817">https://github.com/Farama-Foundation/PettingZoo/pull/817</a></p></li>
 <li><p>Remove average total reward from environments pages by &#64;mgoulao in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/821">https://github.com/Farama-Foundation/PettingZoo/pull/821</a></p></li>
@@ -1158,12 +1164,12 @@ and &#64;yurekami for their merged pull requests, and to &#64;jkterry1 and
 </section>
 </section>
 <section id="release-1-22-0">
-<h2>1.22.0<a class="headerlink" href="#release-1-22-0" title="Link to this heading">¶</a></h2>
+<h3>1.22.0<a class="headerlink" href="#release-1-22-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-10-07 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.22.0/">PyPI</a></em></p>
 <p>Major API change: <code class="docutils literal notranslate"><span class="pre">done</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">termination</span></code> and <code class="docutils literal notranslate"><span class="pre">truncation</span></code>, matching Gymnasium’s new API.
 The dependency <code class="docutils literal notranslate"><span class="pre">gym</span></code> has been switched with <code class="docutils literal notranslate"><span class="pre">gymnasium</span></code>, which is maintained.</p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>replace ‘done’ with ‘termination, truncation’ new logic by &#64;5cat in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/802">https://github.com/Farama-Foundation/PettingZoo/pull/802</a></p></li>
 <li><p>Update new Render API by &#64;younik in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/800">https://github.com/Farama-Foundation/PettingZoo/pull/800</a></p></li>
@@ -1176,7 +1182,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="new-contributors">
-<h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;5cat made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/802">https://github.com/Farama-Foundation/PettingZoo/pull/802</a></p></li>
 <li><p>&#64;younik made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/800">https://github.com/Farama-Foundation/PettingZoo/pull/800</a></p></li>
@@ -1185,10 +1191,10 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </section>
 </section>
 <section id="release-1-21-0">
-<h2>1.21.0<a class="headerlink" href="#release-1-21-0" title="Link to this heading">¶</a></h2>
+<h3>1.21.0<a class="headerlink" href="#release-1-21-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-09-24 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.21.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.21.0/">PyPI</a></em></p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ol class="arabic simple">
 <li><p>As part of the Gym update to 0.26, the following change has been made:</p>
 <ul class="simple">
@@ -1201,7 +1207,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ol>
 </section>
 <section id="list-of-changes">
-<span id="list-of-changes"></span><h3>List of Changes<a class="headerlink" href="#list-of-changes" title="Link to this heading">¶</a></h3>
+<span id="list-of-changes"></span><h4>List of Changes<a class="headerlink" href="#list-of-changes" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Fix concatvecenvs to work in proper process by &#64;jjshoots in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/763">https://github.com/Farama-Foundation/PettingZoo/pull/763</a></p></li>
 <li><p>Fix RPS render issue by &#64;jjshoots in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/776">https://github.com/Farama-Foundation/PettingZoo/pull/776</a></p></li>
@@ -1221,7 +1227,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="new-contributors">
-<h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;pseudo-rnd-thoughts made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/777">https://github.com/Farama-Foundation/PettingZoo/pull/777</a></p></li>
 <li><p>&#64;mgoulao made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/780">https://github.com/Farama-Foundation/PettingZoo/pull/780</a></p></li>
@@ -1230,15 +1236,15 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </section>
 </section>
 <section id="release-1-20-1">
-<h2>1.20.1<a class="headerlink" href="#release-1-20-1" title="Link to this heading">¶</a></h2>
+<h3>1.20.1<a class="headerlink" href="#release-1-20-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-08-07 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.20.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.20.1/">PyPI</a></em></p>
 <p>Refer to the previous version (1.20.0) for list of changes, this version simply exists due to technical problems with publishing to PyPI.</p>
 </section>
 <section id="release-1-20-0">
-<h2>1.20.0<a class="headerlink" href="#release-1-20-0" title="Link to this heading">¶</a></h2>
+<h3>1.20.0<a class="headerlink" href="#release-1-20-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-08-07 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.20.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.20.0/">PyPI</a></em></p>
 <section id="what-s-changed">
-<h3>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h3>
+<h4>What’s Changed<a class="headerlink" href="#what-s-changed" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>Black to pass master CI by &#64;jjshoots in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/734">https://github.com/Farama-Foundation/PettingZoo/pull/734</a></p></li>
 <li><p>Refactor Pytest multiple calls to a single call by &#64;kir0ul in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/731">https://github.com/Farama-Foundation/PettingZoo/pull/731</a></p></li>
@@ -1253,7 +1259,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="new-contributors">
-<h3>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h3>
+<h4>New Contributors<a class="headerlink" href="#new-contributors" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>&#64;WillDudley made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/738">https://github.com/Farama-Foundation/PettingZoo/pull/738</a></p></li>
 <li><p>&#64;bkrl made their first contribution in <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/pull/743">https://github.com/Farama-Foundation/PettingZoo/pull/743</a></p></li>
@@ -1263,14 +1269,14 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </section>
 </section>
 <section id="release-1-19-1">
-<h2>1.19.1<a class="headerlink" href="#release-1-19-1" title="Link to this heading">¶</a></h2>
+<h3>1.19.1<a class="headerlink" href="#release-1-19-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-06-21 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.19.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.19.1/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Update Gym requirement version</p></li>
 </ul>
 </section>
 <section id="release-1-19-0">
-<h2>1.19.0<a class="headerlink" href="#release-1-19-0" title="Link to this heading">¶</a></h2>
+<h3>1.19.0<a class="headerlink" href="#release-1-19-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-06-21 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.19.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.19.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Streamlined all envs to have consistent folder structures</p></li>
@@ -1278,7 +1284,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-0-18-1">
-<h2>0.18.1: 1.18.1<a class="headerlink" href="#release-0-18-1" title="Link to this heading">¶</a></h2>
+<h3>0.18.1: 1.18.1<a class="headerlink" href="#release-0-18-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-04-29 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/0.18.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/0.18.1/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Massive overhaul to Knight Archers Zombies, version bumped</p></li>
@@ -1294,7 +1300,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 <p>(The PettingZoo 1.18.0 release never existed due to technical issues)</p>
 </section>
 <section id="release-1-17-0">
-<h2>1.17.0<a class="headerlink" href="#release-1-17-0" title="Link to this heading">¶</a></h2>
+<h3>1.17.0<a class="headerlink" href="#release-1-17-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-03-15 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.17.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.17.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Changed metadata naming scheme to match gym. In particular <code class="docutils literal notranslate"><span class="pre">render.modes</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">render_modes</span></code> and <code class="docutils literal notranslate"><span class="pre">video.frames_per_second</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">render_fps</span></code></p></li>
@@ -1302,7 +1308,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-16-0">
-<h2>1.16.0<a class="headerlink" href="#release-1-16-0" title="Link to this heading">¶</a></h2>
+<h3>1.16.0<a class="headerlink" href="#release-1-16-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-03-05 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.16.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.16.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>KAZ: Code rewrite and numerous fixes, added manual control capabililty</p></li>
@@ -1315,7 +1321,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-15-0">
-<h2>1.15.0<a class="headerlink" href="#release-1-15-0" title="Link to this heading">¶</a></h2>
+<h3>1.15.0<a class="headerlink" href="#release-1-15-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2022-01-28 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.15.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.15.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Bug fixes to KAZ, pistonball, multiwalker, cooperative pong. Versions bumped.</p></li>
@@ -1328,7 +1334,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-14-0">
-<h2>1.14.0<a class="headerlink" href="#release-1-14-0" title="Link to this heading">¶</a></h2>
+<h3>1.14.0<a class="headerlink" href="#release-1-14-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-12-05 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.14.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.14.0/">PyPI</a></em></p>
 <p>-Bug fixes and partial redesign to pursuit environment logic and rendering. Environment is now learnable, version bumped
 -Bug fixes and reward function redesign for cooperative pong environment, version bumped
@@ -1338,7 +1344,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 -Fixed parallel API tests to allow environments without possible_agents</p>
 </section>
 <section id="release-1-13-1">
-<h2>1.13.1<a class="headerlink" href="#release-1-13-1" title="Link to this heading">¶</a></h2>
+<h3>1.13.1<a class="headerlink" href="#release-1-13-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-10-19 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.13.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.13.1/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Fixed unnecessary warnings generated about observation and action spaces</p></li>
@@ -1349,7 +1355,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-12-0">
-<h2>1.12.0<a class="headerlink" href="#release-1-12-0" title="Link to this heading">¶</a></h2>
+<h3>1.12.0<a class="headerlink" href="#release-1-12-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-10-08 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.12.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.12.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>API changes</p>
@@ -1369,7 +1375,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-11-1">
-<h2>1.11.1<a class="headerlink" href="#release-1-11-1" title="Link to this heading">¶</a></h2>
+<h3>1.11.1<a class="headerlink" href="#release-1-11-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-08-19 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.11.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.11.1/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Fix scipy and pyglet dependencies for sisl environments</p></li>
@@ -1378,7 +1384,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-11-0">
-<h2>1.11.0<a class="headerlink" href="#release-1-11-0" title="Link to this heading">¶</a></h2>
+<h3>1.11.0<a class="headerlink" href="#release-1-11-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-08-02 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.11.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.11.0/">PyPI</a></em></p>
 <p>-Upgraded to RLCard 1.0.3, bumped all versions. Also added support for num_players in RLcard based environments which can have variable numbers of players.
 -Fixed Go and Chess observation spaces, bumped versions
@@ -1389,7 +1395,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 -Misc fixes to tests and warning messages</p>
 </section>
 <section id="release-1-10-0">
-<h2>1.10.0<a class="headerlink" href="#release-1-10-0" title="Link to this heading">¶</a></h2>
+<h3>1.10.0<a class="headerlink" href="#release-1-10-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-07-17 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.10.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.10.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Added continuous action support for MPE environments as an argument</p></li>
@@ -1400,7 +1406,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-9-0">
-<h2>1.9.0<a class="headerlink" href="#release-1-9-0" title="Link to this heading">¶</a></h2>
+<h3>1.9.0<a class="headerlink" href="#release-1-9-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-06-12 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.9.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.9.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Created no action timer for pong to encourage players to serve (before there was no penalty to stalling the game forever). Bumped version of all pong environments (pong, basketball_pong, volleyball_pong, foozpong, quadrapong)</p></li>
@@ -1415,7 +1421,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-8-2">
-<h2>1.8.2<a class="headerlink" href="#release-1-8-2" title="Link to this heading">¶</a></h2>
+<h3>1.8.2<a class="headerlink" href="#release-1-8-2" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-05-14 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.2">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.8.2/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>fixed multiwalker bug, bumped environment version.</p></li>
@@ -1423,7 +1429,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-8-1">
-<h2>1.8.1<a class="headerlink" href="#release-1-8-1" title="Link to this heading">¶</a></h2>
+<h3>1.8.1<a class="headerlink" href="#release-1-8-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-04-16 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.8.1/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Added argument to seed test to disable the seed()-reset() test. Docs updated.</p></li>
@@ -1431,7 +1437,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-8-0">
-<h2>1.8.0<a class="headerlink" href="#release-1-8-0" title="Link to this heading">¶</a></h2>
+<h3>1.8.0<a class="headerlink" href="#release-1-8-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-04-04 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.8.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Fixed arbitrary calls to observe() in classic games (especially tictactoe and connect 4)</p></li>
@@ -1439,7 +1445,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-7-0">
-<h2>1.7.0<a class="headerlink" href="#release-1-7-0" title="Link to this heading">¶</a></h2>
+<h3>1.7.0<a class="headerlink" href="#release-1-7-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-03-27 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.7.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.7.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Fixed MAgent bugs and changed default to non-minimap mode, bumped versions.</p></li>
@@ -1447,7 +1453,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-6-1">
-<h2>1.6.1<a class="headerlink" href="#release-1-6-1" title="Link to this heading">¶</a></h2>
+<h3>1.6.1<a class="headerlink" href="#release-1-6-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-03-08 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.6.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.6.1/">PyPI</a></em></p>
 <p>Minor miscellaneous fixes and small feature additions:</p>
 <ul class="simple">
@@ -1459,7 +1465,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-6-0">
-<h2>1.6.0<a class="headerlink" href="#release-1-6-0" title="Link to this heading">¶</a></h2>
+<h3>1.6.0<a class="headerlink" href="#release-1-6-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-02-21 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.6.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.6.0/">PyPI</a></em></p>
 <ul class="simple">
 <li><p>Changed default values of max_cycles in pistonball, prison, prospector</p></li>
@@ -1472,27 +1478,27 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 </ul>
 </section>
 <section id="release-1-5-2">
-<h2>1.5.2<a class="headerlink" href="#release-1-5-2" title="Link to this heading">¶</a></h2>
+<h3>1.5.2<a class="headerlink" href="#release-1-5-2" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-01-29 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.2">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.5.2/">PyPI</a></em></p>
 <p>Fix miscellaneous annoying loading messages for butterfly environments. Improvements to save_obs and related functionality. Fixes to KAZ.</p>
 </section>
 <section id="release-1-5-1">
-<h2>1.5.1<a class="headerlink" href="#release-1-5-1" title="Link to this heading">¶</a></h2>
+<h3>1.5.1<a class="headerlink" href="#release-1-5-1" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-01-13 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.1">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.5.1/">PyPI</a></em></p>
 <p>Fixes MPE rendering dependency, fixes minor left over dependencies on six, fixes issues when pickling Pistonball. No versions were bumped.</p>
 </section>
 <section id="release-1-5-0">
-<h2>1.5.0<a class="headerlink" href="#release-1-5-0" title="Link to this heading">¶</a></h2>
+<h3>1.5.0<a class="headerlink" href="#release-1-5-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2021-01-05 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.5.0/">PyPI</a></em></p>
 <p>Refactors tests to be generally usable by third party environments. Added average reward calculating util, and made minor improvements to random_demo and save_obs utils. Removed black death argument from KAZ (it’s now a wrapper in supersuit). Redid how illegal actions are handled in classic, by making observations dictionaries where one element is the observation and the other is a proper illegal action mask. Pistonball was refactored for readability, to run faster and to allow the number of pistons to be varied via argument. Waterworld was completely refactored with various major fixes. RLCard version was bumped (and includes bug fixes impacting environments). MAgent rendering looks much better now (versions not bumped). Major bug in the observation space of pursuit is fixed. Add Python 3.9 support. Update Gym version. Fixed multiwalker observation space, for good this time, and made large improvements to code quality. Removed NaN wrapper.</p>
 </section>
 <section id="release-1-4-2">
-<h2>1.4.2<a class="headerlink" href="#release-1-4-2" title="Link to this heading">¶</a></h2>
+<h3>1.4.2<a class="headerlink" href="#release-1-4-2" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2020-11-26 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.4.2">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.4.2/">PyPI</a></em></p>
 <p>Pistonball reward and miscellaneous problems. Fixed KAZ observation and rendering issues. Fix Cooperative Pong issues with rendering. Fixed default parameters in Hanabi. Fixed multiwalker rewards, added arguments. Changed combined_arms observation and rewards, tiger_deer rewards. Added more arguments to all MAgent environments.</p>
 </section>
 <section id="release-1-4-0">
-<h2>1.4.0<a class="headerlink" href="#release-1-4-0" title="Link to this heading">¶</a></h2>
+<h3>1.4.0<a class="headerlink" href="#release-1-4-0" title="Link to this heading">¶</a></h3>
 <p><em>Released on 2020-11-07 - <a class="reference external" href="https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.4.0">GitHub</a> - <a class="reference external" href="https://pypi.org/project/pettingzoo/1.4.0/">PyPI</a></em></p>
 <p>General: Substantial API upgrades (see <a class="reference external" href="https://www.pettingzoo.ml/api">https://www.pettingzoo.ml/api</a>), overhaul of the handling of agent death. In particular, the agents list now only contains live agents (agents which have not been done). Moved significant logic from wrappers to raw environment. Renamed max_frames to max_cycles and made the meaning of this argument consistent across all environments.</p>
 <p>Atari: Fixed entombed_cooperative rewards, add support for custom ROM directory specification</p>
@@ -1501,6 +1507,7 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 <p>SISL: Bug fixes in all environments</p>
 <p>MAgent: Fixes to observation space of all environments</p>
 <p>Bumped versions of all environments. There hopefully will be no more major API changes after this.</p>
+</section>
 </section>
 </section>
 
@@ -1566,6 +1573,8 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
             <div class="toc-tree">
               <ul>
 <li><a class="reference internal" href="#">Release Notes</a><ul>
+<li><a class="reference internal" href="#unreleased">Unreleased</a></li>
+<li><a class="reference internal" href="#published-releases">Published releases</a><ul>
 <li><a class="reference internal" href="#release-1-28-0">PettingZoo 1.28.0</a><ul>
 <li><a class="reference internal" href="#pettingzoo-1-28-0-release-note">PettingZoo 1.28.0 release note</a></li>
 <li><a class="reference internal" href="#breaking-changes">Breaking changes</a></li>
@@ -1720,6 +1729,8 @@ The dependency <code class="docutils literal notranslate"><span class="pre">gym<
 <li><a class="reference internal" href="#release-1-5-0">1.5.0</a></li>
 <li><a class="reference internal" href="#release-1-4-2">1.4.2</a></li>
 <li><a class="reference internal" href="#release-1-4-0">1.4.0</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>

@@ -1,19 +1,25 @@
 # Release Notes
 
-## PettingZoo 1.28.0
+## Unreleased
+
+Preprocessing is available from `pettingzoo.wrappers`. Use `pettingzoo.utils.vector` to batch Parallel games and the optional `pettingzoo.utils.sb3` adapter for shared-policy training. The [migration guide](../api/wrappers/supersuit_wrappers.md) maps the SuperSuit functions, explains changes to action scaling and frame padding, and lists discontinued adapters.
+
+## Published releases
+
+### PettingZoo 1.28.0
 
 *Released on 2026-11-30 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.28.0) - [PyPI](https://pypi.org/project/pettingzoo/1.28.0/)*
 
-### PettingZoo 1.28.0 release note
+#### PettingZoo 1.28.0 release note
 
 This release adds native PettingZoo ports of selected SuperSuit wrappers for observation preprocessing, action handling, reward clipping, and more. It also adds a configurable center obstacle to Pursuit, updates Multiwalker to `multiwalker_v10` to fix its time-limit signals, and raises the minimum supported Python version to 3.11.
 
-### Breaking changes
+#### Breaking changes
 
 - Dropped Python 3.10 support. The minimum supported Python version is now 3.11. (#1508)
 - Updated Multiwalker to `multiwalker_v10` to correct how it signals episode time limits. Update imports and environment IDs that reference `multiwalker_v9`. (#1499)
 
-### New features and improvements
+#### New features and improvements
 
 - Added native observation wrappers for agent indicators, dtype conversion, reshaping, color reduction, and rescaling. (#1425, #1426, #1427, #1428, #1429)
 - Added native observation wrappers for max observations, padding, frame stacking, flattening, and observation delay. (#1430, #1433, #1490, #1509, #1513)
@@ -22,7 +28,7 @@ This release adds native PettingZoo ports of selected SuperSuit wrappers for obs
 - Added native reward clipping and Parallel black-death wrappers. Extended `ClipOutOfBoundsWrapper` to support Parallel environments. (#1448, #1493, #1489)
 - Made the size of Pursuit’s center obstacle configurable. (#1393)
 
-### Bug fixes
+#### Bug fixes
 
 - Allowed non-string agent IDs in `aec_to_parallel` and fixed empty step results in turn-based Parallel conversions. (#1528, #1452)
 - Corrected rewards for drawn Go games and preserved Tic-Tac-Toe state when copying the environment. (#1536, #1424)
@@ -33,7 +39,7 @@ This release adds native PettingZoo ports of selected SuperSuit wrappers for obs
 - Updated `average_total_reward` to honor action masks. (#1462)
 - Improved API and seed tests to check reset outputs, respect action masks from `info`, run the requested number of cycles, and compare action spaces across agents. Fixed test handling of AEC `step()` and removed spurious warnings for dictionary observation spaces. (#1520, #1486, #1437, #1463, #1464, #1391)
 
-### Documentation updates
+#### Documentation updates
 
 - Clarified Go’s 17-plane observation, how rewards accumulate in AEC environments, and when `env.agents` becomes empty after termination. (#1529, #1518, #1414)
 - Corrected the action-masking tutorial to declare a dictionary observation space and documented the SMAC installation blocker. (#1485, #1525)
@@ -41,7 +47,7 @@ This release adds native PettingZoo ports of selected SuperSuit wrappers for obs
 - Added accessible copy buttons to code blocks, improved the favicon on high-DPI displays, and made the homepage logo readable in dark mode. (#1533, #1556, #1557)
 - Added automated documentation link checking and updated docs CI to use Python 3.12. (#1445, #1444)
 
-### Contributors
+#### Contributors
 
 Thanks to @antonsoo, @aroraanushri, @AryanRG, @BolunDai0216, @deavgprime,
 @DenisDrobyshev, @Doribelove, @emecii, @huxiaoyi-ovo, @itzzdev09,
@@ -53,24 +59,24 @@ and @yurekami for their merged pull requests, and to @jkterry1 and
 
 **Full Changelog:** [https://github.com/Farama-Foundation/PettingZoo/compare/1.27.0…1.28.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.27.0...1.28.0)
 
-## PettingZoo 1.27.0
+### PettingZoo 1.27.0
 
 *Released on 2026-08-13 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.27.0) - [PyPI](https://pypi.org/project/pettingzoo/1.27.0/)*
 
-### PettingZoo 1.27.0 release note
+#### PettingZoo 1.27.0 release note
 
 This release adds `RecordVideo` wrappers, a Gymnasium-style environment registry, pygame rendering for Hanabi, and `state()` support for the Pursuit environment.
 
 This release also removes the `gin_rummy` environment, drops support for Python 3.9, and deprecates the old environment creation API.
 
-### Breaking changes
+#### Breaking changes
 
 * `gin_rummy` was removed from PettingZoo ([https://github.com/Farama-Foundation/PettingZoo/pull/1397](https://github.com/Farama-Foundation/PettingZoo/pull/1397)).
 * Support for Python 3.9 was removed ([https://github.com/Farama-Foundation/PettingZoo/pull/1375](https://github.com/Farama-Foundation/PettingZoo/pull/1375)).
 * The old environment creation API was deprecated in favor of the new environment registry ([https://github.com/Farama-Foundation/PettingZoo/pull/1403](https://github.com/Farama-Foundation/PettingZoo/pull/1403)).
 * Knights Archers Zombies was updated to v11 ([https://github.com/Farama-Foundation/PettingZoo/pull/1297](https://github.com/Farama-Foundation/PettingZoo/pull/1297)).
 
-### New features and improvements
+#### New features and improvements
 
 * `RecordVideo` wrappers were added ([https://github.com/Farama-Foundation/PettingZoo/pull/1306](https://github.com/Farama-Foundation/PettingZoo/pull/1306)).
 * A Gymnasium-style environment registry was added ([https://github.com/Farama-Foundation/PettingZoo/pull/1388](https://github.com/Farama-Foundation/PettingZoo/pull/1388)).
@@ -80,7 +86,7 @@ This release also removes the `gin_rummy` environment, drops support for Python 
 * Environment startup was improved by replacing `pygame.init()` with per-subsystem initialization ([https://github.com/Farama-Foundation/PettingZoo/pull/1343](https://github.com/Farama-Foundation/PettingZoo/pull/1343)).
 * Drone Swarm RL (AirSim + Stable-Baselines3) was added to the third-party environments ([https://github.com/Farama-Foundation/PettingZoo/pull/1406](https://github.com/Farama-Foundation/PettingZoo/pull/1406)).
 
-### Bug fixes
+#### Bug fixes
 
 * Environment registry IDs were normalized to use the `-v[version]` format ([https://github.com/Farama-Foundation/PettingZoo/pull/1390](https://github.com/Farama-Foundation/PettingZoo/pull/1390)).
 * `parallel_api_test` was updated to accept action spaces with shapes other than `Discrete` ([https://github.com/Farama-Foundation/PettingZoo/pull/1313](https://github.com/Farama-Foundation/PettingZoo/pull/1313)).
@@ -88,7 +94,7 @@ This release also removes the `gin_rummy` environment, drops support for Python 
 * The Custom Environment tutorial action masks were fixed to use `np.int8` ([https://github.com/Farama-Foundation/PettingZoo/pull/1339](https://github.com/Farama-Foundation/PettingZoo/pull/1339)).
 * A broken pygame initialization test for Knights Archers Zombies was fixed ([https://github.com/Farama-Foundation/PettingZoo/pull/1369](https://github.com/Farama-Foundation/PettingZoo/pull/1369)).
 
-### Documentation updates
+#### Documentation updates
 
 * Documentation and tutorials were updated to use the new environment registry ([https://github.com/Farama-Foundation/PettingZoo/pull/1404](https://github.com/Farama-Foundation/PettingZoo/pull/1404)).
 * MAgent and MPE users are now directed to MAgent2 and MPE2 on the documentation site ([https://github.com/Farama-Foundation/PettingZoo/pull/1417](https://github.com/Farama-Foundation/PettingZoo/pull/1417)).
@@ -97,42 +103,42 @@ This release also removes the `gin_rummy` environment, drops support for Python 
 * The third-party dilemmas environment documentation was updated ([https://github.com/Farama-Foundation/PettingZoo/pull/1337](https://github.com/Farama-Foundation/PettingZoo/pull/1337)).
 * The Stable-Baselines3 Connect Four documentation link was fixed ([https://github.com/Farama-Foundation/PettingZoo/pull/1325](https://github.com/Farama-Foundation/PettingZoo/pull/1325)).
 
-### Contributors
+#### Contributors
 
 This release includes contributions from: @b10902118, @BolunDai0216, @discobot, @dm-ackerman, @duncan-hintz, @jkterry1, @Kayzwer, @Lauqz, @mfornet, @mrochk, @Nikelroid, @nightly, @RewardGuard, @teddytennant, @Trenza1ore, @tzh476, @virgilt, @Wovchena
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.26.1…1.27.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.26.1...1.27.0)
 
-## PettingZoo 1.26.1
+### PettingZoo 1.26.1
 
 *Released on 2026-04-27 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.26.1) - [PyPI](https://pypi.org/project/pettingzoo/1.26.1/)*
 
-### PettingZoo 1.26.1 release note
+#### PettingZoo 1.26.1 release note
 
 This is a patch release for PettingZoo addressing dependency updates.
 
-### Dependency updates
+#### Dependency updates
 
 - Updated Ray dependency in tutorials from 2.7.0 to 2.55.0 ([https://github.com/Farama-Foundation/PettingZoo/pull/1329](https://github.com/Farama-Foundation/PettingZoo/pull/1329)).
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.26.0…1.26.1](https://github.com/Farama-Foundation/PettingZoo/compare/1.26.0...1.26.1)
 
-## PettingZoo 1.26.0
+### PettingZoo 1.26.0
 
 *Released on 2026-04-26 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.26.0) - [PyPI](https://pypi.org/project/pettingzoo/1.26.0/)*
 
-### PettingZoo 1.26.0 release note
+#### PettingZoo 1.26.0 release note
 
 This is a maintenance release for PettingZoo, adding support for `Python 3.13` and `Python 3.14`.
 
 This release also removes the deprecated MPE environments from PettingZoo. MPE environments are now maintained in the package [MPE2](http://mpe2.farama.org).
 
-### Breaking changes
+#### Breaking changes
 
 - MPE environments were removed from PettingZoo.
 - Waterworld was removed from PettingZoo.
 
-### New features and improvements
+#### New features and improvements
 
 - Support for Python 3.13 and Python 3.14 was added.
 - Python 3.13 and Python 3.14 were added to CI workflows.
@@ -140,27 +146,27 @@ This release also removes the deprecated MPE environments from PettingZoo. MPE e
 - Cooperative Pong updated to v6 ([https://github.com/Farama-Foundation/PettingZoo/pull/1292](https://github.com/Farama-Foundation/PettingZoo/pull/1292)).
 - Type hinting added to Atari environments ([https://github.com/Farama-Foundation/PettingZoo/pull/1285](https://github.com/Farama-Foundation/PettingZoo/pull/1285)).
 
-### Bug fixes
+#### Bug fixes
 
 - Updated Tune `local_dir` to `storage_path` ([https://github.com/Farama-Foundation/PettingZoo/pull/1311](https://github.com/Farama-Foundation/PettingZoo/pull/1311)).
 - Fixed CleanRL Advanced PPO video recording by replacing RecordVideo with a custom RGB recorder ([https://github.com/Farama-Foundation/PettingZoo/pull/1317](https://github.com/Farama-Foundation/PettingZoo/pull/1317)).
 
-### Documentation updates
+#### Documentation updates
 
 - Maintainer information updated ([https://github.com/Farama-Foundation/PettingZoo/pull/1309](https://github.com/Farama-Foundation/PettingZoo/pull/1309)).
 - MPE documentation updated to reflect migration to `mpe2`.
 
-### Contributors
+#### Contributors
 
 This release includes contributions from: @virgilt, @mwydmuch, @dm-ackerman, @David-GERARD
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.25.0…1.26.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.25.0...1.26.0)
 
-## PettingZoo 1.25.0
+### PettingZoo 1.25.0
 
 *Released on 2025-04-22 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.25.0) - [PyPI](https://pypi.org/project/pettingzoo/1.25.0/)*
 
-### PettingZoo 1.25.0 release note
+#### PettingZoo 1.25.0 release note
 
 In this release of PettingZoo, we have introduced support for `python 3.12`, `gymnasium>=1.0.0`, and `agilerl>=2.0.0`. We have deprecated `python 3.8`, and added warnings to prepare the future transfer of the MPE environments to the package [MPE2](http://mpe2.farama.org) in a future release.
 
@@ -168,14 +174,14 @@ We have worked on implementing bug fixes since the last release in January 2024.
 
 PettingZoo 1.25.0 coincides with a new release of [Supersuit](https://github.com/Farama-Foundation/SuperSuit).
 
-### Breaking changes
+#### Breaking changes
 
 - Class `agent_selector` was renamed `AgentSelector` ([https://github.com/Farama-Foundation/PettingZoo/pull/1194](https://github.com/Farama-Foundation/PettingZoo/pull/1194)).
 - Python 3.8 is no longer supported ([https://github.com/Farama-Foundation/PettingZoo/pull/1246](https://github.com/Farama-Foundation/PettingZoo/pull/1246)).
 - Update gymnasium to >=1.0.0 ([https://github.com/Farama-Foundation/PettingZoo/pull/1272](https://github.com/Farama-Foundation/PettingZoo/pull/1272)).
 - AgileRL tutorials updated for version 2.0.0 ([https://github.com/Farama-Foundation/PettingZoo/pull/1258](https://github.com/Farama-Foundation/PettingZoo/pull/1258)).
 
-### New features and improvements
+#### New features and improvements
 
 - Unused ansi rendering code was removed from tictactoe ([https://github.com/Farama-Foundation/PettingZoo/pull/1171](https://github.com/Farama-Foundation/PettingZoo/pull/1171)).
 - Compatibility with pytest version 8 was added ([https://github.com/Farama-Foundation/PettingZoo/pull/1177](https://github.com/Farama-Foundation/PettingZoo/pull/1177)).
@@ -190,7 +196,7 @@ PettingZoo 1.25.0 coincides with a new release of [Supersuit](https://github.com
 - Duplicate code in RLCard environments removed ([https://github.com/Farama-Foundation/PettingZoo/pull/1282](https://github.com/Farama-Foundation/PettingZoo/pull/1282)).
 - Deprecation warnings added to MPE imports ([https://github.com/Farama-Foundation/PettingZoo/pull/1280](https://github.com/Farama-Foundation/PettingZoo/pull/1280)).
 
-### Bug fixes
+#### Bug fixes
 
 - 30,000-ish warnings from pytest fixed ([https://github.com/Farama-Foundation/PettingZoo/pull/1157](https://github.com/Farama-Foundation/PettingZoo/pull/1157)).
 - Pyright upgrade fixed ([https://github.com/Farama-Foundation/PettingZoo/pull/1166](https://github.com/Farama-Foundation/PettingZoo/pull/1166)).
@@ -210,7 +216,7 @@ PettingZoo 1.25.0 coincides with a new release of [Supersuit](https://github.com
 - Items used in the library were not explicitly exported and now are ([https://github.com/Farama-Foundation/PettingZoo/pull/1283](https://github.com/Farama-Foundation/PettingZoo/pull/1283)).
 - build-publish workflow fixed ([https://github.com/Farama-Foundation/PettingZoo/pull/1293](https://github.com/Farama-Foundation/PettingZoo/pull/1293)).
 
-### Documentation updates
+#### Documentation updates
 
 - Observation type in parallel_rps doc example was corrected ([https://github.com/Farama-Foundation/PettingZoo/pull/1170](https://github.com/Farama-Foundation/PettingZoo/pull/1170)).
 - Observation space documentation in simple_adversary.py was corrected ([https://github.com/Farama-Foundation/PettingZoo/pull/1189](https://github.com/Farama-Foundation/PettingZoo/pull/1189)).
@@ -223,7 +229,7 @@ PettingZoo 1.25.0 coincides with a new release of [Supersuit](https://github.com
 - AgileRL tutorials documentation updated for version 2.0.0 ([https://github.com/Farama-Foundation/PettingZoo/pull/1258](https://github.com/Farama-Foundation/PettingZoo/pull/1258)).
 - Deprecation warnings added to MPE documentation ([https://github.com/Farama-Foundation/PettingZoo/pull/1280](https://github.com/Farama-Foundation/PettingZoo/pull/1280)).
 
-### New Contributors
+#### New Contributors
 
 * @dm-ackerman made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/1157](https://github.com/Farama-Foundation/PettingZoo/pull/1157)
 * @mikepratt1 made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/1196](https://github.com/Farama-Foundation/PettingZoo/pull/1196)
@@ -244,28 +250,28 @@ PettingZoo 1.25.0 coincides with a new release of [Supersuit](https://github.com
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.24.3…1.25.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.24.3...1.25.0)
 
-## PettingZoo 1.24.3
+### PettingZoo 1.24.3
 
 *Released on 2024-01-18 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.3) - [PyPI](https://pypi.org/project/pettingzoo/1.24.3/)*
 
-### PettingZoo 1.24.3 Release Notes:
+#### PettingZoo 1.24.3 Release Notes:
 
 This is a minor release with some minor bugfixes, improvements, documentation updates. Most notably, we have added a `state` function to the multiwalker env, and fixed a bug causing wrappers to clear custom attributes from underlying environments, see [https://github.com/Farama-Foundation/PettingZoo/pull/1140](https://github.com/Farama-Foundation/PettingZoo/pull/1140) for more information.
 
 We have also added a dictionary, mapping from env name to env modules for each environment type, accessible as follows: `from pettingzoo.mpe import mpe_environments`. These mapping are combined to make a list of all environments: `from pettingzoo.utils.all_modules import all_environments`, both mappings containing keys such as `mpe/simple_adversary_v3`. For more information, see [https://github.com/Farama-Foundation/PettingZoo/pull/1155](https://github.com/Farama-Foundation/PettingZoo/pull/1155)
 
-### New Features and Improvements
+#### New Features and Improvements
 
 * feature/provide access to wrapped attr ([https://github.com/Farama-Foundation/PettingZoo/pull/1140](https://github.com/Farama-Foundation/PettingZoo/pull/1140))
 * Adding state function to multiwalker ([https://github.com/Farama-Foundation/PettingZoo/pull/1149](https://github.com/Farama-Foundation/PettingZoo/pull/1149))
 * Add mappings from env name to env module (e.g., `mpe_environments`) in addition to `all_environments` ([https://github.com/Farama-Foundation/PettingZoo/pull/1155](https://github.com/Farama-Foundation/PettingZoo/pull/1155))
 
-### Bug Fixes
+#### Bug Fixes
 
 * Fix ray requirements for tutorial ([https://github.com/Farama-Foundation/PettingZoo/pull/1139](https://github.com/Farama-Foundation/PettingZoo/pull/1139))
 * Fix MPE SimpleEnv continuous actions to move in the same direction as discrete case ([https://github.com/Farama-Foundation/PettingZoo/pull/1144](https://github.com/Farama-Foundation/PettingZoo/pull/1144))
 
-### Documentation Updates
+#### Documentation Updates
 
 * Add MATS Gym to 3rd party env list ([https://github.com/Farama-Foundation/PettingZoo/pull/1152](https://github.com/Farama-Foundation/PettingZoo/pull/1152))
 * Fix the comments for check_for_winner ([https://github.com/Farama-Foundation/PettingZoo/pull/1148](https://github.com/Farama-Foundation/PettingZoo/pull/1148))
@@ -273,7 +279,7 @@ We have also added a dictionary, mapping from env name to env modules for each e
 * Added single quotes around pip install arguments with square brackets ([https://github.com/Farama-Foundation/PettingZoo/pull/1153](https://github.com/Farama-Foundation/PettingZoo/pull/1153))
 * Add single quotes around all pip install extras ([https://github.com/Farama-Foundation/PettingZoo/pull/1154](https://github.com/Farama-Foundation/PettingZoo/pull/1154))
 
-### Contributors
+#### Contributors
 
 This release includes contributions from: @elliottower, @ffelten, @axelbr, @shahofblah, @helpingstar and @nicku-a
 
@@ -281,22 +287,22 @@ Many thanks to our contributors, as well as many past contributors who have made
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.24.2…1.24.3](https://github.com/Farama-Foundation/PettingZoo/compare/1.24.2...1.24.3)
 
-## PettingZoo 1.24.2
+### PettingZoo 1.24.2
 
 *Released on 2023-11-16 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.2) - [PyPI](https://pypi.org/project/pettingzoo/1.24.2/)*
 
-### PettingZoo 1.24.2 Release Notes:
+#### PettingZoo 1.24.2 Release Notes:
 
 This release includes three new tutorials from [AgileRL](https://github.com/AgileRL/AgileRL), as well as a number of bugfixes, testing improvements, and documentation updates.
 
-### New Features and Improvements
+#### New Features and Improvements
 
 * AgileRL tutorials: [MATD3](https://pettingzoo.farama.org/main/tutorials/agilerl/MATD3/), [MADDPG](https://pettingzoo.farama.org/main/tutorials/agilerl/MADDPG/), and [DQN](https://pettingzoo.farama.org/main/tutorials/agilerl/DQN/) self-play/curriculum learning ([https://github.com/Farama-Foundation/PettingZoo/pull/1086](https://github.com/Farama-Foundation/PettingZoo/pull/1086), [https://github.com/Farama-Foundation/PettingZoo/pull/1124](https://github.com/Farama-Foundation/PettingZoo/pull/1124), [https://github.com/Farama-Foundation/PettingZoo/pull/1128](https://github.com/Farama-Foundation/PettingZoo/pull/1128))
   * These are now our most highly performant and actively maintained tutorials, visit the [AgileRL discord](https://discord.gg/eB8HyTA2ux) questions/troubleshooting
 * Add multi-episode wrapper for AEC and parallel envs ([https://github.com/Farama-Foundation/PettingZoo/pull/1105](https://github.com/Farama-Foundation/PettingZoo/pull/1105))
   * This can be used for example, for evaluating the results of multiple rounds of Texas Hold’em Poker, rather than a single hand
 
-### Bug Fixes
+#### Bug Fixes
 
 * Check `parallel_seed_test` for all envs, fix `seed_test` to actually use `num_cycles` arg ([https://github.com/Farama-Foundation/PettingZoo/pull/1088](https://github.com/Farama-Foundation/PettingZoo/pull/1088))
 * Fix hanabi not rendering on `env.step()`, clean up code ([https://github.com/Farama-Foundation/PettingZoo/pull/1087](https://github.com/Farama-Foundation/PettingZoo/pull/1087))
@@ -315,13 +321,13 @@ This release includes three new tutorials from [AgileRL](https://github.com/Agil
 * Fix seed test to work with action_mask in info, add tests to ensure info action masking works ([https://github.com/Farama-Foundation/PettingZoo/pull/1134](https://github.com/Farama-Foundation/PettingZoo/pull/1134))
 * Fix bug with generated_agents custom AgentID tests ([https://github.com/Farama-Foundation/PettingZoo/pull/1135](https://github.com/Farama-Foundation/PettingZoo/pull/1135))
 
-### Documentation Updates
+#### Documentation Updates
 
 * Update documentation testing ([https://github.com/Farama-Foundation/PettingZoo/pull/1089](https://github.com/Farama-Foundation/PettingZoo/pull/1089), [https://github.com/Farama-Foundation/PettingZoo/pull/1090](https://github.com/Farama-Foundation/PettingZoo/pull/1090))
 * Fix broken documentation links ([https://github.com/Farama-Foundation/PettingZoo/pull/1092](https://github.com/Farama-Foundation/PettingZoo/pull/1092))
 * Fix typo in environment creation docs ([https://github.com/Farama-Foundation/PettingZoo/pull/1116](https://github.com/Farama-Foundation/PettingZoo/pull/1116))
 
-### Contributors
+#### Contributors
 
 This release includes contributions from: @elliottower, @nicku-a, @mikepratt1, @xixinzhang, @umutucak, @jjshoots, @chrisyeh96, @Fernadoo, and @Kchour
 
@@ -329,11 +335,11 @@ Many thanks to our contributors, as well as many past contributors who have made
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.24.1…1.24.2](https://github.com/Farama-Foundation/PettingZoo/compare/1.24.1...1.24.2)
 
-## PettingZoo 1.24.1
+### PettingZoo 1.24.1
 
 *Released on 2023-09-04 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.1) - [PyPI](https://pypi.org/project/pettingzoo/1.24.1/)*
 
-### PettingZoo 1.24.1 Release Notes:
+#### PettingZoo 1.24.1 Release Notes:
 
 This is a hotfix release to fix compatibility issues with [Shimmy](https://github.com/Farama-Foundation/Shimmy), due to an unintentional typevar deletion.
 
@@ -341,25 +347,25 @@ Other changes include: minor fixes to the `knights_archers_zombies` environment,
 
 Environment creation documentation has also improved and made more beginner-friendly. The `Environment Creation Tutorial` has also been renamed to `Custom Environment Tutorial`, to avoid confusion with the Getting Started section’s `Environment Creation` page.
 
-### Bug Fixes
+#### Bug Fixes
 
 * Add back ObsDict and ActionDict to env.py ([https://github.com/Farama-Foundation/PettingZoo/pull/1077](https://github.com/Farama-Foundation/PettingZoo/pull/1077))
   * These definitions were mistakenly removed in the previous release, apologies for the inconveniences
 * Fix rendering FPS and manual control script for knights_archers_zombies ([https://github.com/Farama-Foundation/PettingZoo/pull/1080](https://github.com/Farama-Foundation/PettingZoo/pull/1080))
 * Clean up duplicated python tests, add additional parameter combination tests ([https://github.com/Farama-Foundation/PettingZoo/pull/1074](https://github.com/Farama-Foundation/PettingZoo/pull/1074))
 
-### Documentation Updates
+#### Documentation Updates
 
 * Add doctesting for all codeblocks in documentation, including usage scripts ([https://github.com/Farama-Foundation/PettingZoo/pull/1083](https://github.com/Farama-Foundation/PettingZoo/pull/1083))
 * Update environment creation tutorials ([https://github.com/Farama-Foundation/PettingZoo/pull/1082](https://github.com/Farama-Foundation/PettingZoo/pull/1082), [https://github.com/Farama-Foundation/PettingZoo/pull/1084](https://github.com/Farama-Foundation/PettingZoo/pull/1084))
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.24.0…1.24.1](https://github.com/Farama-Foundation/PettingZoo/compare/1.24.0...1.24.1)
 
-## PettingZoo 1.24.0
+### PettingZoo 1.24.0
 
 *Released on 2023-08-22 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.24.0) - [PyPI](https://pypi.org/project/pettingzoo/1.24.0/)*
 
-### PettingZoo 1.24.0 Release Notes:
+#### PettingZoo 1.24.0 Release Notes:
 
 This release includes support for Python 3.11, many updates to [Classic](https://pettingzoo.farama.org/environments/classic/) environments (including updated Chess and Hanabi environment versions, and rendering for all RLCard envs), and many bugfixes, testing expansion, documentation updates.
 
@@ -367,13 +373,13 @@ We are also excited to announce 3 tutorials for [Stable-Baselines3](https://gith
 
 Co-released in order to make this release possible are [SuperSuit 3.9.0](https://github.com/Farama-Foundation/SuperSuit/releases/tag/3.9.0) and [Shimmy 1.2.0](https://github.com/Farama-Foundation/Shimmy/releases/tag/v1.2.0), fixing [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) and [OpenSpiel](https://github.com/deepmind/open_spiel) compatibility, respectively.
 
-### Breaking Changes
+#### Breaking Changes
 
 * Python 3.7 is no longer supported, as it has reached end-of-life ([link](https://endoflife.date/python))
 * We have deprecated `chess_v5` in favor of updated `chess_v6`
 * We have deprecated `hanabi_v4` in favor of `hanabi_v5`
 
-### New Features and Improvements
+#### New Features and Improvements
 
 * Python 3.11 support ([https://github.com/Farama-Foundation/PettingZoo/pull/1029](https://github.com/Farama-Foundation/PettingZoo/pull/1029))
 * Permit AgentIDs other than `str` ([https://github.com/Farama-Foundation/PettingZoo/pull/1071](https://github.com/Farama-Foundation/PettingZoo/pull/1071))
@@ -398,7 +404,7 @@ Co-released in order to make this release possible are [SuperSuit 3.9.0](https:/
 * Adapt [AssertOutOfBounds](https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.AssertOutOfBoundsWrapper) wrapper to work with all environments, rather than discrete only ([https://github.com/Farama-Foundation/PettingZoo/pull/1046](https://github.com/Farama-Foundation/PettingZoo/pull/1046))
 * Add additional pre-commit hooks, doctests to match Gymnasium ([https://github.com/Farama-Foundation/PettingZoo/pull/1012](https://github.com/Farama-Foundation/PettingZoo/pull/1012))
 
-### Bug Fixes
+#### Bug Fixes
 
 * Fix [Pistonball](https://pettingzoo.farama.org/environments/butterfly/pistonball) to only render if render_mode is not None ([https://github.com/Farama-Foundation/PettingZoo/pull/1014](https://github.com/Farama-Foundation/PettingZoo/pull/1014))
 * Fix [Connect Four](https://pettingzoo.farama.org/environments/classic/connect_four/) not switching to next agent after termination ([https://github.com/Farama-Foundation/PettingZoo/pull/1020](https://github.com/Farama-Foundation/PettingZoo/pull/1020))
@@ -409,7 +415,7 @@ Co-released in order to make this release possible are [SuperSuit 3.9.0](https:/
 * Update [RLlib tutorial](https://pettingzoo.farama.org/tutorials/rllib/) requirements to most recent SuperSuit/PettingZoo versions by ([https://github.com/Farama-Foundation/PettingZoo/pull/1018](https://github.com/Farama-Foundation/PettingZoo/pull/1018))
 * Fix typo in Waterworld documentation ([https://github.com/Farama-Foundation/PettingZoo/pull/1058](https://github.com/Farama-Foundation/PettingZoo/pull/1058))
 
-### Documentation Updates
+#### Documentation Updates
 
 * Add working usage examples for every environment automatically ([https://github.com/Farama-Foundation/PettingZoo/pull/1057](https://github.com/Farama-Foundation/PettingZoo/pull/1057))
 * Significantly expand [AEC](https://pettingzoo.farama.org/api/aec/) and [Parallel API](https://pettingzoo.farama.org/api/parallel/#) documentation with comparisons to EFGs/POSGs ([https://github.com/Farama-Foundation/PettingZoo/pull/1041](https://github.com/Farama-Foundation/PettingZoo/pull/1041), [https://github.com/Farama-Foundation/PettingZoo/pull/1055](https://github.com/Farama-Foundation/PettingZoo/pull/1055))
@@ -423,7 +429,7 @@ Co-released in order to make this release possible are [SuperSuit 3.9.0](https:/
 * Fix typos in parallel env documentation ([https://github.com/Farama-Foundation/PettingZoo/pull/1047](https://github.com/Farama-Foundation/PettingZoo/pull/1047), [https://github.com/Farama-Foundation/PettingZoo/pull/1045](https://github.com/Farama-Foundation/PettingZoo/pull/1045))
 * Fix typos in environment creation tutorial ([https://github.com/Farama-Foundation/PettingZoo/pull/1036](https://github.com/Farama-Foundation/PettingZoo/pull/1036), [https://github.com/Farama-Foundation/PettingZoo/pull/1037](https://github.com/Farama-Foundation/PettingZoo/pull/1037), [https://github.com/Farama-Foundation/PettingZoo/pull/1038](https://github.com/Farama-Foundation/PettingZoo/pull/1038))
 
-### Contributors
+#### Contributors
 
 This release includes contributions from: @elliottower, @DmytroIvasiuk, @jacob975, @dylwil3, @Jammf, @Bamboofungus, @BertrandDecoster, @murtazarang and @pimpale.
 
@@ -431,15 +437,15 @@ Many thanks to our contributors, as well as many past contributors who have made
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.23.1…1.24.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.23.1...1.24.0)
 
-## PettingZoo 1.23.1
+### PettingZoo 1.23.1
 
 *Released on 2023-05-24 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.23.1) - [PyPI](https://pypi.org/project/pettingzoo/1.23.1/)*
 
-### **PettingZoo 1.23.1 Release Notes:**
+#### **PettingZoo 1.23.1 Release Notes:**
 
 This release is a small hotfix to fix compatibility issues with [Shimmy](https://github.com/Farama-Foundation/shimmy) and other small bugs.
 
-#### **Bug Fixes:**
+##### **Bug Fixes:**
 
 * Fix bug in API test `test_action_flexibility()` ([https://github.com/Farama-Foundation/PettingZoo/pull/986](https://github.com/Farama-Foundation/PettingZoo/pull/986))
   * Fixes tests for Shimmy’s OpenSpiel wrapper
@@ -447,7 +453,7 @@ This release is a small hotfix to fix compatibility issues with [Shimmy](https:/
 * Update RLlib requirements ([https://github.com/Farama-Foundation/PettingZoo/pull/992](https://github.com/Farama-Foundation/PettingZoo/pull/992))
   * Note: RLlib’s PettingZoo wrapper is currently broken, but will be fixed with [https://github.com/ray-project/ray/pull/34696](https://github.com/ray-project/ray/pull/34696) and [https://github.com/ray-project/ray/pull/32999](https://github.com/ray-project/ray/pull/32999)
 
-#### **Documentation Updates:**
+##### **Documentation Updates:**
 
 * Add info about aec and parallel APIs to homepage ([https://github.com/Farama-Foundation/PettingZoo/pull/985](https://github.com/Farama-Foundation/PettingZoo/pull/985))
 * Create CITATION.cff ([https://github.com/Farama-Foundation/PettingZoo/pull/990](https://github.com/Farama-Foundation/PettingZoo/pull/990))
@@ -455,11 +461,11 @@ This release is a small hotfix to fix compatibility issues with [Shimmy](https:/
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.23.0…1.23.1](https://github.com/Farama-Foundation/PettingZoo/compare/1.23.0...1.23.1)
 
-## PettingZoo 1.23.0
+### PettingZoo 1.23.0
 
 *Released on 2023-05-15 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.23.0) - [PyPI](https://pypi.org/project/pettingzoo/1.23.0/)*
 
-### **PettingZoo 1.23.0 Release Notes:**
+#### **PettingZoo 1.23.0 Release Notes:**
 
 This release finishes the process of standardizing the PettingZoo API to fully match [Gymnasium](https://github.com/Farama-Foundation/Gymnasium). The deprecated `env.seed()` method has been removed in favor of `env.reset(seed=seed)`, and the `return_info` argument from `reset()` has been removed—info is now always returned on reset.
 
@@ -467,7 +473,7 @@ New features include full support for serialization using [Pickle](https://docs.
 
 This release includes significant documentation updates: full installation and usage examples for each environment type ([Atari](https://pettingzoo.farama.org/environments/atari/#installation), [Butterfly](https://pettingzoo.farama.org/environments/butterfly/#installation), [Classic](https://pettingzoo.farama.org/environments/classic/#installation), [MPE](https://pettingzoo.farama.org/environments/mpe/#installation), [SISL](https://pettingzoo.farama.org/environments/sisl/#installation)), 9+ new [third-party-environments](https://pettingzoo.farama.org/environments/third_party_envs/), new [action masking documentation](https://pettingzoo.farama.org/api/aec/#action-masking), new [LangChain tutorial](https://pettingzoo.farama.org/tutorials/langchain/), updated [CleanRL](https://pettingzoo.farama.org/tutorials/cleanrl/), [Tianshou](https://pettingzoo.farama.org/tutorials/tianshou/), and [RLlib](https://pettingzoo.farama.org/tutorials/rllib/) tutorials, and more.
 
-#### **Breaking Changes:**
+##### **Breaking Changes:**
 
 To ensure full consistency between the PettingZoo and Gymnasium API’s, the following changes have been made:
 
@@ -479,7 +485,7 @@ The  `return_info` argument has been removed from the `reset()` function.
 
 * Calls to`reset()` will now always return `observation` and `info`.
 
-#### **New Features and Improvements**
+##### **New Features and Improvements**
 
 * Action masking is now supported using either `observation[action_mask]` or `info[action_mask]`, with documentation and examples (#953)
 * Replace setup.py with pyproject.toml (#875)
@@ -489,7 +495,7 @@ The  `return_info` argument has been removed from the `reset()` function.
 * Update SISL [Waterworld](https://pettingzoo.farama.org/environments/sisl/waterworld/) environment to increase maximum acceleration, for smoother behavior (#882)
 * Update MPE simple_spread agent reward (#894), update all MPE envs to update position before velocity, matching the original paper (#970)
 
-#### **Bug Fixes:**
+##### **Bug Fixes:**
 
 * Rename `BaseParallelWraper` to `BaseParallelWrapper` (fixed typo) (#876, #908)
 * Removed casting actions to int in parallel_to_aec conversion (#975)
@@ -501,7 +507,7 @@ The  `return_info` argument has been removed from the `reset()` function.
 * Remove unnecessary lines in MPE code (#891)
 * Update Tianshou and CleanRL tutorials to work with the new API changes (#984)
 
-#### **Documentation Updates:**
+##### **Documentation Updates:**
 
 * Add full installation and usage examples for each environment type (#906)
 * Update [Third-Party Environments](https://pettingzoo.farama.org/environments/third_party_envs/) with two new custom board game environments ([gobblet-rl](https://github.com/elliottower/gobblet-rl) and [cathedral-rl](https://github.com/elliottower/cathedral-rl)) (#907)
@@ -516,15 +522,15 @@ The  `return_info` argument has been removed from the `reset()` function.
 
 **Full Changelog**: [1.22.3…1.23.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.22.3...1.23.0)
 
-## 1.22.4
+### 1.22.4
 
 *Released on 2023-03-20 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.4) - [PyPI](https://pypi.org/project/pettingzoo/1.22.4/)*
 
-### This release has been yanked due to breaking API changes. We are working hard to address this in the next release.
+#### This release has been yanked due to breaking API changes. We are working hard to address this in the next release.
 
-### What’s Changed
+#### What’s Changed
 
-#### Bug Fixes:
+##### Bug Fixes:
 
 * Fix CI issues by [@pseudo-rnd-thoughts](https://github.com/pseudo-rnd-thoughts) in [#886](https://github.com/Farama-Foundation/PettingZoo/pull/886)
 * Fix pre-commit hooks [@jjshoots](https://github.com/jjshoots) in [#835](https://github.com/Farama-Foundation/PettingZoo/pull/835)
@@ -541,7 +547,7 @@ The  `return_info` argument has been removed from the `reset()` function.
 * Waterworld increase maximum acceleration by [@jjshoots](https://github.com/jjshoots) in [#882](https://github.com/Farama-Foundation/PettingZoo/pull/882)
 * Update MPE simple_spread agent reward by [@sushant1212](https://github.com/sushant1212) in [#894](https://github.com/Farama-Foundation/PettingZoo/pull/894)
 
-#### Documentation Updates:
+##### Documentation Updates:
 
 * Add a new CONTRIBUTING.md for documentation by [@mgoulao](https://github.com/mgoulao) in [#883](https://github.com/Farama-Foundation/PettingZoo/pull/883)
 * Add usage examples for each environment type by [@elliottower](https://github.com/elliottower) in [#906](https://github.com/Farama-Foundation/PettingZoo/pull/906)
@@ -551,11 +557,11 @@ The  `return_info` argument has been removed from the `reset()` function.
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.22.3…1.22.4](https://github.com/Farama-Foundation/PettingZoo/compare/1.22.3...1.22.4)
 
-## 1.22.3
+### 1.22.3
 
 *Released on 2022-12-28 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.3) - [PyPI](https://pypi.org/project/pettingzoo/1.22.3/)*
 
-### What’s Changed
+#### What’s Changed
 
 * Waterworld_v4: Fixed incorrect pursuer being selected when adding rewards by @TheMikeste1 in [https://github.com/Farama-Foundation/PettingZoo/pull/855](https://github.com/Farama-Foundation/PettingZoo/pull/855)
 * Remove AEC diagrams from environments pages by @mgoulao in [https://github.com/Farama-Foundation/PettingZoo/pull/856](https://github.com/Farama-Foundation/PettingZoo/pull/856)
@@ -568,7 +574,7 @@ The  `return_info` argument has been removed from the `reset()` function.
 * wrappers documentation: get `to_parallel` from utils.conversions by @AndrewRWilliams in [https://github.com/Farama-Foundation/PettingZoo/pull/870](https://github.com/Farama-Foundation/PettingZoo/pull/870)
 * support Python 3.11 by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/872](https://github.com/Farama-Foundation/PettingZoo/pull/872)
 
-### New Contributors
+#### New Contributors
 
 * @TheMikeste1 made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/855](https://github.com/Farama-Foundation/PettingZoo/pull/855)
 * @dependabot made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/859](https://github.com/Farama-Foundation/PettingZoo/pull/859)
@@ -576,11 +582,11 @@ The  `return_info` argument has been removed from the `reset()` function.
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.22.2…1.22.3](https://github.com/Farama-Foundation/PettingZoo/compare/1.22.2...1.22.3)
 
-## 1.22.2
+### 1.22.2
 
 *Released on 2022-11-11 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.2) - [PyPI](https://pypi.org/project/pettingzoo/1.22.2/)*
 
-### What’s Changed
+#### What’s Changed
 
 * Fixing for Issue #840 by @BolunDai0216 in [https://github.com/Farama-Foundation/PettingZoo/pull/841](https://github.com/Farama-Foundation/PettingZoo/pull/841)
 * fix #845 by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/846](https://github.com/Farama-Foundation/PettingZoo/pull/846)
@@ -593,18 +599,18 @@ The  `return_info` argument has been removed from the `reset()` function.
 * Overhaul env creation guide by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/838](https://github.com/Farama-Foundation/PettingZoo/pull/838)
 * Fix: set render_mode in tianshou tutorials (#853) by @RaffaeleGalliera in [https://github.com/Farama-Foundation/PettingZoo/pull/854](https://github.com/Farama-Foundation/PettingZoo/pull/854)
 
-### New Contributors
+#### New Contributors
 
 * @tobirohrer made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/848](https://github.com/Farama-Foundation/PettingZoo/pull/848)
 * @RaffaeleGalliera made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/854](https://github.com/Farama-Foundation/PettingZoo/pull/854)
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.22.1…1.22.2](https://github.com/Farama-Foundation/PettingZoo/compare/1.22.1...1.22.2)
 
-## 1.22.1
+### 1.22.1
 
 *Released on 2022-10-25 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.1) - [PyPI](https://pypi.org/project/pettingzoo/1.22.1/)*
 
-### What’s Changed
+#### What’s Changed
 
 * Docs Update 2 by @mgoulao in [https://github.com/Farama-Foundation/PettingZoo/pull/817](https://github.com/Farama-Foundation/PettingZoo/pull/817)
 * Remove average total reward from environments pages by @mgoulao in [https://github.com/Farama-Foundation/PettingZoo/pull/821](https://github.com/Farama-Foundation/PettingZoo/pull/821)
@@ -621,14 +627,14 @@ The  `return_info` argument has been removed from the `reset()` function.
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.22.0…1.22.1](https://github.com/Farama-Foundation/PettingZoo/compare/1.22.0...1.22.1)
 
-## 1.22.0
+### 1.22.0
 
 *Released on 2022-10-07 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.22.0) - [PyPI](https://pypi.org/project/pettingzoo/1.22.0/)*
 
 Major API change: `done` -> `termination` and `truncation`, matching Gymnasium’s new API.
 The dependency `gym` has been switched with `gymnasium`, which is maintained.
 
-### What’s Changed
+#### What’s Changed
 
 * replace ‘done’ with ‘termination, truncation’ new logic by @5cat in [https://github.com/Farama-Foundation/PettingZoo/pull/802](https://github.com/Farama-Foundation/PettingZoo/pull/802)
 * Update new Render API by @younik in [https://github.com/Farama-Foundation/PettingZoo/pull/800](https://github.com/Farama-Foundation/PettingZoo/pull/800)
@@ -639,18 +645,18 @@ The dependency `gym` has been switched with `gymnasium`, which is maintained.
 * Docs API Update by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/810](https://github.com/Farama-Foundation/PettingZoo/pull/810)
 * Gymnasium dep by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/814](https://github.com/Farama-Foundation/PettingZoo/pull/814)
 
-### New Contributors
+#### New Contributors
 
 * @5cat made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/802](https://github.com/Farama-Foundation/PettingZoo/pull/802)
 * @younik made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/800](https://github.com/Farama-Foundation/PettingZoo/pull/800)
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.21.0…1.22.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.21.0...1.22.0)
 
-## 1.21.0
+### 1.21.0
 
 *Released on 2022-09-24 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.21.0) - [PyPI](https://pypi.org/project/pettingzoo/1.21.0/)*
 
-### What’s Changed
+#### What’s Changed
 
 1. As part of the Gym update to 0.26, the following change has been made:
    - `done` -> `termination` and `truncation`: The singular `done` signal has been changed to a `termination` and `truncation` signal, where `termination` dictates that the environment has ended due to meeting certain conditions, and `truncation` dictates that the environment has ended due to exceeding the time/frame limit.
@@ -658,7 +664,7 @@ The dependency `gym` has been switched with `gymnasium`, which is maintained.
 3. Some QOL improvements for development, such as moving pyright to `pre-commit` and enforcing pydocstyle.
 4. Massive website upgrade.
 
-### List of Changes
+#### List of Changes
 
 * Fix concatvecenvs to work in proper process by @jjshoots in [https://github.com/Farama-Foundation/PettingZoo/pull/763](https://github.com/Farama-Foundation/PettingZoo/pull/763)
 * Fix RPS render issue by @jjshoots in [https://github.com/Farama-Foundation/PettingZoo/pull/776](https://github.com/Farama-Foundation/PettingZoo/pull/776)
@@ -676,24 +682,24 @@ The dependency `gym` has been switched with `gymnasium`, which is maintained.
 * Update simple_env.py by @FilipinoGambino in [https://github.com/Farama-Foundation/PettingZoo/pull/798](https://github.com/Farama-Foundation/PettingZoo/pull/798)
 * Docs automation by @mgoulao in [https://github.com/Farama-Foundation/PettingZoo/pull/790](https://github.com/Farama-Foundation/PettingZoo/pull/790)
 
-### New Contributors
+#### New Contributors
 
 * @pseudo-rnd-thoughts made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/777](https://github.com/Farama-Foundation/PettingZoo/pull/777)
 * @mgoulao made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/780](https://github.com/Farama-Foundation/PettingZoo/pull/780)
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.20.1…1.21.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.20.1...1.21.0)
 
-## 1.20.1
+### 1.20.1
 
 *Released on 2022-08-07 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.20.1) - [PyPI](https://pypi.org/project/pettingzoo/1.20.1/)*
 
 Refer to the previous version (1.20.0) for list of changes, this version simply exists due to technical problems with publishing to PyPI.
 
-## 1.20.0
+### 1.20.0
 
 *Released on 2022-08-07 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.20.0) - [PyPI](https://pypi.org/project/pettingzoo/1.20.0/)*
 
-### What’s Changed
+#### What’s Changed
 
 * Black to pass master CI by @jjshoots in [https://github.com/Farama-Foundation/PettingZoo/pull/734](https://github.com/Farama-Foundation/PettingZoo/pull/734)
 * Refactor Pytest multiple calls to a single call by @kir0ul in [https://github.com/Farama-Foundation/PettingZoo/pull/731](https://github.com/Farama-Foundation/PettingZoo/pull/731)
@@ -706,7 +712,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 * Complete Atari Envs path fix by @jjshoots in [https://github.com/Farama-Foundation/PettingZoo/pull/750](https://github.com/Farama-Foundation/PettingZoo/pull/750)
 * Correct MPE requirements to reflect PR #738 by @WillDudley in [https://github.com/Farama-Foundation/PettingZoo/pull/748](https://github.com/Farama-Foundation/PettingZoo/pull/748)
 
-### New Contributors
+#### New Contributors
 
 * @WillDudley made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/738](https://github.com/Farama-Foundation/PettingZoo/pull/738)
 * @bkrl made their first contribution in [https://github.com/Farama-Foundation/PettingZoo/pull/743](https://github.com/Farama-Foundation/PettingZoo/pull/743)
@@ -714,20 +720,20 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 
 **Full Changelog**: [https://github.com/Farama-Foundation/PettingZoo/compare/1.19.1…1.20.0](https://github.com/Farama-Foundation/PettingZoo/compare/1.19.1...1.20.0)
 
-## 1.19.1
+### 1.19.1
 
 *Released on 2022-06-21 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.19.1) - [PyPI](https://pypi.org/project/pettingzoo/1.19.1/)*
 
 - Update Gym requirement version
 
-## 1.19.0
+### 1.19.0
 
 *Released on 2022-06-21 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.19.0) - [PyPI](https://pypi.org/project/pettingzoo/1.19.0/)*
 
 - Streamlined all envs to have consistent folder structures
 - Added `info` as output of `reset` to be consistent with new Gym API
 
-## 0.18.1: 1.18.1
+### 0.18.1: 1.18.1
 
 *Released on 2022-04-29 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/0.18.1) - [PyPI](https://pypi.org/project/pettingzoo/0.18.1/)*
 
@@ -743,14 +749,14 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 
 (The PettingZoo 1.18.0 release never existed due to technical issues)
 
-## 1.17.0
+### 1.17.0
 
 *Released on 2022-03-15 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.17.0) - [PyPI](https://pypi.org/project/pettingzoo/1.17.0/)*
 
 * Changed metadata naming scheme to match gym. In particular `render.modes` -> `render_modes` and `video.frames_per_second` -> `render_fps`
 * Fixed bad pettingzoo import error messages caused by autodeprication logic
 
-## 1.16.0
+### 1.16.0
 
 *Released on 2022-03-05 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.16.0) - [PyPI](https://pypi.org/project/pettingzoo/1.16.0/)*
 
@@ -762,7 +768,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 * Added turn-based to parallel wrapper
 * Moved magent render logic to Magent repo
 
-## 1.15.0
+### 1.15.0
 
 *Released on 2022-01-28 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.15.0) - [PyPI](https://pypi.org/project/pettingzoo/1.15.0/)*
 
@@ -774,7 +780,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 - Added is_parallelizable metadata to ensure that the aec_to_parallel wrapper is not misused
 - Fixed the API tests to better support agent generation
 
-## 1.14.0
+### 1.14.0
 
 *Released on 2021-12-05 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.14.0) - [PyPI](https://pypi.org/project/pettingzoo/1.14.0/)*
 
@@ -785,7 +791,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 -Python 3.10 support
 -Fixed parallel API tests to allow environments without possible_agents
 
-## 1.13.1
+### 1.13.1
 
 *Released on 2021-10-19 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.13.1) - [PyPI](https://pypi.org/project/pettingzoo/1.13.1/)*
 
@@ -795,7 +801,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 * Dropped support for python 3.6, added official support for 3.9
 * Various documentation fixes
 
-## 1.12.0
+### 1.12.0
 
 *Released on 2021-10-08 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.12.0) - [PyPI](https://pypi.org/project/pettingzoo/1.12.0/)*
 
@@ -811,7 +817,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 * Gym 0.21.0 support
 * Better code formatting (isort, etc.)
 
-## 1.11.1
+### 1.11.1
 
 *Released on 2021-08-19 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.11.1) - [PyPI](https://pypi.org/project/pettingzoo/1.11.1/)*
 
@@ -819,7 +825,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 * Fix pistonball rendering (no version bumps)
 * Update rlcard to v1.0.4 with a fix for texas hold’em no limit; bump version
 
-## 1.11.0
+### 1.11.0
 
 *Released on 2021-08-02 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.11.0) - [PyPI](https://pypi.org/project/pettingzoo/1.11.0/)*
 
@@ -831,7 +837,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 -Fix odd cache problem using RGB rendering in cooperative pong
 -Misc fixes to tests and warning messages
 
-## 1.10.0
+### 1.10.0
 
 *Released on 2021-07-17 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.10.0) - [PyPI](https://pypi.org/project/pettingzoo/1.10.0/)*
 
@@ -841,7 +847,7 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 - Fixed bug in order of black/white pieces in Go observation space, bumped version
 - Changed observation in cooperative pong to include entire screen, bumped version
 
-## 1.9.0
+### 1.9.0
 
 *Released on 2021-06-12 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.9.0) - [PyPI](https://pypi.org/project/pettingzoo/1.9.0/)*
 
@@ -855,35 +861,35 @@ Refer to the previous version (1.20.0) for list of changes, this version simply 
 - Moved pettingzoo CI test files outside of the repo
 - Changed max cycles test to be more robust under agent death
 
-## 1.8.2
+### 1.8.2
 
 *Released on 2021-05-14 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.2) - [PyPI](https://pypi.org/project/pettingzoo/1.8.2/)*
 
 * fixed multiwalker bug, bumped environment version.
 * Added support for custom render modes in render_test
 
-## 1.8.1
+### 1.8.1
 
 *Released on 2021-04-16 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.1) - [PyPI](https://pypi.org/project/pettingzoo/1.8.1/)*
 
 * Added argument to seed test to disable the seed()-reset() test. Docs updated.
 * Minor changes to MAgent rendering
 
-## 1.8.0
+### 1.8.0
 
 *Released on 2021-04-04 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.8.0) - [PyPI](https://pypi.org/project/pettingzoo/1.8.0/)*
 
 * Fixed arbitrary calls to observe() in classic games (especially tictactoe and connect 4)
 * Fixed documentation for tictactoe and pistonball
 
-## 1.7.0
+### 1.7.0
 
 *Released on 2021-03-27 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.7.0) - [PyPI](https://pypi.org/project/pettingzoo/1.7.0/)*
 
 * Fixed MAgent bugs and changed default to non-minimap mode, bumped versions.
 * Fix transient installation error.
 
-## 1.6.1
+### 1.6.1
 
 *Released on 2021-03-08 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.6.1) - [PyPI](https://pypi.org/project/pettingzoo/1.6.1/)*
 
@@ -895,7 +901,7 @@ Minor miscellaneous fixes and small feature additions:
 * fixed random demo
 * fixed prison manual control
 
-## 1.6.0
+### 1.6.0
 
 *Released on 2021-02-21 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.6.0) - [PyPI](https://pypi.org/project/pettingzoo/1.6.0/)*
 
@@ -907,31 +913,31 @@ Minor miscellaneous fixes and small feature additions:
 * Various small bug fixes in butterfly environments.
 * Documentation updates.
 
-## 1.5.2
+### 1.5.2
 
 *Released on 2021-01-29 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.2) - [PyPI](https://pypi.org/project/pettingzoo/1.5.2/)*
 
 Fix miscellaneous annoying loading messages for butterfly environments. Improvements to save_obs and related functionality. Fixes to KAZ.
 
-## 1.5.1
+### 1.5.1
 
 *Released on 2021-01-13 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.1) - [PyPI](https://pypi.org/project/pettingzoo/1.5.1/)*
 
 Fixes MPE rendering dependency, fixes minor left over dependencies on six, fixes issues when pickling Pistonball. No versions were bumped.
 
-## 1.5.0
+### 1.5.0
 
 *Released on 2021-01-05 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.5.0) - [PyPI](https://pypi.org/project/pettingzoo/1.5.0/)*
 
 Refactors tests to be generally usable by third party environments. Added average reward calculating util, and made minor improvements to random_demo and save_obs utils. Removed black death argument from KAZ (it’s now a wrapper in supersuit). Redid how illegal actions are handled in classic, by making observations dictionaries where one element is the observation and the other is a proper illegal action mask. Pistonball was refactored for readability, to run faster and to allow the number of pistons to be varied via argument. Waterworld was completely refactored with various major fixes. RLCard version was bumped (and includes bug fixes impacting environments). MAgent rendering looks much better now (versions not bumped). Major bug in the observation space of pursuit is fixed. Add Python 3.9 support. Update Gym version. Fixed multiwalker observation space, for good this time, and made large improvements to code quality. Removed NaN wrapper.
 
-## 1.4.2
+### 1.4.2
 
 *Released on 2020-11-26 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.4.2) - [PyPI](https://pypi.org/project/pettingzoo/1.4.2/)*
 
 Pistonball reward and miscellaneous problems. Fixed KAZ observation and rendering issues. Fix Cooperative Pong issues with rendering. Fixed default parameters in Hanabi. Fixed multiwalker rewards, added arguments. Changed combined_arms observation and rewards, tiger_deer rewards. Added more arguments to all MAgent environments.
 
-## 1.4.0
+### 1.4.0
 
 *Released on 2020-11-07 - [GitHub](https://github.com/Farama-Foundation/PettingZoo/releases/tag/1.4.0) - [PyPI](https://pypi.org/project/pettingzoo/1.4.0/)*
 
