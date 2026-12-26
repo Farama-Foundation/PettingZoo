@@ -17,7 +17,7 @@ def test_kaz_autoreset(obs_method):
         return BlackDeathParallelV4(
             make(
                 "parallel",
-                "butterfly/knights_archers_zombies-v11",
+                "butterfly/knights_archers_zombies-v12",
                 obs_method=obs_method,
                 max_cycles=2,
             )

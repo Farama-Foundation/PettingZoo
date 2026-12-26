@@ -253,7 +253,7 @@ from pettingzoo.utils.wrappers import BlackDeathParallelV4
 
 def make_env():
     return BlackDeathParallelV4(
-        make("parallel", "butterfly/knights_archers_zombies-v11", max_cycles=4)
+        make("parallel", "butterfly/knights_archers_zombies-v12", max_cycles=4)
     )
 
 
