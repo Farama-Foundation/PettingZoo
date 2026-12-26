@@ -10,7 +10,8 @@ To follow this tutorial, you will need to install the dependencies shown below. 
 
 ```text
 numpy<2.0.0
-pettingzoo[classic]>=1.27.0
+pettingzoo>=1.27.0
+pygame-ce>=2.3.0
 packaging>=21.3
 tianshou==0.5.0
 ```
