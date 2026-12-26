@@ -8,7 +8,6 @@ from gymnasium.spaces import Box
 def test_pistonball_uses_a_512_feature_encoder(monkeypatch):
     ray = pytest.importorskip("ray")
     torch = pytest.importorskip("torch")
-    pytest.importorskip("supersuit")
     from ray import tune
     from ray.rllib.algorithms.ppo import PPOConfig
     from ray.rllib.algorithms.ppo.ppo_catalog import PPOCatalog
