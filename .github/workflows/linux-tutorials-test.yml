@@ -119,3 +119,23 @@ jobs:
                   pip install -r _requirements.txt
                   pip install -e $root_dir[classic]
                   for f in *.py; do xvfb-run -a -s "-screen 0 1024x768x24" python "$f"; done
+
+    rllib-pistonball-test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: '3.12'
+            - name: Check the RLlib encoder and native Pistonball preprocessing
+              env:
+                  SDL_VIDEODRIVER: dummy
+              run: |
+                  grep -iv "pettingzoo" tutorials/Ray/requirements.txt > _requirements.txt
+                  python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+                  python -m pip install -r _requirements.txt -e '.[butterfly]' pytest pytest-xdist pytest-markdown-docs
+                  if python -m pip show supersuit >/dev/null 2>&1; then
+                    echo "::error::The RLlib tutorial installed SuperSuit."
+                    exit 1
+                  fi
+                  python -m pytest -n0 -v test/rllib_pistonball_tutorial_test.py

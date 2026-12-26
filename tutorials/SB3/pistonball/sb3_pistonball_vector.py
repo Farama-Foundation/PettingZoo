@@ -16,12 +16,15 @@ from contextlib import closing
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
 def make_env(env_id, **env_kwargs):
+    # Pistonball v6 skips drawing the observation surface in headless None mode.
+    if env_kwargs.get("render_mode") is None:
+        env_kwargs["render_mode"] = "rgb_array"
+
     def make_game():
         env = make("parallel", env_id, **env_kwargs)
 
@@ -64,8 +67,8 @@ def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
-    # Evaluate a trained agent vs a random agent
-    env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
+    # Evaluate the shared policy on all pistons.
+    env = make("aec", env_id, render_mode=render_mode or "rgb_array", **env_kwargs)
 
     env = wrappers.ColorReductionObservationV1(env, mode="B")
     env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
@@ -88,24 +91,23 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
     rewards = dict.fromkeys(env.possible_agents, 0)
 
     # Note: We train using the Parallel API but evaluate using the AEC API
-    # SB3 models are designed for single-agent settings, we get around this by using he same model for every agent
     for i in range(num_games):
         env.reset(seed=i)
 
-        for _agent in env.agent_iter():
+        for agent in env.agent_iter():
             obs, reward, termination, truncation, info = env.last()
 
+            rewards[agent] += reward
             if termination or truncation:
-                for a in env.agents:
-                    rewards[a] += env.rewards[a]
-                break
+                env.step(None)
+                continue
             act = model.predict(obs, deterministic=True)[0]
 
             env.step(act)
 
     env.close()
 
-    avg_reward = sum(rewards.values()) / len(rewards.values())
+    avg_reward = sum(rewards.values()) / (num_games * len(rewards))
     print(f"Avg reward: {avg_reward}")
     return avg_reward
 
