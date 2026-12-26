@@ -18,9 +18,7 @@ Import utility wrappers from `pettingzoo.wrappers`. Existing imports from
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.conversions
 
-.. automodule:: pettingzoo.utils.conversions
-   :members: aec_to_parallel
-   :undoc-members:
+.. autofunction:: aec_to_parallel
 ```
 
 An environment can be converted from an AEC environment to a parallel environment with the `aec_to_parallel` wrapper shown below. Note that this wrapper makes the following assumptions about the underlying environment:
@@ -44,9 +42,7 @@ env = aec_to_parallel(env)
 ```{eval-rst}
 .. currentmodule:: pettingzoo.utils.conversions
 
-.. automodule:: pettingzoo.utils.conversions
-   :members: parallel_to_aec
-   :undoc-members:
+.. autofunction:: parallel_to_aec
 ```
 
 Any parallel environment can be efficiently converted to an AEC environment with the `parallel_to_aec` wrapper.
@@ -119,7 +115,7 @@ environment's reset and step return values.
 from pettingzoo import make
 from pettingzoo.wrappers import ClipOutOfBoundsWrapper
 
-parallel_env = make("parallel", "sisl/multiwalker-v10", render_mode="human")
+parallel_env = make("parallel", "sisl/multiwalker-v11", render_mode="human")
 parallel_env = ClipOutOfBoundsWrapper(parallel_env)
 
 observations, infos = parallel_env.reset()
@@ -196,7 +192,7 @@ while env.agents:
 env.close()
 ```
 
-`FrameSkipParallelV1` also accepts a range `num_frames=(low, high)`. The number of steps is then drawn on every call from the `np_random` generator of `env.unwrapped`, which the environment seeds on `reset(seed=...)`. Agents added partway through a call use `default_action` until the next call, and a `ValueError` is raised if none was given.
+`FrameSkipParallelV1` also accepts a range `num_frames=(low, high)`. On each call it draws the number of steps from `env.unwrapped.np_random` when available. Otherwise it uses its own generator, seeded on each `reset(seed=...)`. Agents added partway through a call use `default_action` until the next call, and a `ValueError` is raised if none was given.
 
 `FrameSkipV1` takes a fixed `num_frames` only. An agent's action is replayed on its next `num_frames - 1` turns, and the caller is asked for an action whenever the wrapped environment selects an agent with nothing left to replay, so the turn order is unchanged. `last()` reports the rewards the agent collected since it last acted. Agents that finish during replaying still get their `step(None)` from the caller.
 
@@ -210,6 +206,10 @@ Each agent has an independent history, which is cleared on reset. Repeated AEC
 `observe()` calls do not advance that history. Initial observations use a valid
 zero-like value from the agent's space; dictionary observations containing
 `observation` and `action_mask` use an all-ones initial action mask.
+
+For positive delays, observations are deep-copied into the history so that
+environments can reuse observation buffers without overwriting past observations.
+With `delay=0`, observations are passed through without copying.
 
 These classes replace SuperSuit's `delay_observations_v0`. Import them from
 `pettingzoo.wrappers` and wrap the corresponding environment with

@@ -36,7 +36,7 @@ from pettingzoo.butterfly import (
     pistonball_v6,
 )
 from pettingzoo.classic import (
-    chess_v6,
+    chess_v7,
     connect_four_v3,
     go_v6,
     hanabi_v5,
@@ -46,7 +46,7 @@ from pettingzoo.classic import (
     texas_holdem_v4,
     tictactoe_v3,
 )
-from pettingzoo.sisl import multiwalker_v10, pursuit_v6
+from pettingzoo.sisl import multiwalker_v11, pursuit_v6
 from pettingzoo.test import max_cycles_test, parallel_api_test
 from pettingzoo.test.api_test import api_test
 from pettingzoo.test.render_test import render_test
@@ -93,7 +93,7 @@ parameterized_envs = [
     ],
     ["classic/connect_four_v3", connect_four_v3, {}],
     ["classic/rps_v2", rps_v2, {}],
-    ["classic/chess_v6", chess_v6, {}],
+    ["classic/chess_v7", chess_v7, {}],
     ["classic/tictactoe_v3", tictactoe_v3, {}],
     ["atari/boxing_v2", boxing_v2, {"max_cycles": 50}],
     ["atari/boxing_v2", boxing_v2, {"obs_type": "grayscale_image", "max_cycles": 50}],
@@ -218,20 +218,20 @@ parameterized_envs = [
     ["classic/hanabi_v5", hanabi_v5, {"observation_type": "minimal"}],
     ["classic/hanabi_v5", hanabi_v5, {"observation_type": "seer"}],
     ["classic/hanabi_v5", hanabi_v5, {"random_start_player": True}],
-    ["sisl/multiwalker_v10", multiwalker_v10, {"n_walkers": 10, "max_cycles": 50}],
+    ["sisl/multiwalker_v11", multiwalker_v11, {"n_walkers": 10, "max_cycles": 50}],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"shared_reward": False, "max_cycles": 50},
     ],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"terminate_on_fall": False, "max_cycles": 50},
     ],
     [
-        "sisl/multiwalker_v10",
-        multiwalker_v10,
+        "sisl/multiwalker_v11",
+        multiwalker_v11,
         {"terminate_on_fall": False, "remove_on_fall": False, "max_cycles": 50},
     ],
     ["sisl/pursuit_v6", pursuit_v6, {"max_cycles": 50}],

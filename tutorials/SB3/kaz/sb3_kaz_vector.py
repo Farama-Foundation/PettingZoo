@@ -13,21 +13,18 @@ import glob
 import os
 import sys
 import time
+from contextlib import closing
 
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy, MlpPolicy
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 
-def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+def make_env(env_id, num_games=8, **env_kwargs):
     def make_game():
         env = make("parallel", env_id, **env_kwargs)
-
-        # Add black death wrapper so the number of agents stays constant
-        env = wrappers.BlackDeathParallelV4(env)
 
         visual_observation = not env.unwrapped.vector_state
         if visual_observation:
@@ -35,29 +32,33 @@ def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
             env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
             env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
             env = wrappers.FrameStackV3(env, 3, initial="zeros")
-        return env
+        # Pad after preprocessing so a departed agent has a completely
+        # blank stack, with no frames carried over from its last live turn.
+        return wrappers.BlackDeathParallelV4(env)
 
-    env = SB3ParallelVecEnv([make_game] * 8)
-    env_name = env.vector.metadata["name"]
-    print(f"Starting training on {env_name}.")
-    visual_observation = len(env.observation_space.shape) == 3
-    model = PPO(
-        CnnPolicy if visual_observation else MlpPolicy,
-        env,
-        verbose=3,
-        seed=seed,
-        batch_size=256,
-    )
+    return SB3ParallelVecEnv([make_game] * num_games)
 
-    model.learn(total_timesteps=steps)
 
-    model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
+def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
+    with closing(make_env(env_id, **env_kwargs)) as env:
+        env_name = env.vector.metadata["name"]
+        print(f"Starting training on {env_name}.")
+        visual_observation = len(env.observation_space.shape) == 3
+        model = PPO(
+            CnnPolicy if visual_observation else MlpPolicy,
+            env,
+            verbose=3,
+            seed=seed,
+            batch_size=256,
+        )
 
-    print("Model has been saved.")
+        model.learn(total_timesteps=steps)
 
-    print(f"Finished training on {env_name}.")
+        model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
 
-    env.close()
+        print("Model has been saved.")
+
+        print(f"Finished training on {env_name}.")
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
@@ -96,11 +97,12 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         for agent in env.agent_iter():
             obs, reward, termination, truncation, info = env.last()
 
-            for a in env.agents:
-                rewards[a] += env.rewards[a]
-
+            # A dead agent can have live teammates. Consume its last reward
+            # and advance the AEC iterator until the entire game ends.
+            rewards[agent] += reward
             if termination or truncation:
-                break
+                env.step(None)
+                continue
             if agent == env.possible_agents[0]:
                 act = env.action_space(agent).sample()
             else:
@@ -108,7 +110,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
             env.step(act)
     env.close()
 
-    avg_reward = sum(rewards.values()) / len(rewards.values())
+    avg_reward = sum(rewards.values()) / (num_games * len(rewards))
     avg_reward_per_agent = {
         agent: rewards[agent] / num_games for agent in env.possible_agents
     }

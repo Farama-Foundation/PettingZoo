@@ -60,6 +60,8 @@ class TransformObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         explicitly.
     """
 
+    _transforms_observations = True
+
     def __init__(
         self,
         env: AECEnv[AgentID, ObsType, ActionType],
@@ -101,6 +103,8 @@ class TransformObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionTyp
         occur at the two bounds, such as negation. Otherwise supply the space
         explicitly.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,

@@ -24,7 +24,7 @@ import argparse
 import numpy as np
 from stable_baselines3 import PPO
 
-from pettingzoo.sisl import multiwalker_v10
+from pettingzoo.sisl import multiwalker_v11
 from pettingzoo.utils.sb3 import SB3ParallelVecEnv
 
 MODEL = "multiwalker_ppo"
@@ -32,7 +32,7 @@ MODEL = "multiwalker_ppo"
 
 def make_env(n_envs: int = 8):
     return SB3ParallelVecEnv(
-        [lambda: multiwalker_v10.parallel_env(max_cycles=500)] * n_envs
+        [lambda: multiwalker_v11.parallel_env(max_cycles=500)] * n_envs
     )
 
 
@@ -76,7 +76,7 @@ def render(path: str, seed: int, stride: int, scale: int) -> None:
         raise SystemExit("writing a GIF needs imageio: pip install imageio") from None
 
     model = PPO.load(MODEL)
-    env = multiwalker_v10.parallel_env(max_cycles=500, render_mode="rgb_array")
+    env = multiwalker_v11.parallel_env(max_cycles=500, render_mode="rgb_array")
     observations, _ = env.reset(seed=seed)
     inner = env.unwrapped.env
     start_x = float(inner.package.position[0])

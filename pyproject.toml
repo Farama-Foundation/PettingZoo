@@ -26,7 +26,7 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.21.0",
-    "gymnasium>=1.0.0",
+    "gymnasium>=1.1.0",
     "typing-extensions >=4.4.0",
 ]
 dynamic = ["version"]

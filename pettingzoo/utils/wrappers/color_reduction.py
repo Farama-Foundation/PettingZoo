@@ -23,7 +23,8 @@ def _check_mode(mode: str) -> None:
 
 def _reduce(obs: np.ndarray, mode: str) -> np.ndarray:
     if mode == "full":
-        return (np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS).astype(np.uint8)
+        gray = np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS
+        return np.clip(gray, 0, 255).astype(np.uint8)
     return np.asarray(obs)[:, :, _CHANNELS[mode]].copy()
 
 
@@ -47,13 +48,15 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
     :param env: The AEC environment to wrap.
     :param mode: One of "full", "R", "G", "B".
     """
+
+    _transforms_observations = True
 
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType], mode: str = "full"):
         assert isinstance(env, AECEnv), (
@@ -63,7 +66,9 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         _check_mode(mode)
         super().__init__(env)
         self.mode = mode
-        self._obs_spaces: dict[AgentID, gymnasium.spaces.Box] = {}
+        self._obs_spaces: dict[
+            AgentID, tuple[gymnasium.spaces.Space[Any], gymnasium.spaces.Box]
+        ] = {}
         # SuperSuit checks the spaces when you wrap rather than on first use, and
         # skips the check for envs that have no possible_agents to check yet.
         for known_agent in getattr(env, "possible_agents", []):
@@ -71,11 +76,14 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = _reduced_space(
-                self.env.observation_space(agent), self.mode, agent
-            )
-        return self._obs_spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._obs_spaces.get(agent)
+        # Pickles from 1.28.0 store only the reduced Box, so rebuild those entries.
+        if isinstance(cached, tuple) and cached[0] is source:
+            return cached[1]
+        reduced = _reduced_space(source, self.mode, agent)
+        self._obs_spaces[agent] = (source, reduced)
+        return reduced
 
     @override
     def observe(self, agent: AgentID) -> Any:
@@ -95,7 +103,7 @@ class ColorReductionObservationParallelV1(
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
@@ -103,13 +111,17 @@ class ColorReductionObservationParallelV1(
     :param mode: One of "full", "R", "G", "B".
     """
 
+    _transforms_observations = True
+
     def __init__(
         self, env: ParallelEnv[AgentID, ObsType, ActionType], mode: str = "full"
     ):
         _check_mode(mode)
         super().__init__(env)
         self.mode = mode
-        self._obs_spaces: dict[AgentID, gymnasium.spaces.Box] = {}
+        self._obs_spaces: dict[
+            AgentID, tuple[gymnasium.spaces.Space[Any], gymnasium.spaces.Box]
+        ] = {}
         # SuperSuit checks the spaces when you wrap rather than on first use, and
         # skips the check for envs that have no possible_agents to check yet.
         for known_agent in getattr(env, "possible_agents", []):
@@ -117,11 +129,14 @@ class ColorReductionObservationParallelV1(
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Box:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = _reduced_space(
-                self.env.observation_space(agent), self.mode, agent
-            )
-        return self._obs_spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._obs_spaces.get(agent)
+        # Pickles from 1.28.0 store only the reduced Box, so rebuild those entries.
+        if isinstance(cached, tuple) and cached[0] is source:
+            return cached[1]
+        reduced = _reduced_space(source, self.mode, agent)
+        self._obs_spaces[agent] = (source, reduced)
+        return reduced
 
     def _reduce_all(self, observations: dict[AgentID, Any]) -> dict[AgentID, Any]:
         return {agent: _reduce(obs, self.mode) for agent, obs in observations.items()}

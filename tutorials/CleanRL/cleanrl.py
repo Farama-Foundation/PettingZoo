@@ -11,8 +11,7 @@ import torch
 from torch import nn, optim
 from torch.distributions.categorical import Categorical
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 
 
 class Agent(nn.Module):

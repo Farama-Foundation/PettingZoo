@@ -61,11 +61,83 @@ def test_aec_box_action_is_sliced():
     assert received["agent_1"][0] == np.float32(1.5)
 
 
+@pytest.mark.parametrize("parallel", [False, True], ids=["aec", "parallel"])
+def test_shared_box_actions_fit_each_agents_bounds(parallel):
+    actions = {
+        "agent_0": np.array([2.0, 0.5, -0.5], dtype=np.float32),
+        "agent_1": np.array([-1.0, 0.5, -0.5], dtype=np.float32),
+    }
+    inner: DummyParallel | DummyAEC
+    if parallel:
+        inner = DummyParallel(boxes)
+        env = PadActionSpaceParallelV1(inner)
+        env.reset()
+        assert all(
+            env.action_space(agent).contains(action)
+            for agent, action in actions.items()
+        )
+        env.step(actions)
+    else:
+        inner = DummyAEC(boxes)
+        env = PadActionSpaceV1(inner)
+        env.reset()
+        for agent, action in actions.items():
+            assert env.action_space(agent).contains(action)
+            env.step(action)
+
+    received = inner.received
+    assert boxes("agent_0").contains(received["agent_0"])
+    assert boxes("agent_1").contains(received["agent_1"])
+    np.testing.assert_array_equal(received["agent_0"], [1.0, 0.5, -0.5])
+    np.testing.assert_array_equal(received["agent_1"], [0.0])
+    assert actions["agent_0"][0] == 2.0
+    assert actions["agent_1"][0] == -1.0
+
+
 def test_parallel_each_agent_is_unpadded():
     env = PadActionSpaceParallelV1(DummyParallel(discrete))
     env.reset()
     env.step({"agent_0": 4, "agent_1": 3})
     assert env.unwrapped.received == {"agent_0": 4, "agent_1": 0}
+
+
+@pytest.mark.parametrize(
+    "wrapper,dummy",
+    [(PadActionSpaceV1, DummyAEC), (PadActionSpaceParallelV1, DummyParallel)],
+)
+@pytest.mark.parametrize("dtype", [np.float32, np.int16])
+@pytest.mark.parametrize(
+    "empty_shape,other_shape",
+    [((0,), (3,)), ((0, 2), (2, 3)), ((2, 0), (3, 2)), ((0,), (0,))],
+)
+def test_empty_box_actions(wrapper, dummy, dtype, empty_shape, other_shape):
+    spaces = {
+        "agent_0": Box(2, 5, shape=empty_shape, dtype=dtype),
+        "agent_1": Box(2, 5, shape=other_shape, dtype=dtype),
+    }
+    inner = dummy(spaces.__getitem__)
+    env = wrapper(inner)
+    try:
+        env.reset(seed=0)
+        action = np.full(other_shape, 3, dtype=dtype)
+        for agent in spaces:
+            assert env.action_space(agent).shape == other_shape
+            assert env.action_space(agent).dtype == dtype
+            assert env.action_space(agent).contains(action)
+
+        if isinstance(env, PadActionSpaceV1):
+            env.step(action)
+            env.step(action)
+        else:
+            env.step(dict.fromkeys(spaces, action))
+
+        for agent, space in spaces.items():
+            expected = np.full(space.shape, 3, dtype=dtype)
+            np.testing.assert_array_equal(inner.received[agent], expected)
+            assert inner.received[agent].dtype == dtype
+            assert space.contains(inner.received[agent])
+    finally:
+        env.close()
 
 
 def test_discrete_with_start_maps_to_its_first_action():

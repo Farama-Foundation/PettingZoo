@@ -36,7 +36,7 @@ Not every environment provides a parallel version. Check whether an ID is availa
 ```python
 from pettingzoo import parallel_registry
 
-"classic/chess-v6" in parallel_registry  # False — chess is AEC-only
+"classic/chess-v7" in parallel_registry  # False — chess is AEC-only
 "butterfly/pistonball-v6" in parallel_registry  # True
 ```
 
@@ -148,9 +148,9 @@ While not required by the base API, most downstream wrappers and utilities depen
 
 `max_num_agents`: The length of the possible_agents list.
 
-`observation_spaces`: A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+`observation_spaces`: Legacy dictionary of observation spaces keyed by agent. Use `observation_space(agent)` to read the current space, including any wrapper transformations.
 
-`action_spaces`: A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+`action_spaces`: Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to read the current space, including any wrapper transformations.
 
 `state()`: Returns a global observation of the current state of the environment. Not all environments will support this feature.
 
