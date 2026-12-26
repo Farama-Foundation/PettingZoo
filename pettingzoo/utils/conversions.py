@@ -140,6 +140,9 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
         return getattr(self.aec_env, name)
 
     @property
@@ -276,6 +279,9 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
         return getattr(self.env, name)
 
     @property
@@ -462,6 +468,9 @@ class turn_based_aec_to_parallel_wrapper(
         """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
         if name.startswith("_"):
             raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
         return getattr(self.aec_env, name)
 
     @property

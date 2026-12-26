@@ -4,10 +4,14 @@ import pytest
 
 from pettingzoo.butterfly import pistonball_v6
 from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v3
+from pettingzoo.utils import AECEnv, ParallelEnv
 from pettingzoo.utils.conversions import (
     aec_to_parallel,
+    aec_to_parallel_wrapper,
     parallel_to_aec,
+    parallel_to_aec_wrapper,
     turn_based_aec_to_parallel,
+    turn_based_aec_to_parallel_wrapper,
 )
 from pettingzoo.utils.wrappers import (
     BaseParallelWrapper,
@@ -304,3 +308,30 @@ def test_conversion_wrappers_forward_attributes(make_env):
         assert not hasattr(env, "missing_attribute")
     finally:
         env.close()
+
+
+class AECEnvWithoutPossibleAgents(AECEnv):
+    metadata = {"is_parallelizable": True}
+    render_mode = None
+
+
+class ParallelEnvWithoutPossibleAgents(ParallelEnv):
+    metadata = {}
+    render_mode = None
+
+
+@pytest.mark.parametrize("name", ["observation_spaces", "action_spaces"])
+@pytest.mark.parametrize(
+    "make_env",
+    [
+        lambda: aec_to_parallel_wrapper(AECEnvWithoutPossibleAgents()),
+        lambda: parallel_to_aec_wrapper(ParallelEnvWithoutPossibleAgents()),
+        lambda: turn_based_aec_to_parallel_wrapper(AECEnvWithoutPossibleAgents()),
+    ],
+    ids=["aec_to_parallel", "parallel_to_aec", "turn_based_aec_to_parallel"],
+)
+def test_conversion_wrappers_keep_the_hint_for_missing_spaces(make_env, name):
+    env = make_env()
+    with pytest.raises(AttributeError, match="The base environment does not have"):
+        with pytest.warns(UserWarning, match="is deprecated"):
+            getattr(env, name)
