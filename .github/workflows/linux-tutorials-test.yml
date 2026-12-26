@@ -12,13 +12,15 @@ permissions:
 
 jobs:
     tutorial-test:
-        runs-on: ubuntu-22.04
+        runs-on: ubuntu-latest
         strategy:
             fail-fast: false
 
             matrix:
-                python-version: ['3.11', '3.12', '3.13', '3.14']
+                # Exercise each tutorial once on PRs and check the oldest and newest versions on main.
+                python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.12"]' || '["3.11", "3.15"]') }}
                 tutorial: [Tianshou, CustomEnvironment, CleanRL, SB3/connect_four, SB3/kaz, SB3/test]  # TODO: fix tutorials and add back Ray.
+                # LangChain runs in its own job below: it needs CPU-only torch and a cached model download.
         steps:
             - uses: actions/checkout@v7
             - name: Set up Python ${{ matrix.python-version }}
@@ -28,48 +30,92 @@ jobs:
             - name: Install dependencies and run tutorials
               run: |
                   sudo apt-get update
-                  sudo apt-get install python3-opengl xvfb parallel
+                  # Pillow builds from source on Python 3.15.
+                  sudo apt-get install -y python3-opengl xvfb parallel libjpeg-dev zlib1g-dev
+                  # Tianshou needs h5py, which builds from source on Python 3.15.
+                  if [ "${{ matrix.tutorial }}" = "Tianshou" ]; then
+                    sudo apt-get install -y libhdf5-dev pkg-config
+                  fi
                   export PATH=/path/to/parallel:$PATH
                   export root_dir=$(pwd)
                   cd tutorials/${{ matrix.tutorial }}
                   grep -ivE "pettingzoo" requirements.txt > _requirements.txt
                   pip install -r _requirements.txt
                   if [ "${{ matrix.tutorial }}" = "Tianshou" ]; then
-                    pip install -c _requirements.txt -e $root_dir[all]
-                    pip install -c _requirements.txt -e $root_dir[testing]
+                    # RPS and Tic-Tac-Toe only need pygame-ce from the classic extra.
+                    # OpenSpiel would pull in SciPy under Tianshou's NumPy < 2 constraint.
+                    pip install -c _requirements.txt -e "$root_dir"
                   else
                     pip install -e $root_dir[all]
                     pip install -e $root_dir[testing]
+                    AutoROM -v
                   fi
-                  AutoROM -v
                   for f in *.py; do xvfb-run -a -s "-screen 0 1024x768x24" python "$f"; done
+            - name: Check for transitive SuperSuit dependencies
+              run: |
+                  if python -m pip show supersuit >/dev/null 2>&1; then
+                    echo "::error::A dependency installed SuperSuit. Check the resolved requirements."
+                    exit 1
+                  fi
 
-    agilerl-tutorial-test:
-        runs-on: ubuntu-22.04
+    langchain-tutorial-test:
+        runs-on: ubuntu-latest
+        env:
+            # The tutorial defaults to a 1.5B model; the 0.5B one keeps the
+            # CPU-only run short. GAMES=1 plays one game per example.
+            PETTINGZOO_LLM_MODEL: Qwen/Qwen2.5-0.5B-Instruct
+            GAMES: 1
         strategy:
             fail-fast: false
             matrix:
                 python-version: ['3.11']
-                tutorial: [AgileRL]
+                tutorial: [LangChain]
         steps:
             - uses: actions/checkout@v7
             - name: Set up Python ${{ matrix.python-version }}
               uses: actions/setup-python@v7
               with:
                   python-version: ${{ matrix.python-version }}
+            - name: Cache the Hugging Face model
+              uses: actions/cache@v6
+              with:
+                  path: ~/.cache/huggingface
+                  key: hf-${{ runner.os }}-${{ env.PETTINGZOO_LLM_MODEL }}
             - name: Install dependencies and run tutorials
               run: |
                   sudo apt-get update
-                  sudo apt-get install python3-opengl xvfb parallel
-                  export PATH=/path/to/parallel:$PATH
+                  sudo apt-get install python3-opengl xvfb
                   export root_dir=$(pwd)
                   cd tutorials/${{ matrix.tutorial }}
-                  # Unlike above workflow, we pip install directly from the requirements.txt file
-                  # because we need to install a specific version of pettingzoo until agileRL
-                  # updates its gymnasium dependency version.
-                  grep -ivE "pettingzoo" requirements.txt > _requirements.txt
+                  # The runner has no GPU: install CPU-only torch first so the
+                  # requirements install does not pull the multi-GB CUDA build;
+                  # torch is dropped from the requirements so pip cannot replace it.
+                  pip install torch --index-url https://download.pytorch.org/whl/cpu
+                  grep -ivE "pettingzoo|torch" requirements.txt > _requirements.txt
                   pip install -r _requirements.txt
-                  pip install -e $root_dir[all]
-                  pip install -e $root_dir[testing]
-                  AutoROM -v
+                  pip install -e $root_dir[classic]
+                  if python -m pip show supersuit >/dev/null 2>&1; then
+                    echo "::error::A dependency installed SuperSuit. Check the resolved requirements."
+                    exit 1
+                  fi
                   for f in *.py; do xvfb-run -a -s "-screen 0 1024x768x24" python "$f"; done
+
+    rllib-pistonball-test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: '3.12'
+            - name: Check the RLlib encoder and native Pistonball preprocessing
+              env:
+                  SDL_VIDEODRIVER: dummy
+              run: |
+                  grep -iv "pettingzoo" tutorials/Ray/requirements.txt > _requirements.txt
+                  python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+                  python -m pip install -r _requirements.txt -e '.[butterfly]' pytest pytest-xdist pytest-markdown-docs
+                  if python -m pip show supersuit >/dev/null 2>&1; then
+                    echo "::error::The RLlib tutorial installed SuperSuit."
+                    exit 1
+                  fi
+                  python -m pytest -n0 -v test/rllib_pistonball_tutorial_test.py

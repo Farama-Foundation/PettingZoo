@@ -5,11 +5,11 @@ title: Parallel
 
 # Parallel API
 
-In addition to the main API, we have a secondary parallel API for environments where all agents have simultaneous actions and observations. An environment with parallel API support can be created via `make("parallel", <game>, ...)`. This API is based around the paradigm of *Partially Observable Stochastic Games* (POSGs) and the details are similar to [RLlib's MultiAgent environment specification](https://docs.ray.io/en/latest/rllib-env.html#multi-agent-and-hierarchical), except we allow for different observation and action spaces between the agents.
+In addition to the main API, we have a secondary parallel API for environments where all agents have simultaneous actions and observations. An environment with parallel API support can be created via `make("parallel", <game>, ...)`. This API is based around the paradigm of *Partially Observable Stochastic Games* (POSGs) and the details are similar to [RLlib's MultiAgent environment specification](https://docs.ray.io/en/latest/rllib/multi-agent-envs.html), except we allow for different observation and action spaces between the agents.
 
 For a comparison with the AEC API, see [About AEC](https://pettingzoo.farama.org/api/aec/#about-aec). For more information, see [*PettingZoo: A Standard API for Multi-Agent Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 
-[PettingZoo Wrappers](/api/wrappers/pz_wrappers/) can be used to convert between Parallel and AEC environments, with some restrictions (e.g., an AEC env must only update once at the end of each cycle).
+[PettingZoo Wrappers](/api/wrappers/pz_wrappers/) can be used to convert between Parallel and AEC environments, with some restrictions (e.g., an AEC env must only update once at the end of each cycle). For running multiple Parallel worlds simultaneously as a Gymnasium `VectorEnv` (synchronously or across worker processes), see [Vectorized Parallel Environments](utils.md#vectorized-parallel-environments).
 
 ## Examples
 
@@ -84,13 +84,13 @@ shows a working environment that supplies masks in dictionary observations.
 
     .. py:attribute:: observation_spaces
 
-        A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+        Legacy dictionary of observation spaces keyed by agent. Use ``observation_space(agent)`` to read the current space, including any wrapper transformations.
 
         :type: Dict[AgentID, gym.spaces.Space]
 
     .. py:attribute:: action_spaces
 
-        A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+        Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
         :type: Dict[AgentID, gym.spaces.Space]
 
