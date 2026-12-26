@@ -764,10 +764,15 @@ the largest size along each axis, for Discrete spaces the range covering all of
 them. Every agent then reports that same space.
 
 Before an action reaches the wrapped environment it is mapped back into the
-acting agent’s own space: a Box action is sliced to the agent’s original shape,
-and a Discrete action outside the agent’s own range becomes its first action
-(`0` for a space starting at zero). `None` actions of dead agents pass
-through.
+acting agent’s own space: a Box action is sliced to the agent’s original shape
+and clipped to its bounds. A Discrete action outside the agent’s own range
+becomes its first action (`0` for a space starting at zero). `None` actions
+of dead agents pass through.
+
+The wrapper gives the caller no indication that it clipped a Box action. A
+replay buffer that stores the submitted action can record values that differ
+from what the wrapped environment received. NaN values in the retained
+dimensions pass through unchanged.
 
 Box spaces have to agree on dtype and number of dimensions. Anything other than Box
 and Discrete, or a mix of both, is rejected.
@@ -788,9 +793,14 @@ spaces the largest size along each axis, for Discrete spaces the range covering
 all of them. Every agent then reports that same space.
 
 Before the actions reach the wrapped environment, each one is mapped back into
-its agent’s own space: a Box action is sliced to the agent’s original shape, and
-a Discrete action outside the agent’s own range becomes its first action (`0`
-for a space starting at zero).
+its agent’s own space: a Box action is sliced to the agent’s original shape and
+clipped to its bounds. A Discrete action outside the agent’s own range becomes
+its first action (`0` for a space starting at zero).
+
+The wrapper gives the caller no indication that it clipped a Box action. A
+replay buffer that stores the submitted action can record values that differ
+from what the wrapped environment received. NaN values in the retained
+dimensions pass through unchanged.
 
 Box spaces have to agree on dtype and number of dimensions. Anything other than Box
 and Discrete, or a mix of both, is rejected.

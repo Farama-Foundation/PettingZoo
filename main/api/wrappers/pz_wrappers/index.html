@@ -1307,10 +1307,14 @@ way as <a class="reference internal" href="#pettingzoo.wrappers.PadObservationsV
 the largest size along each axis, for Discrete spaces the range covering all of
 them. Every agent then reports that same space.</p>
 <p>Before an action reaches the wrapped environment it is mapped back into the
-acting agent’s own space: a Box action is sliced to the agent’s original shape,
-and a Discrete action outside the agent’s own range becomes its first action
-(<code class="docutils literal notranslate"><span class="pre">0</span></code> for a space starting at zero). <code class="docutils literal notranslate"><span class="pre">None</span></code> actions of dead agents pass
-through.</p>
+acting agent’s own space: a Box action is sliced to the agent’s original shape
+and clipped to its bounds. A Discrete action outside the agent’s own range
+becomes its first action (<code class="docutils literal notranslate"><span class="pre">0</span></code> for a space starting at zero). <code class="docutils literal notranslate"><span class="pre">None</span></code> actions
+of dead agents pass through.</p>
+<p>The wrapper gives the caller no indication that it clipped a Box action. A
+replay buffer that stores the submitted action can record values that differ
+from what the wrapped environment received. NaN values in the retained
+dimensions pass through unchanged.</p>
 <p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
 and Discrete, or a mix of both, is rejected.</p>
 <p>Ported from SuperSuit’s pad_action_space_v0; the version suffix continues that
@@ -1331,9 +1335,13 @@ way as <a class="reference internal" href="#pettingzoo.wrappers.PadObservationsP
 spaces the largest size along each axis, for Discrete spaces the range covering
 all of them. Every agent then reports that same space.</p>
 <p>Before the actions reach the wrapped environment, each one is mapped back into
-its agent’s own space: a Box action is sliced to the agent’s original shape, and
-a Discrete action outside the agent’s own range becomes its first action (<code class="docutils literal notranslate"><span class="pre">0</span></code>
-for a space starting at zero).</p>
+its agent’s own space: a Box action is sliced to the agent’s original shape and
+clipped to its bounds. A Discrete action outside the agent’s own range becomes
+its first action (<code class="docutils literal notranslate"><span class="pre">0</span></code> for a space starting at zero).</p>
+<p>The wrapper gives the caller no indication that it clipped a Box action. A
+replay buffer that stores the submitted action can record values that differ
+from what the wrapped environment received. NaN values in the retained
+dimensions pass through unchanged.</p>
 <p>Box spaces have to agree on dtype and number of dimensions. Anything other than Box
 and Discrete, or a mix of both, is rejected.</p>
 <p>Ported from SuperSuit’s pad_action_space_v0; the version suffix continues that

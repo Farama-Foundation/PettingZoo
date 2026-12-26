@@ -462,7 +462,8 @@
         <span class="n">start</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">start</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">action</span> <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">action</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">n</span><span class="p">)</span> <span class="k">else</span> <span class="n">space</span><span class="o">.</span><span class="n">start</span>
     <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="n">Box</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">action</span><span class="p">)[</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dim</span><span class="p">)</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">space</span><span class="o">.</span><span class="n">shape</span><span class="p">)]</span>
+    <span class="n">unpadded</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">action</span><span class="p">)[</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dim</span><span class="p">)</span> <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">space</span><span class="o">.</span><span class="n">shape</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">unpadded</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="PadActionSpaceV1">
@@ -476,10 +477,15 @@
 <span class="sd">    them. Every agent then reports that same space.</span>
 
 <span class="sd">    Before an action reaches the wrapped environment it is mapped back into the</span>
-<span class="sd">    acting agent's own space: a Box action is sliced to the agent's original shape,</span>
-<span class="sd">    and a Discrete action outside the agent's own range becomes its first action</span>
-<span class="sd">    (``0`` for a space starting at zero). ``None`` actions of dead agents pass</span>
-<span class="sd">    through.</span>
+<span class="sd">    acting agent's own space: a Box action is sliced to the agent's original shape</span>
+<span class="sd">    and clipped to its bounds. A Discrete action outside the agent's own range</span>
+<span class="sd">    becomes its first action (``0`` for a space starting at zero). ``None`` actions</span>
+<span class="sd">    of dead agents pass through.</span>
+
+<span class="sd">    The wrapper gives the caller no indication that it clipped a Box action. A</span>
+<span class="sd">    replay buffer that stores the submitted action can record values that differ</span>
+<span class="sd">    from what the wrapped environment received. NaN values in the retained</span>
+<span class="sd">    dimensions pass through unchanged.</span>
 
 <span class="sd">    Box spaces have to agree on dtype and number of dimensions. Anything other than Box</span>
 <span class="sd">    and Discrete, or a mix of both, is rejected.</span>
@@ -529,9 +535,14 @@
 <span class="sd">    all of them. Every agent then reports that same space.</span>
 
 <span class="sd">    Before the actions reach the wrapped environment, each one is mapped back into</span>
-<span class="sd">    its agent's own space: a Box action is sliced to the agent's original shape, and</span>
-<span class="sd">    a Discrete action outside the agent's own range becomes its first action (``0``</span>
-<span class="sd">    for a space starting at zero).</span>
+<span class="sd">    its agent's own space: a Box action is sliced to the agent's original shape and</span>
+<span class="sd">    clipped to its bounds. A Discrete action outside the agent's own range becomes</span>
+<span class="sd">    its first action (``0`` for a space starting at zero).</span>
+
+<span class="sd">    The wrapper gives the caller no indication that it clipped a Box action. A</span>
+<span class="sd">    replay buffer that stores the submitted action can record values that differ</span>
+<span class="sd">    from what the wrapped environment received. NaN values in the retained</span>
+<span class="sd">    dimensions pass through unchanged.</span>
 
 <span class="sd">    Box spaces have to agree on dtype and number of dimensions. Anything other than Box</span>
 <span class="sd">    and Discrete, or a mix of both, is rejected.</span>
