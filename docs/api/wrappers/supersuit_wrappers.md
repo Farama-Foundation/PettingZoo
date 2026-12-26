@@ -53,14 +53,16 @@ Choose the column matching the API of the environment you wrap. See the [wrapper
 | `action_lambda_v1` | `TransformActionV2` | `TransformActionParallelV2` | Map each action to the original action space and declare the space the policy uses. |
 | `scale_actions_v0` | `ScaleActionV1` | `ScaleActionParallelV1` | Multiply Box bounds by `scale`. The wrapper **divides** policy actions by the factor to map them back. SuperSuit multiplied them again. |
 | `agent_indicator_v0` | `AgentIndicatorV1` | `AgentIndicatorParallelV1` | Append an agent or agent-type indicator for shared policies. |
-| `black_death_v3` | See conversion below | `BlackDeathParallelV4` | Keep Box slots for agents that leave early. Report each departure cause when the whole game ends. SuperSuit set both ending flags together. |
-| `pad_action_space_v0` | `PadActionSpaceV1` | `PadActionSpaceParallelV1` | Give agents a common action space. |
-| `pad_observations_v0` | `PadObservationsV1` | `PadObservationsParallelV1` | Pad observations to a common shape. |
+| `black_death_v3` | See conversion below | `BlackDeathParallelV4` | Keep Box slots for agents that leave early. Report each departure cause when the whole game ends. |
+| `pad_action_space_v0` | `PadActionSpaceV1` | `PadActionSpaceParallelV1` | Give agents a common Box or Discrete action space. Action masks are unchanged. |
+| `pad_observations_v0` | `PadObservationsV1` | `PadObservationsParallelV1` | Zero-pad Box observations or widen the shared Discrete range while retaining each value. |
 
 ### Porting a policy
 
 - `FrameStackV3` and `ClipOutOfBoundsWrapper` select their implementation from the environment type. For image policies, check channel order, dtype and the first few frames. Resize interpolation and rounding can differ from the old backend.
 - For `black_death_v3` (or the older `black_death_v2`), prefer a Parallel environment directly. Only convert an AEC game with [aec_to_parallel](pz_wrappers.md#aec-to-parallel) if it updates once per full cycle and supports conversion. Wrap the result in `BlackDeathParallelV4` after preprocessing so that departed slots contain zeros even when the policy stacks frames. Convert back with `parallel_to_aec` if the consumer needs AEC.
+- Check episode endings before resuming training. SuperSuit 3.11.0 could miss an ending when only one flag was true. [SuperSuit #265](https://github.com/Farama-Foundation/SuperSuit/pull/265) fixed detection on main but still set both flags together. With `BlackDeathParallelV4`, bootstrap the value of the final observation on a time limit only if that slot was truncated and did not terminate.
+- If a Dict observation contains `observation` and `action_mask`, use an observation transform with an explicit Dict space to pad each field separately. The padding wrappers do not handle the whole dictionary. For Discrete actions, align the mask with the shared range and mark added actions illegal. For example, actions 2 and 3 with mask `[1, 0]` become `[0, 0, 1, 0, 0]` in a shared range of 0 through 4. If the mask lives in `info`, update it there on reset and step.
 - Observation and action callbacks receive the value and original space. Their space callbacks receive the original space. Both forms can accept a trailing agent ID. Supply an explicit observation space callback unless both extrema occur at the Box endpoints. The action space callback is required. Reward callbacks receive one reward, including zeros on AEC reset. Use a zero-preserving function for sparse rewards.
 - Read the policy spaces with `observation_space(agent)` and `action_space(agent)`. Legacy dictionaries may describe the original game instead of the policy inputs. Compare these and a seeded rollout with your saved model before resuming training.
 
