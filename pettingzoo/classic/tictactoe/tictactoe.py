@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/tictactoe-v3")`         |
+| Creation           | `make("aec", "classic/tictactoe-v4")`         |
 |--------------------|-----------------------------------------------|
 | Actions            | Discrete                                      |
 | Parallel API       | Yes                                           |
@@ -33,8 +33,7 @@ self-play.
 
 #### Legal Actions Mask
 
-The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the game ends, both agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 ### Action Space
 
@@ -61,6 +60,7 @@ If the game ends in a draw, both players will receive a reward of 0.
 
 ### Version History
 
+* v4: Return an all-zero action mask after the game ends.
 * v3: Fixed bug in arbitrary calls to observe() (1.8.0)
 * v2: Legal action mask in observation replaced illegal move list in infos (1.5.0)
 * v1: Bumped version of all environments due to adoption of new agent iteration scheme where all agents are iterated over after they are done (1.4.0)
@@ -71,6 +71,7 @@ If the game ends in a draw, both players will receive a reward of 0.
 from __future__ import annotations
 
 import os
+from functools import cache
 from typing import Any
 
 import gymnasium
@@ -83,6 +84,7 @@ from pettingzoo.classic.tictactoe.board import TTT_GAME_NOT_OVER, TTT_TIE, Board
 from pettingzoo.utils import AgentSelector, wrappers
 
 
+@cache
 def get_image(path):
     """Return a pygame image loaded from the given path."""
     from os import path as os_path
@@ -112,7 +114,7 @@ def env(**kwargs):
 class raw_env(AECEnv):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "tictactoe_v3",
+        "name": "tictactoe_v4",
         "is_parallelizable": False,
         "render_fps": 1,
     }
@@ -186,9 +188,12 @@ class raw_env(AECEnv):
     def _get_mask(self, agent):
         action_mask = np.zeros(9, dtype=np.int8)
 
-        # Per the documentation, the mask of any agent other than the
-        # currently selected one is all zeros.
-        if agent == self.agent_selection:
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
             for i in self.board.legal_moves():
                 action_mask[i] = 1
 
@@ -256,49 +261,17 @@ class raw_env(AECEnv):
 
         self._initialize_rendering()
 
-        screen_height = self.screen_height
-        screen_width = self.screen_height
-
-        # Setup dimensions for 'x' and 'o' marks
-        tile_size = int(screen_height / 4)
-
-        # Load and blit the board image for the game
-        board_img = get_image(os.path.join("img", "board.png"))
-        board_img = pygame.transform.scale(
-            board_img, (int(screen_width), int(screen_height))
-        )
-
-        self.screen.blit(board_img, (0, 0))
-
-        # Load and blit actions for the game
-        def getSymbol(input):
-            if input == 0:
-                return None
-            if input == 1:
-                return "cross"
-            return "circle"
-
-        board_state = list(map(getSymbol, self.board.squares))
-
-        mark_pos = 0
-        for x in range(3):
-            for y in range(3):
-                mark = board_state[mark_pos]
-                mark_pos += 1
-
-                if mark is None:
-                    continue
-
-                mark_img = get_image(os.path.join("img", mark + ".png"))
-                mark_img = pygame.transform.scale(mark_img, (tile_size, tile_size))
-
-                self.screen.blit(
-                    mark_img,
-                    (
-                        (screen_width / 3.1) * x + (screen_width / 17),
-                        (screen_width / 3.145) * y + (screen_height / 19),
-                    ),
-                )
+        # Compose at the artwork's native resolution so the grid and marks scale together.
+        board = pygame.Surface((76, 76))
+        board.fill((250, 250, 246))
+        board.blit(get_image(os.path.join("img", "board.png")), (8, 8))
+        for action, player in enumerate(self.board.squares):
+            name = (f"number_{action}", "cross", "circle")[player]
+            sprite = get_image(os.path.join("img", f"{name}.png"))
+            column, row = divmod(action, 3)
+            center = (18 + 20 * column, 18 + 20 * row)
+            board.blit(sprite, sprite.get_rect(center=center))
+        pygame.transform.scale(board, self.screen.get_size(), self.screen)
 
         if self.render_mode == "human":
             pygame.display.update()

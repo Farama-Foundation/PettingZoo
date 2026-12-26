@@ -27,7 +27,7 @@ This value is important for establishing the simplest possible baseline: the ran
 from pettingzoo import make
 from pettingzoo.utils import average_total_reward
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 average_total_reward(env, max_episodes=100, max_steps=10000000000)
 ```
 
@@ -44,9 +44,9 @@ Where `max_episodes` and `max_steps` both limit the total number of evaluations 
 [//]: # ()
 [//]: # (```python)
 
-[//]: # (from pettingzoo.butterfly knights_archers_zombies_v11)
+[//]: # (from pettingzoo.butterfly knights_archers_zombies_v12)
 
-[//]: # (knights_archers_zombies_v11.manual_control&#40;<environment parameters>&#41;)
+[//]: # (knights_archers_zombies_v12.manual_control&#40;<environment parameters>&#41;)
 
 [//]: # (```)
 
@@ -81,15 +81,15 @@ Where `max_episodes` and `max_steps` both limit the total number of evaluations 
 
 [//]: # (import time)
 
-[//]: # (from pettingzoo.butterfly import knights_archers_zombies_v11)
+[//]: # (from pettingzoo.butterfly import knights_archers_zombies_v12)
 
 [//]: # ()
-[//]: # (env = knights_archers_zombies_v11.env&#40;&#41;)
+[//]: # (env = knights_archers_zombies_v12.env&#40;&#41;)
 
 [//]: # (env.reset&#40;&#41;)
 
 [//]: # ()
-[//]: # (manual_policy = knights_archers_zombies_v11.ManualPolicy&#40;env&#41;)
+[//]: # (manual_policy = knights_archers_zombies_v12.ManualPolicy&#40;env&#41;)
 
 [//]: # ()
 [//]: # (for agent in env.agent_iter&#40;&#41;:)
@@ -147,14 +147,14 @@ Image observations must have a Box space with bounds from 0 to 255. Grayscale ob
 from pettingzoo import make
 from pettingzoo.utils import save_observation
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 env.reset(seed=42)
 save_observation(env, agent=None, all_agents=False)
 ```
 
 ### Capture Stdout
 
-Base class which is used by [CaptureStdoutWrapper](https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.CaptureStdoutWrapper). Captures system standard out as a string value in a variable.
+Base class which is used by [CaptureStdoutWrapper](https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.wrappers.CaptureStdoutWrapper). Captures system standard out as a string value in a variable.
 
 
 ```{eval-rst}
@@ -217,4 +217,64 @@ EnvLogger provides functionality for common warnings and errors for environments
 .. autoclass:: pettingzoo.utils.env_logger.EnvLogger
    :members:
    :undoc-members:
+```
+
+## Vectorized Parallel Environments
+
+`SyncParallelVectorEnv` and `AsyncParallelVectorEnv` (under `pettingzoo.utils.vector`) wrap `E` homogeneous [Parallel](/api/parallel/) environments with `N` agents each as a standard Gymnasium `VectorEnv` with `num_envs = E * N`.
+
+* **Slot Ordering & Seeding**: Slots are ordered world-major, then `possible_agents`-minor (`world_idx * agents_per_world + agent_offset`). Passing an integer `seed` seeds world `i` with `seed + i`.
+* **Variable-length observations**: For a Gymnasium `Sequence` space, `reset()` and `step()` return a tuple with one sequence per slot. For example, Knights, Archers, Zombies with `obs_method="vector-sequence"` keeps each agent's current rows without padding.
+* **Early Agent Exit**: Vectorized environments must keep the full `possible_agents` set active throughout an episode. Wrap environments where agents can terminate early with {py:class}`~pettingzoo.wrappers.BlackDeathParallelV4`.
+* **Autoreset Modes**: Supports `AutoresetMode.SAME_STEP` (`"same_step"`, default — resets finished worlds immediately and exposes `final_obs`, `final_info`, and `final_state`/`_final_state` in `infos`) and `AutoresetMode.NEXT_STEP` (`"next_step"`).
+* **CTDE & World Inspection**: Exposes `num_worlds`, `agents_per_world`, `state_space`, `states()` (batched `(E, ...)` global states when the underlying environment defines `state_space`), `call()`, and `get_attr()`.
+
+Synchronous single-process usage (`SyncParallelVectorEnv`):
+
+```python
+from pettingzoo import make
+from pettingzoo.utils.vector import SyncParallelVectorEnv
+
+vec = SyncParallelVectorEnv(
+    [lambda: make("parallel", "classic/rps-v2", max_cycles=4) for _ in range(3)]
+)
+obs, infos = vec.reset(seed=42)
+actions = vec.action_space.sample()
+obs, rewards, terminations, truncations, infos = vec.step(actions)
+vec.close()
+```
+
+To run two games in separate processes, save this example as a Python script. The default `spawn` start method imports the script in each worker. The main guard prevents workers from creating more workers. Each game has a single global state for centralized training.
+
+```python
+from pettingzoo import make
+from pettingzoo.utils.vector import AsyncParallelVectorEnv
+from pettingzoo.wrappers import BlackDeathParallelV4
+
+
+def make_env():
+    return BlackDeathParallelV4(
+        make("parallel", "butterfly/knights_archers_zombies-v12", max_cycles=4)
+    )
+
+
+if __name__ == "__main__":
+    vec = AsyncParallelVectorEnv([make_env, make_env], num_workers=2)
+    try:
+        obs, infos = vec.reset(seed=42)
+        actions = vec.action_space.sample()
+        obs, rewards, terminations, truncations, infos = vec.step(actions)
+        global_states = vec.states()
+    finally:
+        vec.close()
+```
+
+```{eval-rst}
+.. currentmodule:: pettingzoo.utils.vector
+
+.. autoclass:: SyncParallelVectorEnv
+   :members: reset, step, render, call, get_attr, states, close
+
+.. autoclass:: AsyncParallelVectorEnv
+   :members: reset, step, step_async, step_wait, render, call, get_attr, states, close
 ```

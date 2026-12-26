@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from pettingzoo import AECEnv
-from pettingzoo.classic import rps_v2, tictactoe_v3
+from pettingzoo.classic import rps_v2, tictactoe_v4
 from pettingzoo.utils.conversions import turn_based_aec_to_parallel
 
 
@@ -40,7 +40,7 @@ def test_turn_based_step_with_no_initial_agents():
 @pytest.mark.parametrize(
     ("env_fn", "kwargs", "actions", "final_rewards", "terminated"),
     [
-        (tictactoe_v3.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
+        (tictactoe_v4.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
         (rps_v2.env, {"max_cycles": 1}, [0, 1], [-1, 1], False),
     ],
     ids=["termination", "truncation"],
@@ -90,5 +90,26 @@ def test_turn_based_step_after_dead_agents(
                 )
                 assert env.agents == aec_env.agents == []
             step.assert_not_called()
+    finally:
+        env.close()
+
+
+def test_turn_based_reset_reports_active_agent_without_touching_aec_infos():
+    aec_env = tictactoe_v4.env()
+    env = turn_based_aec_to_parallel(aec_env)
+    try:
+        _, infos = env.reset(seed=42)
+        assert set(infos) == set(env.agents)
+        assert all(
+            info["active_agent"] == aec_env.agent_selection for info in infos.values()
+        )
+        # the AEC env's own info dicts must stay untouched
+        assert all("active_agent" not in info for info in aec_env.infos.values())
+
+        _, _, _, _, infos = env.step({aec_env.agent_selection: 0})
+        assert all(
+            info["active_agent"] == aec_env.agent_selection for info in infos.values()
+        )
+        assert all("active_agent" not in info for info in aec_env.infos.values())
     finally:
         env.close()

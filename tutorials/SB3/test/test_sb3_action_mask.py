@@ -15,7 +15,7 @@ pytest.importorskip("sb3_contrib")
 # These environments do better than random even after the minimum number of timesteps
 EASY_ENVS = [
     "classic/texas_holdem_no_limit-v6",  # texas holdem human rendered game ends instantly, but with random actions it works fine
-    "classic/tictactoe-v3",
+    "classic/tictactoe",
     "classic/leduc_holdem-v4",
 ]
 
@@ -23,7 +23,7 @@ EASY_ENVS = [
 MEDIUM_ENVS = [
     "classic/hanabi-v5",  # even with 10x as many steps, total score seems to always be tied between the two agents
     "classic/texas_holdem-v4",  # this performs poorly with updates to SB3 wrapper
-    "classic/chess-v6",  # difficult to train because games take so long, performance varies heavily
+    "classic/chess-v7",  # difficult to train because games take so long, performance varies heavily
 ]
 
 if find_spec("pyspiel") is None:  # Hanabi needs open_spiel (Python >= 3.11)

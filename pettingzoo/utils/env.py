@@ -51,6 +51,7 @@ class AECEnv(Generic[AgentID, ObsType, ActionType]):
     ]  # Observation space for each agent
     # Action space for each agent
     action_spaces: dict[AgentID, gymnasium.spaces.Space[ActionType]]
+    # Optional global state space for environments implementing state().
     state_space: gymnasium.spaces.Space[Any]
 
     # Whether each agent has just reached a terminal state
@@ -102,10 +103,11 @@ class AECEnv(Generic[AgentID, ObsType, ActionType]):
         raise NotImplementedError
 
     def state(self) -> Any:
-        """State returns a global view of the environment.
+        """Returns a global view of the environment.
 
-        It is appropriate for centralized training decentralized execution methods like QMIX.
-        The returned value must be contained in ``state_space``.
+        This optional method supports centralized training with decentralized
+        execution, as in QMIX. The returned value must belong to ``state_space``
+        and may be structured, for example a dictionary or tuple.
         """
         raise NotImplementedError(
             "state() method has not been implemented in the environment {}.".format(
@@ -328,6 +330,7 @@ class ParallelEnv(Generic[AgentID, ObsType, ActionType]):
     action_spaces: dict[
         AgentID, gymnasium.spaces.Space[ActionType]
     ]  # Action space for each agent
+    # Optional global state space for environments implementing state().
     state_space: gymnasium.spaces.Space[Any]
 
     def reset(
@@ -375,11 +378,11 @@ class ParallelEnv(Generic[AgentID, ObsType, ActionType]):
         """
 
     def state(self) -> Any:
-        """Returns the state.
+        """Returns a global view of the environment.
 
-        State returns a global view of the environment appropriate for
-        centralized training decentralized execution methods like QMIX.
-        The returned value must be contained in ``state_space``.
+        This optional method supports centralized training with decentralized
+        execution, as in QMIX. The returned value must belong to ``state_space``
+        and may be structured, for example a dictionary or tuple.
         """
         raise NotImplementedError(
             "state() method has not been implemented in the environment {}.".format(

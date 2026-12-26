@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/connect_four-v3")`         |
+| Creation           | `make("aec", "classic/connect_four-v4")`         |
 |--------------------|--------------------------------------------------|
 | Actions            | Discrete                                         |
 | Parallel API       | Yes                                              |
@@ -35,8 +35,7 @@ that cell. A 0 means that either the cell is empty, or the other agent has a tok
 
 #### Legal Actions Mask
 
-The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the game ends, both agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 
 ### Action Space
@@ -50,6 +49,7 @@ If an agent successfully connects four of their tokens, they will be rewarded 1 
 
 ### Version History
 
+* v4: Return an all-zero action mask after the game ends.
 * v3: Fixed bug in arbitrary calls to observe() (1.8.0)
 * v2: Legal action mask in observation replaced illegal move list in infos (1.5.0)
 * v1: Bumped version of all environments due to adoption of new agent iteration scheme where all agents are iterated over after they are done (1.4.0)
@@ -95,7 +95,7 @@ def env(**kwargs):
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "connect_four_v3",
+        "name": "connect_four_v4",
         "is_parallelizable": False,
         "render_fps": 2,
     }
@@ -155,11 +155,15 @@ class raw_env(AECEnv, EzPickle):
         opp_p_board = np.equal(board_vals, opp_player + 1)
 
         observation = np.stack([cur_p_board, opp_p_board], axis=2).astype(np.int8)
-        legal_moves = self._legal_moves() if agent == self.agent_selection else []
-
         action_mask = np.zeros(7, "int8")
-        for i in legal_moves:
-            action_mask[i] = 1
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
+            for i in self._legal_moves():
+                action_mask[i] = 1
 
         return {"observation": observation, "action_mask": action_mask}
 
@@ -242,44 +246,20 @@ class raw_env(AECEnv, EzPickle):
             elif self.render_mode == "rgb_array":
                 self.screen = pygame.Surface((screen_width, screen_height))
 
-        # Load and scale all of the necessary images
-        tile_size = (screen_width * (91 / 99)) / 7
+        # Compose the supplied sprites in their native resolution, then scale once.
+        canvas = pygame.Surface((136, 120))
+        canvas.fill((250, 250, 246))
+        canvas.blit(get_image(os.path.join("img", "Connect4Board.png")), (8, 8))
+        chips = {
+            1: get_image(os.path.join("img", "C4RedPiece.png")),
+            2: get_image(os.path.join("img", "C4YellowPiece.png")),
+        }
+        for i, piece in enumerate(self.board):
+            if piece:
+                row, col = divmod(i, 7)
+                canvas.blit(chips[piece], (14 + 16 * col, 14 + 16 * row))
 
-        red_chip = get_image(os.path.join("img", "C4RedPiece.png"))
-        red_chip = pygame.transform.scale(
-            red_chip, (int(tile_size * (9 / 13)), int(tile_size * (9 / 13)))
-        )
-
-        black_chip = get_image(os.path.join("img", "C4BlackPiece.png"))
-        black_chip = pygame.transform.scale(
-            black_chip, (int(tile_size * (9 / 13)), int(tile_size * (9 / 13)))
-        )
-
-        board_img = get_image(os.path.join("img", "Connect4Board.png"))
-        board_img = pygame.transform.scale(
-            board_img, ((int(screen_width)), int(screen_height))
-        )
-
-        self.screen.blit(board_img, (0, 0))
-
-        # Blit the necessary chips and their positions
-        for i in range(42):
-            if self.board[i] == 1:
-                self.screen.blit(
-                    red_chip,
-                    (
-                        (i % 7) * (tile_size) + (tile_size * (6 / 13)),
-                        int(i / 7) * (tile_size) + (tile_size * (6 / 13)),
-                    ),
-                )
-            elif self.board[i] == 2:
-                self.screen.blit(
-                    black_chip,
-                    (
-                        (i % 7) * (tile_size) + (tile_size * (6 / 13)),
-                        int(i / 7) * (tile_size) + (tile_size * (6 / 13)),
-                    ),
-                )
+        self.screen.blit(pygame.transform.scale(canvas, self.screen.get_size()), (0, 0))
 
         if self.render_mode == "human":
             pygame.event.pump()

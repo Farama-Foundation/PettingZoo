@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import pytest
 
-from pettingzoo.classic import connect_four_v3, rps_v2, tictactoe_v3
+from pettingzoo.classic import connect_four_v4, rps_v2, tictactoe_v4
 
 
 @pytest.mark.parametrize(
     "env_fn",
-    [connect_four_v3.env, tictactoe_v3.env, rps_v2.env],
+    [connect_four_v4.env, tictactoe_v4.env, rps_v2.env],
     ids=["connect_four", "tictactoe", "rps"],
 )
 def test_agents_empty_only_after_dead_steps(env_fn):
@@ -75,7 +75,7 @@ def test_connect_four_user_mischeck_timing():
     Checking ``not env.agents`` immediately when last() reports done is wrong;
     checking after the full agent_iter loop is correct.
     """
-    env = connect_four_v3.env()
+    env = connect_four_v4.env()
     env.reset(seed=42)
 
     mistaken_check_would_have_failed = False
@@ -98,3 +98,34 @@ def test_connect_four_user_mischeck_timing():
     )
     assert not env.agents
     env.close()
+
+
+@pytest.mark.parametrize(
+    "env_fn,moves",
+    [
+        (connect_four_v4.env, [0, 1, 0, 1, 0, 1, 0]),
+        (tictactoe_v4.env, [0, 3, 1, 4, 2]),
+    ],
+    ids=["connect_four", "tictactoe"],
+)
+def test_action_masks_after_win(env_fn, moves):
+    env = env_fn()
+    try:
+        env.reset(seed=42)
+        for move in moves:
+            observation, _, terminated, truncated, _ = env.last()
+            assert not (terminated or truncated)
+            assert observation["action_mask"][move]
+            env.step(move)
+
+        for _ in env.possible_agents:
+            observation, _, terminated, truncated, _ = env.last()
+            assert terminated and not truncated
+            assert not observation["action_mask"].any()
+            env.step(None)
+
+        assert not env.agents
+        for agent in env.possible_agents:
+            assert not env.observe(agent)["action_mask"].any()
+    finally:
+        env.close()

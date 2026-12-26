@@ -10,7 +10,7 @@ PettingZoo's API has a number of features and requirements. To make sure your en
 from pettingzoo import make
 from pettingzoo.test import api_test
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 api_test(env, num_cycles=1000, verbose_progress=False)
 ```
 
@@ -29,17 +29,15 @@ This is an analogous version of the API test, but for parallel environments. You
 from pettingzoo import make
 from pettingzoo.test import parallel_api_test
 
-env = make("parallel", "butterfly/pistonball-v6")
+env = make("parallel", "butterfly/pistonball-v7")
 parallel_api_test(env, num_cycles=1000)
 ```
 
 ## Seed Test
 
-To have a properly reproducible environment that utilizes randomness, you need to be able to make it deterministic during evaluation by setting a seed for the random number generator that defines the random behavior. The seed test checks that calling the `seed()` method with a constant actually makes the environment deterministic.
+Pass an environment constructor to `seed_test` for AEC environments or `parallel_seed_test` for Parallel environments. Each test creates two instances, calls `reset(seed=42)` on both, and checks that the same actions produce the same results.
 
 For Parallel environments, `parallel_seed_test` also checks that the observations and infos returned by the seeded `reset()` match, before comparing the steps that follow.
-
-The seed test takes in a function that creates a pettingzoo environment. For example
 
 ```python
 from pettingzoo.butterfly.pistonball.pistonball import env, parallel_env
@@ -51,14 +49,7 @@ seed_test(env, num_cycles=10)
 parallel_seed_test(parallel_env)
 ```
 
-Internally, there are two separate tests.
-
-1. Do two separate environments give the same result after the environment is seeded?
-2. Does a single environment give the same result after seed() then reset() is called?
-
-The first optional argument, `num_cycles`, indicates how long the environment will be run to check for determinism. Some environments only fail the test long after initialization.
-
-The second optional argument, `test_kept_state` allows the user to disable the second test. Some physics based environments fail this test due to barely detectable differences due to caches, etc, which are not important enough to matter.
+Both tests accept one optional argument, `num_cycles` (default `500`). Increase it to check for differences that appear later in an episode.
 
 ### Max Cycles Test
 
@@ -101,7 +92,7 @@ To make sure we do not have performance regressions, we have the performance ben
 from pettingzoo import make
 from pettingzoo.test import performance_benchmark
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 performance_benchmark(env)
 ```
 
@@ -113,6 +104,6 @@ The save observation test is to visually inspect the observations of games with 
 from pettingzoo import make
 from pettingzoo.test import test_save_obs
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 test_save_obs(env)
 ```

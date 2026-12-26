@@ -11,7 +11,7 @@ This does not include dependencies for all families of environments (some enviro
 
 To install the dependencies for one family, use `pip install 'pettingzoo[atari]'`, or use `pip install 'pettingzoo[all]'` to install all dependencies.
 
-We support and maintain PettingZoo for Python 3.11, 3.12, 3.13, and 3.14 on Linux and macOS. We will accept PRs related to Windows, but do not officially support it.
+If compatible wheels are unavailable for Atari (`multi_agent_ale_py`) or Hanabi (`open_spiel`), pip may need to build these dependencies from source.
 
 ## Initializing Environments
 
@@ -20,7 +20,7 @@ Using environments in PettingZoo is very similar to using them in Gymnasium. You
 ```python
 from pettingzoo import make
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 ```
 
 Use `"aec"` for the [Agent Environment Cycle](../api/aec.md) API and `"parallel"` for the [Parallel](../api/parallel.md) API:
@@ -28,7 +28,7 @@ Use `"aec"` for the [Agent Environment Cycle](../api/aec.md) API and `"parallel"
 ```python
 from pettingzoo import make
 
-penv = make("parallel", "butterfly/pistonball-v6")
+penv = make("parallel", "butterfly/pistonball-v7")
 ```
 
 Not every environment provides a parallel version. Check whether an ID is available with `parallel_registry`:
@@ -36,8 +36,8 @@ Not every environment provides a parallel version. Check whether an ID is availa
 ```python
 from pettingzoo import parallel_registry
 
-"classic/chess-v6" in parallel_registry  # False — chess is AEC-only
-"butterfly/pistonball-v6" in parallel_registry  # True
+"classic/chess-v7" in parallel_registry  # False — chess is AEC-only
+"butterfly/pistonball-v7" in parallel_registry  # True
 ```
 
 Third-party environments can be added with `pettingzoo.register`:
@@ -57,7 +57,7 @@ from pettingzoo import make
 
 make(
     "aec",
-    "butterfly/cooperative_pong-v6",
+    "butterfly/cooperative_pong-v7",
     ball_speed=18,
     left_paddle_speed=25,
     right_paddle_speed=25,
@@ -78,7 +78,7 @@ Environments can be interacted with using a similar interface to Gymnasium:
 ```python
 from pettingzoo import make
 
-env = make("aec", "butterfly/cooperative_pong-v6", render_mode="human")
+env = make("aec", "butterfly/cooperative_pong-v7", render_mode="human")
 env.reset(seed=42)
 
 for agent in env.agent_iter():
@@ -98,9 +98,9 @@ The commonly used methods are:
 
 `agent_iter(max_iter=2**63)` returns an iterator that yields the current agent of the environment. It terminates when all agents in the environment are done or when `max_iter` (steps have been executed).
 
-`last(observe=True)` returns observation, reward, done, and info for the agent currently able to act. The returned reward is the cumulative reward that the agent has received since it last acted. If `observe` is set to False, the observation will not be computed, and None will be returned in its place. Note that a single agent being done does not imply the environment is done.
+`last(observe=True)` returns `(observation, reward, termination, truncation, info)` for the current agent. The reward is the cumulative reward the agent has received since it last acted. With `observe=False`, the observation is skipped and the first value is `None`. An agent can be terminated or truncated while other agents are still active.
 
-`reset()` resets the environment and sets it up for use when called the first time. This method must be called before any other method.
+`reset(seed=None, options=None)` initializes the environment for a new episode. Call it before interacting with the environment. To seed the environment, pass the seed directly to `reset()`, as in `env.reset(seed=42)` above.
 
 `step(action)` takes and executes the action of the agent in the environment, automatically switches control to the next agent.
 
@@ -136,8 +136,6 @@ PettingZoo models games as *Agent Environment Cycle* (AEC) games, and thus can s
 
 `{0:[first agent's reward], 1:[second agent's reward] ... n-1:[nth agent's reward]}`
 
-`seed(seed=None)`: Reseeds the environment. `reset()` must be called after `seed()`, and before `step()`.
-
 `render()`: Returns a rendered frame from the environment using render mode specified at initialization. In the case render mode is`'rgb_array'`, returns a numpy array, while with `'ansi'` returns the strings printed. There is no need to call `render()` with `human` mode.
 
 `close()`: Closes the rendering window.
@@ -150,13 +148,41 @@ While not required by the base API, most downstream wrappers and utilities depen
 
 `max_num_agents`: The length of the possible_agents list.
 
-`observation_spaces`: A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+`observation_spaces`: Legacy dictionary of observation spaces keyed by agent. Use `observation_space(agent)` to read the current space, including any wrapper transformations.
 
-`action_spaces`: A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+`action_spaces`: Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to read the current space, including any wrapper transformations.
 
-`state()`: Returns a global observation of the current state of the environment. The value may use any structure supported by a Gymnasium space, and must be contained in `state_space`. Not all environments will support this feature.
+`state()` returns a global view of the environment for centralized training. Environments that support this optional method can return any value described by a Gymnasium space, including a dictionary or tuple.
 
-`state_space`: The Gymnasium space describing values returned by `state()`. This can be a structured space such as `Dict` or `Tuple`; it is not limited to array-valued spaces. Not all environments will support this feature.
+`state_space` is the Gymnasium space that describes the values returned by `state()`. For example, use `Dict` for named fields or `Tuple` for ordered components. After reset and after each step, `env.state_space.contains(env.state())` must be true.
+
+The following example shows how a custom environment can expose a structured global state.
+
+```python
+import gymnasium
+import numpy as np
+
+
+class StructuredStateEnv:
+    def __init__(self):
+        self.positions = np.zeros((4, 2), dtype=np.float32)
+        self.phase = 0
+        self.state_space = gymnasium.spaces.Dict(
+            {
+                "positions": gymnasium.spaces.Box(
+                    low=-1.0, high=1.0, shape=(4, 2), dtype=np.float32
+                ),
+                "phase": gymnasium.spaces.Discrete(3),
+            }
+        )
+
+    def state(self):
+        return {"positions": self.positions.copy(), "phase": self.phase}
+
+
+env = StructuredStateEnv()
+assert env.state_space.contains(env.state())
+```
 
 ## Notable Idioms
 
@@ -174,7 +200,7 @@ In the usual `agent_iter` loop you do not need an extra done check: the iterator
 ```python
 from pettingzoo import make
 
-env = make("aec", "classic/connect_four-v3")
+env = make("aec", "classic/connect_four-v4")
 env.reset(seed=42)
 
 for agent in env.agent_iter():
@@ -201,7 +227,7 @@ If you have a wrapped environment, and you want to get the unwrapped environment
 ```python
 from pettingzoo import make
 
-base_env = make("aec", "butterfly/knights_archers_zombies-v11").unwrapped
+base_env = make("aec", "butterfly/knights_archers_zombies-v12").unwrapped
 ```
 
 ### Variable Numbers of Agents (Death)

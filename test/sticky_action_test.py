@@ -507,7 +507,7 @@ def test_env_mutating_the_action_does_not_corrupt_the_memory():
     assert all(np.array_equal(a, np.ones(2, np.float32)) for a in inner.received)
 
 
-def repeat_decisions(seed):
+def repeat_decisions(seed, *, reverse_actions=False):
     """Which submitted actions got replaced, over one episode seeded with ``seed``.
 
     Every agent submits a distinct action on every step of the window, so a
@@ -519,6 +519,8 @@ def repeat_decisions(seed):
     submitted = []
     for step in range(30):
         actions = {"agent_0": step, "agent_1": step + 32}
+        if reverse_actions:
+            actions = dict(reversed(actions.items()))
         submitted.append(actions)
         env.step(actions)
     return [
@@ -530,6 +532,30 @@ def repeat_decisions(seed):
 
 def test_same_seed_gives_the_same_repeat_decisions():
     assert repeat_decisions(12345) == repeat_decisions(12345)
+
+
+def test_parallel_repeat_decisions_ignore_action_dict_order():
+    assert repeat_decisions(42) == repeat_decisions(42, reverse_actions=True)
+
+
+def test_parallel_forwards_actions_in_agent_order():
+    inner = DummyParallel()
+    env = StickyActionParallelV1(inner, repeat_action_probability=0.5)
+    env.reset(seed=42)
+    actions = {"agent_1": 1, "agent_0": 0}
+    env.step(actions)
+    assert list(inner.received[0]) == inner.agents
+    assert list(actions) == ["agent_1", "agent_0"]
+
+
+def test_parallel_step_before_reset_keeps_the_usual_error():
+    class NeedsReset(DummyParallel):
+        def step(self, actions):
+            raise RuntimeError("reset first")
+
+    env = StickyActionParallelV1(NeedsReset(), repeat_action_probability=0.5)
+    with pytest.raises(RuntimeError, match="reset first"):
+        env.step({})
 
 
 def test_different_seeds_give_different_repeat_decisions():

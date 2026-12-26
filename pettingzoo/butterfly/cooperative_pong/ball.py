@@ -64,6 +64,9 @@ class Ball(pygame.sprite.Sprite):
         self._surf = pygame.Surface(dims)
         self._surf.fill((255, 255, 255))
         self._rect = self._surf.get_rect()
+        # top-left corner of the ball. pygame.Rect only stores whole pixels, so
+        # the position is kept as floats and the rect is set by rounding it.
+        self._position = [float(self._rect.x), float(self._rect.y)]
         self._speed_val = speed
         self._speed = [
             self._speed_val * np.cos(np.pi / 4),
@@ -84,6 +87,7 @@ class Ball(pygame.sprite.Sprite):
             angle: the direction of ball's velocity (radians).
         """
         self._rect.center = center
+        self._position = [float(self._rect.x), float(self._rect.y)]
         self._speed = [
             self._speed_val * np.cos(angle),
             self._speed_val * np.sin(angle),
@@ -106,34 +110,25 @@ class Ball(pygame.sprite.Sprite):
             p0: The left paddle
             p1: The right paddle
         """
-        # move ball rect
-        self._rect.x += self._speed[0]
-        self._rect.y += self._speed[1]
+        self._position[0] += self._speed[0]
+        self._position[1] += self._speed[1]
 
-        if not area.contains(self._rect):
-            # bottom wall
-            if self._rect.bottom > area.bottom:
-                self._rect.bottom = area.bottom
-                self._speed[1] = -self._speed[1]
-            # top wall
-            elif self._rect.top < area.top:
-                self._rect.top = area.top
-                self._speed[1] = -self._speed[1]
+        # Reflect the distance travelled beyond the wall before rounding for display.
+        bottom = area.bottom - self._rect.height
+        y = self._position[1]
+        if y < area.top or y > bottom:
+            wall = area.top if y < area.top else bottom
+            self._position[1] = 2 * wall - y
+            self._speed[1] = -self._speed[1]
 
-        # after bouncing back from the top/bottom, if it is still out of
-        # bounds, it is because it went out the left or right. No need to
-        # finish the update.
-        if not area.contains(self._rect):
+        self._rect.topleft = (round(self._position[0]), round(self._position[1]))
+        if self._rect.left < area.left or self._rect.right > area.right:
             self._out_of_bounds = True
             return
 
-        # Do ball and paddle collide?
-        if self._rect.center[0] < area.center[0]:  # ball in left half of screen
-            paddle = p0
-        else:  # ball in right half
-            paddle = p1
+        paddle = p0 if self._rect.centerx < area.centerx else p1
         is_collision, self._rect, self._speed = paddle.process_collision(
-            self._rect, self._speed
+            self._rect, self._speed, position=self._position
         )
 
         # add randomness if there was a collision (if requested)

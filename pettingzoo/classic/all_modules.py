@@ -1,22 +1,22 @@
 from importlib.util import find_spec
 
 from pettingzoo.classic import (
-    chess_v6,
-    connect_four_v3,
+    chess_v7,
+    connect_four_v4,
     go_v6,
     hanabi_v5,
     leduc_holdem_v4,
     rps_v2,
     texas_holdem_no_limit_v6,
     texas_holdem_v4,
-    tictactoe_v3,
+    tictactoe_v4,
 )
 
 classic_environments = {
-    "classic/chess_v6": chess_v6,
+    "classic/chess_v7": chess_v7,
     "classic/rps_v2": rps_v2,
-    "classic/connect_four_v3": connect_four_v3,
-    "classic/tictactoe_v3": tictactoe_v3,
+    "classic/connect_four_v4": connect_four_v4,
+    "classic/tictactoe_v4": tictactoe_v4,
     "classic/leduc_holdem_v4": leduc_holdem_v4,
     "classic/texas_holdem_v4": texas_holdem_v4,
     "classic/texas_holdem_no_limit_v6": texas_holdem_no_limit_v6,
