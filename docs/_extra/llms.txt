@@ -5,7 +5,7 @@
 Key points for using PettingZoo:
 
 - Install with `pip install pettingzoo`; environment families need extra dependencies, e.g., `pip install "pettingzoo[classic]"`, or `pip install "pettingzoo[all]"` for all of them.
-- Create environments with `pettingzoo.make`: `make("aec", "classic/chess-v6")` or `make("parallel", "butterfly/pistonball-v6")`. Environment IDs have the form `<family>/<name>-v<version>`; not every environment has a Parallel version (see `pettingzoo.parallel_registry`). The older `from pettingzoo.butterfly import pistonball_v6; pistonball_v6.env()` style is deprecated.
+- Create environments with `pettingzoo.make`: `make("aec", "classic/chess-v7")` or `make("parallel", "butterfly/pistonball-v6")`. Environment IDs have the form `<family>/<name>-v<version>`; not every environment has a Parallel version (see `pettingzoo.parallel_registry`). The older `from pettingzoo.butterfly import pistonball_v6; pistonball_v6.env()` style is deprecated.
 - AEC loop: `env.reset(seed=42)`, then `for agent in env.agent_iter(): observation, reward, termination, truncation, info = env.last(); env.step(action)`, passing `action = None` once the agent is terminated or truncated.
 - Parallel loop: `observations, infos = env.reset()`, then `while env.agents: observations, rewards, terminations, truncations, infos = env.step(actions)`, where each value is a dictionary keyed by agent name.
 - Spaces are per agent: `env.action_space(agent)` and `env.observation_space(agent)`. Classic environments include an action mask of legal moves in the observation (`observation["action_mask"]`).
