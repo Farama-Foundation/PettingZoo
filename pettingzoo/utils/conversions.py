@@ -497,7 +497,10 @@ class turn_based_aec_to_parallel_wrapper(
             if not (self.aec_env.terminations[agent] or self.aec_env.truncations[agent])
         }
 
-        infos = {**self.aec_env.infos}
+        # copy each info dict so adding "active_agent" does not leak into the AEC env
+        infos = {agent: {**info} for agent, info in self.aec_env.infos.items()}
+        for agent in self.aec_env.agents:
+            infos[agent]["active_agent"] = self.aec_env.agent_selection
         return observations, infos
 
     @override
@@ -508,7 +511,7 @@ class turn_based_aec_to_parallel_wrapper(
         rewards = {**self.aec_env.rewards}
         terminations = {**self.aec_env.terminations}
         truncations = {**self.aec_env.truncations}
-        infos = {**self.aec_env.infos}
+        infos = {agent: {**info} for agent, info in self.aec_env.infos.items()}
         observations = {
             agent: self.aec_env.observe(agent) for agent in self.aec_env.agents
         }

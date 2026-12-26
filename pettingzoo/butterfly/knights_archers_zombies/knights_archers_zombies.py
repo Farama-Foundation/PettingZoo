@@ -635,14 +635,13 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
             # render_mode is "human", so skip in that case
             if self.render_mode != "human":
                 self.draw()
-            # copy the pixels (only the expected size, in case the screen
-            # is larger) so the returned array doesn't keep the screen locked
-            state: StateTypeImage = np.array(
-                pygame.surfarray.pixels3d(self.screen)[
-                    : const.SCREEN_WIDTH, : const.SCREEN_HEIGHT, :
-                ]
-            )
-            return np.transpose(state, axes=(1, 0, 2))
+            # Vector environments retain the state across steps. A pixels3d view
+            # would keep the screen locked and prevent the next draw.
+            state: StateTypeImage = pygame.surfarray.array3d(self.screen)[
+                : const.SCREEN_WIDTH, : const.SCREEN_HEIGHT, :
+            ]
+            state = np.rot90(state, k=3)
+            return np.fliplr(state)
         return self.get_vector_state()
 
     def get_vector_state(self) -> StateTypeVector:
