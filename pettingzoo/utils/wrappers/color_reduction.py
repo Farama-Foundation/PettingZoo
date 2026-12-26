@@ -23,7 +23,8 @@ def _check_mode(mode: str) -> None:
 
 def _reduce(obs: np.ndarray, mode: str) -> np.ndarray:
     if mode == "full":
-        return (np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS).astype(np.uint8)
+        gray = np.asarray(obs, dtype=np.float32) @ GRAYSCALE_WEIGHTS
+        return np.clip(gray, 0, 255).astype(np.uint8)
     return np.asarray(obs)[:, :, _CHANNELS[mode]].copy()
 
 
@@ -47,7 +48,7 @@ class ColorReductionObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
@@ -95,7 +96,7 @@ class ColorReductionObservationParallelV1(
     """Reduces an image observation to a single channel.
 
     ``"full"`` converts to grayscale with the luminance weights
-    [0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. ``"R"``,
+    [0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. ``"R"``,
     ``"G"`` and ``"B"`` take the named channel and keep the input dtype. Either way
     the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
