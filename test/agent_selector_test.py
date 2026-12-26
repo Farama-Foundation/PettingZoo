@@ -4,7 +4,7 @@ import pytest
 from pettingzoo.butterfly import cooperative_pong_v7
 from pettingzoo.classic import connect_four_v4, rps_v2, tictactoe_v4
 from pettingzoo.test.example_envs import generated_agents_env_v0
-from pettingzoo.utils import AgentSelector
+from pettingzoo.utils import AECEnv, AgentSelector
 
 
 def test_reset_rewinds_to_first_agent():
@@ -100,6 +100,71 @@ def test_add_and_remove_agent():
 
     selector.remove_agent("b")
     assert selector.agent_order == ["a", "c"]
+
+
+@pytest.mark.parametrize(
+    ("turns", "removed", "expected"),
+    [
+        (1, "a", ["b", "c", "b"]),  # current agent
+        (2, "b", ["c", "a", "c"]),
+        (3, "c", ["a", "b", "a"]),  # current agent, last in the order
+        (2, "a", ["c", "b", "c"]),  # earlier agent
+        (3, "a", ["b", "c", "b"]),  # earlier agent, next turn wraps around
+        (1, "b", ["c", "a", "c"]),  # agent that was up next
+        (2, "c", ["a", "b", "a"]),  # agent that was up next, last in the order
+        (1, "c", ["b", "a", "b"]),  # last agent, before its turn
+    ],
+)
+def test_remove_agent_keeps_the_turn_order(turns, removed, expected):
+    selector = AgentSelector(["a", "b", "c"])
+    selector.reset()
+    for _ in range(turns - 1):
+        selector.next()
+
+    selector.remove_agent(removed)
+
+    assert [selector.next() for _ in range(3)] == expected
+
+
+def test_dead_step_keeps_the_turn_order():
+    """An elimination must not skip or repeat a survivor."""
+
+    class EliminationEnv(AECEnv):
+        metadata = {"name": "elimination"}
+
+        def __init__(self):
+            self.possible_agents = ["a", "b", "c"]
+
+        def reset(self, seed=None, options=None):
+            self.agents = self.possible_agents[:]
+            self.rewards = dict.fromkeys(self.agents, 0)
+            self._cumulative_rewards = dict.fromkeys(self.agents, 0)
+            self.terminations = dict.fromkeys(self.agents, False)
+            self.truncations = dict.fromkeys(self.agents, False)
+            self.infos = {agent: {} for agent in self.agents}
+            self._agent_selector = AgentSelector(self.agents)
+            self.agent_selection = self._agent_selector.reset()
+
+        def step(self, action):
+            if self.terminations[self.agent_selection]:
+                self._was_dead_step(action)
+                return
+            if action == "die":
+                self.terminations[self.agent_selection] = True
+            self.agent_selection = self._agent_selector.next()
+            self._deads_step_first()
+
+    env = EliminationEnv()
+    env.reset()
+    env.step("die")
+    assert env.agent_selection == "a"
+    env.step(None)
+
+    turns = []
+    for _ in range(4):
+        turns.append(env.agent_selection)
+        env.step("live")
+    assert turns == ["b", "c", "b", "c"]
 
 
 def test_remove_absent_agent_raises():

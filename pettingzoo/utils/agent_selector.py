@@ -75,6 +75,10 @@ class AgentSelector:
     def remove_agent(self, agent: Any) -> None:
         """Remove an agent from the cycle.
 
+        The turn order of the remaining agents is unchanged: :meth:`next`
+        returns the agent it would have returned before the removal, or the one
+        after it if that is the agent being removed.
+
         Episode-local: :meth:`reset` restores the agent if it was in the order
         last passed to :meth:`reinit`.
 
@@ -83,7 +87,14 @@ class AgentSelector:
                 ``list.remove``. Callers that cannot know whether the agent is
                 still there should check ``agent in selector.agent_order`` first.
         """
-        self.agent_order.remove(agent)
+        index = self.agent_order.index(agent)
+        del self.agent_order[index]
+        # _current_agent is the index next() will select, so it has to follow
+        # that agent when the list shifts, and wrap if the tail was removed.
+        if index < self._current_agent:
+            self._current_agent -= 1
+        elif self._current_agent == len(self.agent_order):
+            self._current_agent = 0
 
     def reset(self) -> Any:
         """Reset to the order last passed to :meth:`reinit`.
