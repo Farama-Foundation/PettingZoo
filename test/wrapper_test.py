@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
+from gymnasium import spaces
 
-from pettingzoo.butterfly import pistonball_v6
-from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v3
+from pettingzoo import AECEnv
+from pettingzoo.butterfly import pistonball_v7
+from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v4
+from pettingzoo.test import api_test
 from pettingzoo.utils.wrappers import (
     BaseParallelWrapper,
     BaseWrapper,
@@ -57,7 +61,7 @@ def test_multi_episode_parallel_env_wrapper(num_episodes) -> None:
     Args:
         num_episodes: number of episodes to run the MultiEpisodeEnv
     """
-    env = pistonball_v6.parallel_env()
+    env = pistonball_v7.parallel_env()
     env = MultiEpisodeParallelEnv(env, num_episodes=num_episodes)
     _ = env.reset(seed=42)
 
@@ -88,10 +92,10 @@ def test_multi_episode_env_rejects_non_positive_num_episodes(num_episodes: int) 
         num_episodes: a value that cannot describe a number of episodes
     """
     with pytest.raises(ValueError, match="must be at least 1"):
-        MultiEpisodeEnv(tictactoe_v3.env(), num_episodes=num_episodes)
+        MultiEpisodeEnv(tictactoe_v4.env(), num_episodes=num_episodes)
 
     with pytest.raises(ValueError, match="must be at least 1"):
-        MultiEpisodeParallelEnv(pistonball_v6.parallel_env(), num_episodes=num_episodes)
+        MultiEpisodeParallelEnv(pistonball_v7.parallel_env(), num_episodes=num_episodes)
 
 
 def _do_game(env: TerminateIllegalWrapper, seed: int) -> None:
@@ -128,7 +132,7 @@ def test_terminate_illegal() -> None:
     """
     # not using env() because we need to ensure that the env is
     # wrapped by TerminateIllegalWrapper
-    raw_env = tictactoe_v3.raw_env()
+    raw_env = tictactoe_v4.raw_env()
     env = TerminateIllegalWrapper(raw_env, illegal_reward=-1)
 
     _do_game(env, 42)
@@ -156,24 +160,126 @@ def test_terminate_illegal() -> None:
     assert len(set(agent_selections)) == 1, "agent_selection mismatch"
 
 
+def test_terminate_illegal_terminates_without_truncating() -> None:
+    """An illegal move ends the game, so every agent is terminated, not truncated."""
+    env = TerminateIllegalWrapper(tictactoe_v4.raw_env(), illegal_reward=-1)
+    env.reset(seed=0)
+    env.step(0)
+    env.step(0)  # square 0 is already taken
+
+    assert env.terminations == {"player_1": True, "player_2": True}
+    assert env.truncations == {"player_1": False, "player_2": False}
+
+
+class _DictObsInfoMaskEnv(AECEnv):
+    metadata = {"render_modes": [], "name": "dict_obs_info_mask"}
+
+    def __init__(self, include_mask: bool = True) -> None:
+        super().__init__()
+        self.possible_agents = ["agent_0", "agent_1"]
+        self._include_mask = include_mask
+        self._obs_space = spaces.Dict(
+            {"pos": spaces.Box(low=0.0, high=1.0, shape=(2,), dtype=np.float32)}
+        )
+        self._act_space = spaces.Discrete(3)
+
+    def observation_space(self, agent):
+        return self._obs_space
+
+    def action_space(self, agent):
+        return self._act_space
+
+    def reset(self, seed=None, options=None) -> None:
+        self.agents = list(self.possible_agents)
+        self.agent_selection = self.agents[0]
+        self.rewards = dict.fromkeys(self.agents, 0.0)
+        self._cumulative_rewards = dict.fromkeys(self.agents, 0.0)
+        self.terminations = dict.fromkeys(self.agents, False)
+        self.truncations = dict.fromkeys(self.agents, False)
+        self.infos = {
+            agent: (
+                {"action_mask": np.array([1, 0, 1], dtype=np.int8)}
+                if self._include_mask
+                else {}
+            )
+            for agent in self.agents
+        }
+        self._steps = 0
+
+    def observe(self, agent):
+        return {"pos": np.zeros(2, dtype=np.float32)}
+
+    def step(self, action) -> None:
+        if (
+            self.terminations[self.agent_selection]
+            or self.truncations[self.agent_selection]
+        ):
+            self._was_dead_step(action)
+            return
+        self._steps += 1
+        self._cumulative_rewards[self.agent_selection] = 0.0
+        self.rewards = dict.fromkeys(self.agents, 0.0)
+        if self._steps >= 6:
+            self.terminations = dict.fromkeys(self.agents, True)
+        self.agent_selection = (
+            self.agents[1] if self.agent_selection == self.agents[0] else self.agents[0]
+        )
+        self._accumulate_rewards()
+
+    def render(self):
+        return None
+
+
+def test_terminate_illegal_dict_obs_with_info_action_mask() -> None:
+    """Dict observations without `action_mask` should fall back to `info['action_mask']`."""
+    env = TerminateIllegalWrapper(_DictObsInfoMaskEnv(), illegal_reward=-1.0)
+    api_test(env, num_cycles=5)
+
+    # Legal step without a prior observe() call, then an illegal step.
+    env.reset()
+    env.step(0)
+    assert not any(env.terminations.values())
+    assert env.agent_selection == "agent_1"
+
+    env.observe("agent_1")
+    env.step(1)
+    assert env.terminations == {"agent_0": True, "agent_1": True}
+    assert env.rewards == {"agent_0": 0.0, "agent_1": -1.0}
+    assert env._cumulative_rewards["agent_1"] == -1.0
+
+    for _ in list(env.agents):
+        env.step(None)
+    assert env.agents == []
+
+
+def test_terminate_illegal_dict_obs_missing_mask_raises() -> None:
+    """Missing `action_mask` in both Dict observation and info still raises AssertionError."""
+    env = TerminateIllegalWrapper(
+        _DictObsInfoMaskEnv(include_mask=False), illegal_reward=-1.0
+    )
+    env.reset()
+    with pytest.raises(AssertionError, match="action_mask"):
+        env.step(0)
+
+
 def test_capture_stdout_leaves_env_metadata_unchanged() -> None:
     """Wrapping an environment must not add "ansi" to its own metadata.
 
     `metadata` is a class attribute shared by every instance of an environment, so
     mutating it in place hands later instances a render mode they do not implement.
     """
-    render_modes = tictactoe_v3.raw_env.metadata["render_modes"]
+    render_modes = tictactoe_v4.raw_env.metadata["render_modes"]
     original = list(render_modes)
     assert "ansi" not in original
 
     try:
-        wrapper = CaptureStdoutWrapper(tictactoe_v3.env(render_mode="human"))
+        wrapper = CaptureStdoutWrapper(tictactoe_v4.env(render_mode="human"))
         assert "ansi" in wrapper.metadata["render_modes"]
-        assert tictactoe_v3.raw_env.metadata["render_modes"] == original
+        assert tictactoe_v4.raw_env.metadata["render_modes"] == original
 
         # a second wrapper must not accumulate another entry either
-        CaptureStdoutWrapper(tictactoe_v3.env(render_mode="human"))
-        assert tictactoe_v3.raw_env.metadata["render_modes"] == original
+        CaptureStdoutWrapper(tictactoe_v4.env(render_mode="human"))
+        assert tictactoe_v4.raw_env.metadata["render_modes"] == original
     finally:
         render_modes[:] = original
 
@@ -237,7 +343,7 @@ def test_multi_episode_parallel_env_wrapper_seeds_every_episode(seed: int) -> No
     Args:
         seed: seed passed to the first reset
     """
-    inner = _RecordSeedsParallel(pistonball_v6.parallel_env())
+    inner = _RecordSeedsParallel(pistonball_v7.parallel_env())
     env = MultiEpisodeParallelEnv(inner, num_episodes=3)
     _ = env.reset(seed=seed)
 

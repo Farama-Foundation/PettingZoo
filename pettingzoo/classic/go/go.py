@@ -90,7 +90,7 @@ Similar to the observation space, the action space is dependent on the board siz
 | $(N^2-N) \ldots (N^2-1)$ | Place a stone on the Nth row of the board.<br>_`N^2-N`: (N-1,0), `N^2-N+1`: (N-1,1), ..., `N^2-1`: (N-1,N-1)_ |
 | $N^2$ | Pass                                                         |
 
-For example, you would use action `4` to place a stone on the board at the (0,3) location or action `N^2` to pass. You can transform a non-pass action `a` back into its 2D (x,y) coordinate by computing `(a//N, a%N)`. The total action space is
+For example, you would use action `4` to place a stone on the board at the (0,4) location or action `N^2` to pass. You can transform a non-pass action `a` back into its 2D (x,y) coordinate by computing `(a//N, a%N)`. The total action space is
 $N^2+1$.
 
 ### Rewards
@@ -355,72 +355,39 @@ class raw_env(AECEnv, EzPickle):
 
         size = go_base.N
 
-        # Load and scale all of the necessary images
-        tile_size = self.screen_width / size
+        # Compose at the artwork's native resolution so adjacent tiles share
+        # the same grid even when the window size isn't a multiple of the board.
+        spacing = 8
+        board = get_image(os.path.join("img", "GoBoard.png"))
+        if size != 19:
+            # Recreate the border and margins of the supplied 19x19 board.
+            side = spacing * size + 5
+            background = pygame.Surface((side, side))
+            background.fill(board.get_at((1, 1)))
+            pygame.draw.rect(background, board.get_at((0, 0)), background.get_rect(), 1)
+            tiles = [
+                get_image(os.path.join("img", f"GO_Tile{i}.png")) for i in range(9)
+            ]
+            tile_ids = ((5, 2, 6), (1, 0, 3), (8, 4, 7))
+            edges = [0] + [1] * (size - 2) + [2] if size > 1 else [1]
+            for y, row in enumerate(edges):
+                for x, col in enumerate(edges):
+                    tile = tiles[tile_ids[row][col]]
+                    background.blit(tile, (3 + x * spacing, 3 + y * spacing))
+            board = background
 
-        black_stone = get_image(os.path.join("img", "GoBlackPiece.png"))
-        black_stone = pygame.transform.scale(
-            black_stone, (int(tile_size * (5 / 6)), int(tile_size * (5 / 6)))
-        )
+        stones = {
+            go_base.BLACK: get_image(os.path.join("img", "GoBlackPiece.png")),
+            go_base.WHITE: get_image(os.path.join("img", "GoWhitePiece.png")),
+        }
+        # The first intersection is at (6, 6) on both boards.
+        for (x, y), color in np.ndenumerate(self._go.board):
+            if color in stones:
+                stone = stones[color]
+                center = (6 + x * spacing, 6 + y * spacing)
+                board.blit(stone, stone.get_rect(center=center))
 
-        white_stone = get_image(os.path.join("img", "GoWhitePiece.png"))
-        white_stone = pygame.transform.scale(
-            white_stone, (int(tile_size * (5 / 6)), int(tile_size * (5 / 6)))
-        )
-
-        tile_img = get_image(os.path.join("img", "GO_Tile0.png"))
-        tile_img = pygame.transform.scale(
-            tile_img, ((int(tile_size * (7 / 6))), int(tile_size * (7 / 6)))
-        )
-
-        # blit board tiles
-        for i in range(1, size - 1):
-            for j in range(1, size - 1):
-                self.screen.blit(tile_img, ((i * (tile_size)), int(j) * (tile_size)))
-
-        for i in range(1, 9):
-            tile_img = get_image(os.path.join("img", "GO_Tile" + str(i) + ".png"))
-            tile_img = pygame.transform.scale(
-                tile_img, ((int(tile_size * (7 / 6))), int(tile_size * (7 / 6)))
-            )
-            for j in range(1, size - 1):
-                if i == 1:
-                    self.screen.blit(tile_img, (0, int(j) * (tile_size)))
-                elif i == 2:
-                    self.screen.blit(tile_img, ((int(j) * (tile_size)), 0))
-                elif i == 3:
-                    self.screen.blit(
-                        tile_img, ((size - 1) * (tile_size), int(j) * (tile_size))
-                    )
-                elif i == 4:
-                    self.screen.blit(
-                        tile_img, ((int(j) * (tile_size)), (size - 1) * (tile_size))
-                    )
-            if i == 5:
-                self.screen.blit(tile_img, (0, 0))
-            elif i == 6:
-                self.screen.blit(tile_img, ((size - 1) * (tile_size), 0))
-            elif i == 7:
-                self.screen.blit(
-                    tile_img, ((size - 1) * (tile_size), (size - 1) * (tile_size))
-                )
-            elif i == 8:
-                self.screen.blit(tile_img, (0, (size - 1) * (tile_size)))
-
-        offset = tile_size * (1 / 6)
-        # Blit the necessary chips and their positions
-        for i in range(size):
-            for j in range(size):
-                if self._go.board[i][j] == go_base.BLACK:
-                    self.screen.blit(
-                        black_stone,
-                        ((i * (tile_size) + offset), int(j) * (tile_size) + offset),
-                    )
-                elif self._go.board[i][j] == go_base.WHITE:
-                    self.screen.blit(
-                        white_stone,
-                        ((i * (tile_size) + offset), int(j) * (tile_size) + offset),
-                    )
+        self.screen.blit(pygame.transform.scale(board, self.screen.get_size()), (0, 0))
 
         if self.render_mode == "human":
             pygame.display.update()

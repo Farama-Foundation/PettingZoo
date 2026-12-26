@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from pettingzoo.butterfly import cooperative_pong_v6
-from pettingzoo.classic import connect_four_v3, rps_v2, tictactoe_v3
+from pettingzoo.butterfly import cooperative_pong_v7
+from pettingzoo.classic import connect_four_v4, rps_v2, tictactoe_v4
 from pettingzoo.test.example_envs import generated_agents_env_v0
 from pettingzoo.utils import AgentSelector
 
@@ -23,7 +23,7 @@ def test_reset_after_partial_dead_step_restores_every_agent():
     Resetting while one agent has already been dead stepped out of .agents must
     bring both agents back into the cycle.
     """
-    env = tictactoe_v3.env()
+    env = tictactoe_v4.env()
     env.reset(seed=0)
     unwrapped = env.unwrapped
 
@@ -61,11 +61,11 @@ def _play_episode(env, seed):
 @pytest.mark.parametrize(
     "make_env",
     [
-        tictactoe_v3.env,
-        connect_four_v3.env,
+        tictactoe_v4.env,
+        connect_four_v4.env,
         lambda: rps_v2.env(num_actions=3, max_cycles=5),
         # builds its selector once in __init__ and only calls reset() on it
-        lambda: cooperative_pong_v6.env(max_cycles=50),
+        lambda: cooperative_pong_v7.env(max_cycles=50),
     ],
     ids=["tictactoe", "connect_four", "rps", "cooperative_pong"],
 )
@@ -158,7 +158,7 @@ def test_reinit_updates_what_reset_restores():
 
 def test_dead_step_removes_agent_from_the_cycle():
     """_was_dead_step() keeps the selector in sync when it drops an agent."""
-    env = tictactoe_v3.env()
+    env = tictactoe_v4.env()
     env.reset(seed=0)
     unwrapped = env.unwrapped
 

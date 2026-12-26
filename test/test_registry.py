@@ -179,22 +179,22 @@ class TestSpec:
 
 class TestBuiltInRegistryIds:
     def test_builtin_canonical_id_uses_gymnasium_suffix(self):
-        s = spec("aec", "butterfly/pistonball-v6")
-        assert s.id == "butterfly/pistonball-v6"
+        s = spec("aec", "butterfly/pistonball-v7")
+        assert s.id == "butterfly/pistonball-v7"
         assert s.name == "pistonball"
-        assert s.version == 6
+        assert s.version == 7
 
     def test_builtin_pettingzoo_suffix_alias_resolves(self):
-        s = spec("aec", "butterfly/pistonball_v6")
-        assert s.id == "butterfly/pistonball-v6"
+        s = spec("aec", "butterfly/pistonball_v7")
+        assert s.id == "butterfly/pistonball-v7"
         assert s.name == "pistonball"
-        assert s.version == 6
+        assert s.version == 7
 
     def test_builtin_unversioned_resolves_latest(self):
         s = spec("aec", "butterfly/pistonball")
-        assert s.id == "butterfly/pistonball-v6"
+        assert s.id == "butterfly/pistonball-v7"
         assert s.name == "pistonball"
-        assert s.version == 6
+        assert s.version == 7
 
 
 class TestHelperEdgeCases:
@@ -377,6 +377,35 @@ class TestRegistrationEdgeCases:
         env = make("aec", "test_ns/MCDisable-v0", max_cycles=-1)
         assert env.max_cycles is None
         del aec_registry["test_ns/MCDisable-v0"]
+
+    def test_make_max_cycles_overrides_spec_kwargs(self):
+        class FakeAEC(AECEnv):
+            metadata = {"name": "fake"}
+
+            def __init__(self, max_cycles=None):
+                self.max_cycles = max_cycles
+
+            def step(self, action):
+                pass
+
+            def reset(self, seed=None, options=None):
+                pass
+
+            def observe(self, agent):
+                pass
+
+            def render(self):
+                pass
+
+            def close(self):
+                pass
+
+        s = EnvSpec(
+            id="test_ns/MCKwargs-v0", entry_point=FakeAEC, kwargs={"max_cycles": 20}
+        )
+        assert make("aec", s).max_cycles == 20
+        assert make("aec", s, max_cycles=5).max_cycles == 5
+        assert make("aec", s, max_cycles=-1).max_cycles is None
 
     def test_make_failed_import(self):
         register("aec", "test_ns/BadImport-v0", entry_point="nonexistent.module:func")

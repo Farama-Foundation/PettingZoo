@@ -29,30 +29,23 @@ from __future__ import annotations
 
 import os
 
-# Card art is 64x88 pixels. Everything is laid out relative to that.
-CARD_W, CARD_H = 64, 88
+# The board is laid out on the pixel grid of the artwork (1x sprites) and the
+# whole board is scaled up by SCALE at the end, so every sprite stays crisp.
+SCALE = 4
+CARD_W, CARD_H = 20, 28
+TOKEN = 11
+MARGIN = 8
+CARD_STEP = CARD_W + 5  # card columns are 25 pixels apart
+TOKEN_STEP = TOKEN + 2
+DISCARD_STEP = 14  # discarded cards overlap, showing their rank and color
+DISCARD_ROOM = 55  # room the artwork leaves for the pile left of its last card
+DIGIT_STEP = 8
+BACKGROUND = (250, 250, 246)
+EMPTY_ALPHA = 64  # an empty firework or deck is a faded card
 
 # Order used to lay out the fireworks and to name the sprite files.
 COLOR_ORDER = ["R", "Y", "G", "W", "B"]
 COLOR_NAME = {"R": "red", "Y": "yellow", "G": "green", "W": "white", "B": "blue"}
-COLOR_RGB = {
-    "R": (214, 48, 49),
-    "Y": (240, 196, 25),
-    "G": (46, 204, 90),
-    "W": (232, 232, 238),
-    "B": (52, 120, 232),
-}
-
-# Palette tuned to sit behind the navy fireworks card art.
-BG_TOP = (18, 22, 40)
-BG_BOTTOM = (10, 12, 24)
-PANEL = (30, 36, 60)
-PANEL_LIGHT = (42, 50, 80)
-TEXT = (232, 236, 245)
-TEXT_DIM = (150, 160, 185)
-INFO_TOKEN = (90, 170, 255)
-LIFE_TOKEN = (232, 72, 88)
-HIGHLIGHT = (255, 214, 92)
 
 
 def parse_hanabi_state(text: str) -> dict:
@@ -116,214 +109,119 @@ def parse_hanabi_state(text: str) -> dict:
 
 
 class HanabiRenderer:
-    """Draws a Hanabi board with pygame using the commissioned card art."""
+    """Draws a Hanabi board with pygame using the pixel art card set."""
 
-    def __init__(self, colors: int = 5, ranks: int = 5, players: int = 2):
-        import pygame
-
-        pygame.font.init()
+    def __init__(
+        self,
+        colors: int = 5,
+        ranks: int = 5,
+        players: int = 2,
+        hand_size: int = 5,
+        max_info: int = 8,
+        max_life: int = 3,
+    ):
         self.colors = colors
         self.ranks = ranks
         self.players = players
+        self.max_info = max_info
+        self.max_life = max_life
         self._img_dir = os.path.join(os.path.dirname(__file__), "img")
-        self._sprite_cache: dict[tuple, pygame.Surface] = {}
+        self._sprite_cache: dict = {}
 
-        self.scale = 1.6  # base scale for hand cards
-        self.card_w = int(CARD_W * self.scale)
-        self.card_h = int(CARD_H * self.scale)
-        self.pad = 22
-        self.hand_gap = 14
+        # Vertical layout: fireworks, a row of tokens, one row per hand, then
+        # the deck and the discard pile.
+        self.fireworks_y = 13
+        self.tokens_y = self.fireworks_y + CARD_H + 4
+        self.hands_y = self.tokens_y + TOKEN + 15
+        self.hand_step = CARD_H + 11
+        self.bottom_y = self.hands_y + players * self.hand_step - 7
+        self.discard_x = MARGIN + 3 * CARD_STEP
+        self.life_x = MARGIN + max_info * TOKEN_STEP + (9 if max_info else 0)
 
-        self.width = max(
-            980,
-            self.pad * 2 + players * 0 + 5 * (self.card_w + self.hand_gap),
+        right = max(
+            MARGIN + max(colors, hand_size) * CARD_STEP - 5,
+            self.life_x + max_life * TOKEN_STEP - 2,
+            # narrow boards keep the artwork's room for the discard pile
+            self.discard_x + CARD_W + DISCARD_ROOM,
         )
-        self.header_h = 96
-        self.fireworks_h = self.card_h + 60
-        self.hand_row_h = self.card_h + 52
-        self.discard_h = int(CARD_H * 0.7) * 2 + 60
-        self.height = (
-            self.header_h
-            + self.fireworks_h
-            + players * self.hand_row_h
-            + self.discard_h
-            + self.pad
-        )
-
-        self.font_big = pygame.font.SysFont("arialrounded,arial", 30, bold=True)
-        self.font = pygame.font.SysFont("arial", 20, bold=True)
-        self.font_small = pygame.font.SysFont("arial", 15, bold=True)
+        self.right = right
+        self.native_w = right + 10
+        self.native_h = self.bottom_y + 7 + CARD_H + 7
+        self.width = self.native_w * SCALE
+        self.height = self.native_h * SCALE
 
     # -- asset loading ------------------------------------------------------
-    def _sprite(self, name: str, w: int, h: int):
+    def _sprite(self, name: str, alpha: int = 255):
         import pygame
 
-        key = (name, w, h)
+        key = (name, alpha)
         if key not in self._sprite_cache:
             surf = pygame.image.load(os.path.join(self._img_dir, f"{name}.png"))
             # convert_alpha() needs a video mode; skip it for headless
             # rgb_array rendering where no display has been created.
             if pygame.display.get_surface() is not None:
                 surf = surf.convert_alpha()
-            # scale() uses nearest-neighbour, keeping the pixel art crisp.
-            self._sprite_cache[key] = pygame.transform.scale(surf, (w, h))
+            if alpha != 255:
+                surf = surf.copy()
+                surf.set_alpha(alpha)
+            self._sprite_cache[key] = surf
         return self._sprite_cache[key]
 
-    def _card_sprite(self, card: str, w: int, h: int):
+    def _card_sprite(self, card: str, alpha: int = 255):
         """Sprite for a card string like ``"R3"``; ``"XX"`` -> card back."""
         if card == "XX" or len(card) < 2 or card[0] not in COLOR_NAME:
-            return self._sprite("back", w, h)
-        return self._sprite(f"{COLOR_NAME[card[0]]}_{card[1]}", w, h)
+            return self._sprite("card_back", alpha)
+        return self._sprite(f"hanabi_{COLOR_NAME[card[0]]}_{card[1]}", alpha)
 
-    # -- drawing helpers ----------------------------------------------------
-    def _text(self, surface, text, pos, font=None, color=TEXT, center=False):
-        font = font or self.font
-        img = font.render(text, True, color)
-        rect = img.get_rect()
-        if center:
-            rect.center = pos
-        else:
-            rect.topleft = pos
-        surface.blit(img, rect)
-        return rect
-
-    def _empty_slot(self, surface, x, y, w, h, color_letter):
-        import pygame
-
-        rect = pygame.Rect(x, y, w, h)
-        pygame.draw.rect(surface, (0, 0, 0, 60), rect, border_radius=8)
-        pygame.draw.rect(
-            surface, COLOR_RGB[color_letter], rect, width=3, border_radius=8
-        )
-        self._text(
-            surface,
-            color_letter,
-            rect.center,
-            font=self.font_big,
-            color=COLOR_RGB[color_letter],
-            center=True,
-        )
-
-    def _token_row(self, surface, x, y, label, count, maxcount, color):
-        import pygame
-
-        self._text(surface, label, (x, y - 2), font=self.font_small, color=TEXT_DIM)
-        r = 9
-        cx = x + 44
+    def _tokens(self, surface, x, name, count, maxcount):
         for i in range(maxcount):
-            center = (cx + i * (2 * r + 6), y + 8)
-            if i < count:
-                pygame.draw.circle(surface, color, center, r)
-                pygame.draw.circle(surface, (255, 255, 255), center, r, 1)
-            else:
-                pygame.draw.circle(surface, PANEL_LIGHT, center, r)
-        self._text(
-            surface,
-            str(count),
-            (cx + maxcount * (2 * r + 6) + 4, y - 4),
-            font=self.font,
-            color=color,
-        )
+            sprite = name if i < count else f"{name}_used"
+            surface.blit(self._sprite(sprite), (x + i * TOKEN_STEP, self.tokens_y))
 
     # -- main entry point ---------------------------------------------------
-    def draw(self, data: dict, max_info: int = 8, max_life: int = 3):
+    def draw(self, data: dict):
         """Render the parsed ``data`` to a new pygame Surface and return it."""
         import pygame
 
-        surface = pygame.Surface((self.width, self.height))
-        # vertical gradient background
-        for yy in range(self.height):
-            t = yy / max(1, self.height - 1)
-            col = [int(BG_TOP[c] + (BG_BOTTOM[c] - BG_TOP[c]) * t) for c in range(3)]
-            pygame.draw.line(surface, col, (0, yy), (self.width, yy))
+        board = pygame.Surface((self.native_w, self.native_h))
+        board.fill(BACKGROUND)
 
-        present_colors = COLOR_ORDER[: self.colors]
-        score = sum(data["fireworks"].get(c, 0) for c in present_colors)
-
-        # ---- header --------------------------------------------------------
-        self._text(surface, "Hanabi", (self.pad, 20), font=self.font_big)
-        self._text(
-            surface,
-            f"Score {score} / {5 * self.colors}",
-            (self.pad, 58),
-            font=self.font,
-            color=HIGHLIGHT,
-        )
-        # tokens (right aligned block)
-        tok_x = self.width - 320
-        self._token_row(surface, tok_x, 22, "Info", data["info"], max_info, INFO_TOKEN)
-        self._token_row(surface, tok_x, 56, "Life", data["life"], max_life, LIFE_TOKEN)
-        # deck
-        deck_w, deck_h = int(CARD_W * 0.7), int(CARD_H * 0.7)
-        deck_x = self.width - deck_w - self.pad
-        surface.blit(self._sprite("back", deck_w, deck_h), (deck_x, 20))
-        self._text(
-            surface,
-            f"x{data['deck']}",
-            (deck_x + deck_w // 2, 20 + deck_h + 12),
-            font=self.font_small,
-            color=TEXT_DIM,
-            center=True,
-        )
-
-        y = self.header_h
-
-        # ---- fireworks -----------------------------------------------------
-        self._text(surface, "Fireworks", (self.pad, y), font=self.font, color=TEXT_DIM)
-        fw_y = y + 28
-        total_w = self.colors * self.card_w + (self.colors - 1) * self.hand_gap
-        start_x = (self.width - total_w) // 2
-        for i, c in enumerate(present_colors):
-            cx = start_x + i * (self.card_w + self.hand_gap)
+        # ---- fireworks and tokens -----------------------------------------
+        board.blit(self._sprite("label_fireworks"), (MARGIN, self.fireworks_y - 7))
+        for i, c in enumerate(COLOR_ORDER[: self.colors]):
             height = data["fireworks"].get(c, 0)
-            if height > 0:
-                surface.blit(
-                    self._card_sprite(f"{c}{height}", self.card_w, self.card_h),
-                    (cx, fw_y),
-                )
-            else:
-                self._empty_slot(surface, cx, fw_y, self.card_w, self.card_h, c)
-        y += self.fireworks_h
+            # an empty firework shows the card it needs next, faded
+            card = self._card_sprite(
+                f"{c}{max(height, 1)}", 255 if height else EMPTY_ALPHA
+            )
+            board.blit(card, (MARGIN + i * CARD_STEP, self.fireworks_y))
+        self._tokens(board, MARGIN, "token_info", data["info"], self.max_info)
+        self._tokens(board, self.life_x, "token_life", data["life"], self.max_life)
 
         # ---- hands ---------------------------------------------------------
         for p, hand in enumerate(data["hands"]):
-            is_cur = p == data["cur_player"]
-            row_rect = pygame.Rect(
-                self.pad // 2, y, self.width - self.pad, self.hand_row_h - 12
+            y = self.hands_y + p * self.hand_step
+            if p == data["cur_player"]:
+                board.blit(self._sprite(f"label_p{p}"), (MARGIN, y - 10))
+                board.blit(self._sprite("marker_active"), (MARGIN, y - 4))
+            else:
+                board.blit(self._sprite(f"label_p{p}"), (MARGIN, y - 7))
+            for i, card in enumerate(hand):
+                board.blit(self._card_sprite(card), (MARGIN + i * CARD_STEP, y))
+
+        # ---- deck ----------------------------------------------------------
+        y = self.bottom_y
+        board.blit(self._sprite("label_deck"), (MARGIN, y))
+        alpha = 255 if data["deck"] else EMPTY_ALPHA
+        board.blit(self._sprite("card_back", alpha), (MARGIN, y + 7))
+        for i, digit in enumerate(str(data["deck"])):
+            board.blit(
+                self._sprite(f"digit_{digit}"),
+                (MARGIN + CARD_W + 4 + i * DIGIT_STEP, y + 7 + 9),
             )
-            pygame.draw.rect(
-                surface,
-                PANEL if not is_cur else PANEL_LIGHT,
-                row_rect,
-                border_radius=10,
-            )
-            if is_cur:
-                pygame.draw.rect(
-                    surface, HIGHLIGHT, row_rect, width=3, border_radius=10
-                )
-            label = f"Player {p}" + ("  (current turn)" if is_cur else "")
-            self._text(
-                surface,
-                label,
-                (self.pad, y + 10),
-                font=self.font,
-                color=HIGHLIGHT if is_cur else TEXT,
-            )
-            card_y = y + 8
-            hand_w = len(hand) * self.card_w + max(0, len(hand) - 1) * self.hand_gap
-            hx = self.width - self.pad - hand_w
-            for card in hand:
-                surface.blit(
-                    self._card_sprite(card, self.card_w, self.card_h), (hx, card_y)
-                )
-                hx += self.card_w + self.hand_gap
-            y += self.hand_row_h
 
         # ---- discards ------------------------------------------------------
-        self._text(surface, "Discards", (self.pad, y), font=self.font, color=TEXT_DIM)
-        dw, dh = int(CARD_W * 0.7), int(CARD_H * 0.7)
-        dx, dy = self.pad, y + 28
-        gap = 6
+        board.blit(self._sprite("label_discard"), (self.discard_x, y))
         discards = sorted(
             data["discards"],
             key=lambda cc: (
@@ -331,15 +229,12 @@ class HanabiRenderer:
                 cc[1:] if len(cc) > 1 else "",
             ),
         )
-        for card in discards:
-            if dx + dw > self.width - self.pad:
-                dx = self.pad
-                dy += dh + gap
-            surface.blit(self._card_sprite(card, dw, dh), (dx, dy))
-            dx += dw + gap
-        if not discards:
-            self._text(
-                surface, "none", (dx, dy + 8), font=self.font_small, color=TEXT_DIM
-            )
+        # a long pile overlaps more so that it stays inside the board
+        step = DISCARD_STEP
+        room = self.right - CARD_W - self.discard_x
+        if len(discards) > 1 and (len(discards) - 1) * step > room:
+            step = max(1, room // (len(discards) - 1))
+        for i, card in enumerate(discards):
+            board.blit(self._card_sprite(card), (self.discard_x + i * step, y + 7))
 
-        return surface
+        return pygame.transform.scale(board, (self.width, self.height))
