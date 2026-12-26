@@ -62,7 +62,7 @@ from pettingzoo import make
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 def make_game():
-    return make("parallel", "butterfly/pistonball-v6", n_pistons=5)
+    return make("parallel", "butterfly/pistonball-v7", n_pistons=5)
 
 games = SyncParallelVectorEnv([make_game] * 2)
 observations, infos = games.reset(seed=0)

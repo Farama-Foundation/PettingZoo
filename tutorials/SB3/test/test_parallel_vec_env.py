@@ -52,7 +52,7 @@ def test_pistonball_workers():
     def make_game():
         return make(
             "parallel",
-            "butterfly/pistonball-v6",
+            "butterfly/pistonball-v7",
             n_pistons=5,
             continuous=True,
             max_cycles=2,
