@@ -75,8 +75,17 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
                 agent: observations.get(agent, self._zero_observations[agent].copy())
                 for agent in self._episode_agents
             },
-            {agent: infos.get(agent, {}) for agent in self._episode_agents},
+            self._pad_infos(infos),
         )
+
+    def _pad_infos(
+        self, infos: dict[AgentID, dict[str, Any]]
+    ) -> dict[AgentID, dict[str, Any]]:
+        # Preserve any world-level logs alongside the per-agent dictionaries.
+        padded = infos.copy()
+        for agent in self._episode_agents:
+            padded.setdefault(agent, {})
+        return padded
 
     @override
     def step(
@@ -135,7 +144,7 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
         total_rewards = {
             agent: rewards.get(agent, 0.0) for agent in self._episode_agents
         }
-        total_infos = {agent: infos.get(agent, {}) for agent in self._episode_agents}
+        total_infos = self._pad_infos(infos)
 
         return (
             total_observations,

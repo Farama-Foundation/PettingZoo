@@ -123,6 +123,22 @@ def _resolve_autoreset_mode(autoreset_mode: str | AutoresetMode) -> AutoresetMod
     return mode
 
 
+def _slot_infos(
+    infos: dict[AgentID, dict[str, Any]], possible_agents: list[AgentID]
+) -> list[dict[str, Any]]:
+    """Keep shared log fields in this world's slots without mutating env infos."""
+    agents = set(possible_agents)
+    shared = {
+        key: value
+        for key, value in infos.items()
+        if isinstance(key, str) and key not in agents
+    }
+    if not shared:
+        return [infos.get(agent, {}) for agent in possible_agents]
+    # A field supplied by an individual agent takes precedence.
+    return [{**shared, **infos.get(agent, {})} for agent in possible_agents]
+
+
 def _reset_world(
     env: ParallelEnv[Any, Any, Any],
     possible_agents: list[AgentID],
@@ -134,7 +150,7 @@ def _reset_world(
     obs_dict, info_dict = env.reset(seed=seed, options=options)
     _require_full_agent_set(env, possible_agents, phase="reset()")
     obs_list = [obs_dict[agent] for agent in possible_agents]
-    info_list = [info_dict.get(agent, {}) for agent in possible_agents]
+    info_list = _slot_infos(info_dict, possible_agents)
     state = _snapshot_state(env, has_state)
     return obs_list, info_list, state, False
 
@@ -189,12 +205,18 @@ def _step_world(
     rew_list = [float(rew_dict[agent]) for agent in possible_agents]
     term_list = [bool(term_dict[agent]) for agent in possible_agents]
     trunc_list = [bool(trunc_dict[agent]) for agent in possible_agents]
-    info_list = [info_dict.get(agent, {}) for agent in possible_agents]
+    info_list = _slot_infos(info_dict, possible_agents)
     state = _snapshot_state(env, has_state)
 
-    episode_done = (not env.agents) or all(
-        term_list[i] or trunc_list[i] for i in range(num_agents)
-    )
+    done = [term or trunc for term, trunc in zip(term_list, trunc_list)]
+    episode_done = all(done)
+    if not episode_done and (any(done) or not env.agents):
+        # A done slot must have terminal data and be reset before its next action.
+        # Resetting just one agent would also reset its live teammates.
+        raise ValueError(
+            "All slots must finish together. Wrap environments with "
+            "BlackDeathParallelV4 when agents can depart early."
+        )
 
     if episode_done and autoreset_mode == AutoresetMode.SAME_STEP:
         final_obs, final_infos, final_state = deepcopy((obs_list, info_list, state))
@@ -570,6 +592,12 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
     process while exposing standard Gymnasium ``VectorEnv`` ``(E * N, ...)`` arrays
     alongside CTDE ``states()`` and per-world ``call()`` inspection.
 
+    String info keys outside ``possible_agents`` (for example ``common_log``)
+    are shared across that world's slots. Agent-specific fields take precedence.
+    On same-step autoreset, the completed step's fields are in ``final_info``.
+    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+    (``final_obs``, ``final_info``, ``final_state`` and presence masks).
+
     Args:
         env_fns: Sequence of zero-argument factories returning homogeneous
             ``ParallelEnv`` instances.
@@ -800,6 +828,12 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
     ``spawn``-safe worker processes (serialized with ``cloudpickle``) while preserving
     exact ``SyncParallelVectorEnv`` slot ordering, auto-reset behavior, ``states()``,
     and per-world ``call()`` semantics.
+
+    String info keys outside ``possible_agents`` (for example ``common_log``)
+    are shared across that world's slots. Agent-specific fields take precedence.
+    On same-step autoreset, the completed step's fields are in ``final_info``.
+    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+    (``final_obs``, ``final_info``, ``final_state`` and presence masks).
 
     Args:
         env_fns: Sequence of zero-argument factories returning homogeneous
