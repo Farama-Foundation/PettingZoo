@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 from gymnasium.error import ClosedEnvironmentError
-from gymnasium.spaces import Box, Dict, Discrete, Graph, GraphInstance
+from gymnasium.spaces import Box, Dict, Discrete, Graph, GraphInstance, Tuple
 
 from pettingzoo.utils.env import ParallelEnv
 from pettingzoo.utils.vector import (
@@ -560,6 +560,46 @@ def test_no_state_mismatch_validation_and_closed_errors(
         bad_agents.close()
 
 
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+@pytest.mark.parametrize("field", ["observation_space", "action_space", "state_space"])
+def test_vector_rejects_close_but_different_bounds(runner_cls, field):
+    def make_world(high):
+        env = CounterStateParallelEnv()
+        # Gymnasium Box equality accepts this difference. A sample at the
+        # upper bound of the second space can fall outside the first.
+        space = Dict({"nested": Tuple((Box(0, high, (1,), dtype=np.float32),))})
+        if field == "state_space":
+            env.state_space = space
+        else:
+            setattr(env, field, lambda agent: space)
+        return env
+
+    with pytest.raises(ValueError, match=field):
+        runner = _make_runner(
+            runner_cls, [lambda: make_world(1.0), lambda: make_world(1.000001)]
+        )
+        runner.close()
+
+
+@pytest.mark.parametrize("field", ["observation_space", "action_space"])
+def test_vector_rejects_mismatched_agent_spaces(field):
+    env = CounterStateParallelEnv()
+    spaces = {
+        "agent_0": Box(0, 1_000_000, (1,), dtype=np.int32),
+        "agent_1": Box(0, 1_000_001, (1,), dtype=np.int32),
+    }
+    setattr(env, field, spaces.__getitem__)
+    with pytest.raises(ValueError, match=field):
+        SyncParallelVectorEnv([lambda: env]).close()
+
+
+def test_vector_requires_unique_agents():
+    env = CounterStateParallelEnv()
+    env.possible_agents = ["agent_0", "agent_0"]
+    with pytest.raises(ValueError, match="possible_agents"):
+        SyncParallelVectorEnv([lambda: env]).close()
+
+
 class DictObsParallelEnv(ParallelEnv[str, dict[str, Any], int]):
     """Minimal ParallelEnv with Dict observation space for copy_tree tests."""
 
@@ -716,7 +756,7 @@ def test_kaz_sequence_observations_match_parallel_env(
     def make_env():
         return make(
             "parallel",
-            "butterfly/knights_archers_zombies-v11",
+            "butterfly/knights_archers_zombies-v12",
             obs_method="vector-sequence",
         )
 
@@ -862,5 +902,64 @@ def test_same_step_snapshots_reused_buffers(
         np.testing.assert_array_equal(infos["final_obs"][1], [0, 2])
         np.testing.assert_array_equal(infos["final_state"][0], [0, 1, 3])
         np.testing.assert_array_equal(infos["final_info"]["step"], [1, 1])
+    finally:
+        vec.close()
+
+
+class SharedLogEnv(CounterStateParallelEnv):
+    def _log(self, infos):
+        infos["common_log"] = {"world": int(self.world_tag), "tick": self.step_count}
+        infos["score"] = 12
+        infos["agent_1"]["score"] = 99
+        self.raw_infos = infos
+        return infos
+
+    def reset(self, seed=None, options=None):
+        obs, infos = super().reset(seed=seed, options=options)
+        return obs, self._log(infos)
+
+    def step(self, actions):
+        obs, rewards, terms, truncs, infos = super().step(actions)
+        return obs, rewards, terms, truncs, self._log(infos)
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+@pytest.mark.parametrize("pad", [False, True])
+def test_world_logs_survive_reset_step_and_partial_autoreset(runner_cls, pad):
+    def game(tag):
+        env = SharedLogEnv(world_tag=tag, horizon=tag)
+        return BlackDeathParallelV4(env) if pad else env
+
+    vec = _make_runner(runner_cls, [lambda: game(1), lambda: game(2)])
+    try:
+        _, reset = vec.reset()
+        np.testing.assert_array_equal(reset["common_log"]["world"], [1, 1, 2, 2])
+        np.testing.assert_array_equal(reset["score"], [12, 99, 12, 99])
+        *_, infos = vec.step(np.zeros(4, dtype=int))
+        np.testing.assert_array_equal(infos["common_log"]["tick"], [0, 0, 1, 1])
+        np.testing.assert_array_equal(infos["_final_info"], [True, True, False, False])
+        final = infos["final_info"]
+        np.testing.assert_array_equal(final["common_log"]["tick"][:2], [1, 1])
+        np.testing.assert_array_equal(final["score"][:2], [12, 99])
+        for original in vec.get_attr("raw_infos"):
+            assert "common_log" not in original["agent_0"]
+            assert "score" not in original["agent_0"]
+    finally:
+        vec.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+def test_mixed_done_and_live_slots_require_padding(runner_cls):
+    class PartialDone(CounterStateParallelEnv):
+        def step(self, actions):
+            result = super().step(actions)
+            result[2]["agent_0"] = True
+            return result
+
+    vec = _make_runner(runner_cls, [PartialDone])
+    try:
+        vec.reset()
+        with pytest.raises(ValueError, match="BlackDeathParallelV4"):
+            vec.step(np.zeros(2, dtype=int))
     finally:
         vec.close()

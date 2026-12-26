@@ -1,4 +1,8 @@
-[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/) [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/) [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Python](https://img.shields.io/pypi/pyversions/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![PyPI version](https://img.shields.io/pypi/v/pettingzoo.svg)](https://pypi.org/project/pettingzoo/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/PettingZoo/linux-test.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/PettingZoo/actions/workflows/linux-test.yml)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 <p align="center">
   <a href="https://pettingzoo.farama.org/">
@@ -33,13 +37,15 @@ To install the dependencies for one family, use `pip install 'pettingzoo[atari]'
 
 We support and maintain PettingZoo for Linux and macOS. We will accept PRs related to Windows, but do not officially support it.
 
+For native preprocessing and batched training, see the [SuperSuit migration guide](https://github.com/Farama-Foundation/PettingZoo/blob/main/docs/api/wrappers/supersuit_wrappers.md). It includes installation from a source checkout for APIs added after 1.28.0.
+
 ## Getting started
 
 For an introduction to PettingZoo, see [Basic Usage](https://pettingzoo.farama.org/content/basic_usage/). To create a new environment, see our [Environment Creation Tutorial](https://pettingzoo.farama.org/tutorials/custom_environment/1-project-structure/) and [Custom Environment Examples](https://pettingzoo.farama.org/content/environment_creation/).
 For examples of training RL models using PettingZoo see our tutorials:
 * [CleanRL: Implementing PPO](https://pettingzoo.farama.org/tutorials/cleanrl/implementing_PPO/): train multiple PPO agents in the [Pistonball](https://pettingzoo.farama.org/environments/butterfly/pistonball/) environment.
 * [Tianshou: Training Agents](https://pettingzoo.farama.org/tutorials/tianshou/intermediate/): train DQN agents in the [Tic-Tac-Toe](https://pettingzoo.farama.org/environments/classic/tictactoe/) environment.
-* [AgileRL: Training, Curriculums and Self-play](https://pettingzoo.farama.org/main/tutorials/agilerl/DQN/): train agents with curriculum learning and self-play in the [Connect Four](https://pettingzoo.farama.org/environments/classic/connect_four/) environment.
+* [Stable-Baselines3: Action masking](https://pettingzoo.farama.org/tutorials/sb3/connect_four/): train a shared policy for Connect Four.
 
 ## API
 

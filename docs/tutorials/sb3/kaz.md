@@ -8,6 +8,8 @@ This tutorial shows how to train agents using [Proximal Policy Optimization](htt
 
 `SB3ParallelVecEnv` runs eight games synchronously. Each game contributes one [SB3 vector slot](https://stable-baselines3.readthedocs.io/en/master/guide/vec_envs.html) per agent, so all agents train the same policy. Wrap each game in `BlackDeathParallelV4` to keep those slots stable. Agents that leave early receive blank observations and zero rewards on subsequent steps until the game ends.
 
+Evaluation plays every game to completion, including turns after the first agent leaves. It reports mean reward per agent per game.
+
 After training and evaluation, this script will launch a demo game using human rendering. Trained models are saved and loaded from disk (see SB3's [model saving documentation](https://stable-baselines3.readthedocs.io/en/master/guide/save_format.html)).
 
 The example uses an MLP with `obs_method="vector"`. For a CNN, set `obs_method="image"`. Both training and evaluation select the blue channel, resize each frame to 84 × 84 pixels and stack three frames in image mode.

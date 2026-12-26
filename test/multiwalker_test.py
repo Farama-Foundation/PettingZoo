@@ -15,7 +15,8 @@ def step_world(env, mode):
         )
         return terminations, truncations
     for _ in range(len(env.agents)):
-        env.step(np.zeros(4, dtype=np.float32))
+        dead = env.terminations[env.agent_selection]
+        env.step(None if dead else np.zeros(4, dtype=np.float32))
     return env.terminations.copy(), env.truncations.copy()
 
 
@@ -64,6 +65,26 @@ def test_game_over_still_terminates_at_or_before_the_time_limit(mode, failure_cy
         env.close()
 
 
+@pytest.mark.parametrize("mode", ["aec", "parallel"])
+@pytest.mark.parametrize("terminate_on_fall", [True, False])
+def test_state_is_zero_for_removed_walkers(mode, terminate_on_fall):
+    env = make(mode, "sisl/multiwalker", terminate_on_fall=terminate_on_fall)
+    try:
+        env.reset(seed=0)
+        # The hull contact listener sets this flag when an individual walker falls.
+        env.unwrapped.env.fallen_walkers[0] = True
+        # Without terminate_on_fall, the survivors keep playing after the removal.
+        for _ in range(1 if terminate_on_fall else 3):
+            step_world(env, mode)
+            state = env.state()
+            assert env.unwrapped.state_space.contains(state)
+            walkers = state[:-3].reshape(3, 24)
+            assert not walkers[0].any()
+            assert walkers[1].any() and walkers[2].any()
+    finally:
+        env.close()
+
+
 def test_time_limit_truncates_survivors_after_an_individual_fall():
     env = make("parallel", "sisl/multiwalker", max_cycles=2, terminate_on_fall=False)
     try:
@@ -78,5 +99,40 @@ def test_time_limit_truncates_survivors_after_an_individual_fall():
         assert terminations == {"walker_1": False, "walker_2": False}
         assert truncations == {"walker_1": True, "walker_2": True}
         assert env.agents == []
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("remove_on_fall", [True, False])
+def test_fall_penalty_is_applied_once_with_shared_reward(remove_on_fall):
+    fall_reward, terminate_reward, n_walkers = -10.0, -100.0, 3
+    env = make(
+        "parallel",
+        "sisl/multiwalker",
+        n_walkers=n_walkers,
+        max_cycles=10,
+        terminate_on_fall=False,
+        remove_on_fall=remove_on_fall,
+        shared_reward=True,
+        fall_reward=fall_reward,
+        terminate_reward=terminate_reward,
+    )
+    try:
+        env.reset(seed=0)
+        zero_actions = {agent: np.zeros(4, dtype=np.float32) for agent in env.agents}
+        # The hull contact listener sets this flag when an individual walker falls.
+        env.unwrapped.env.fallen_walkers[0] = True
+        _, rewards, terminations, _, _ = env.step(zero_actions)
+        assert terminations == {"walker_0": True, "walker_1": False, "walker_2": False}
+        # The fallen walker's penalty is shared by the team on the step it falls.
+        penalty = (fall_reward + terminate_reward) / n_walkers
+        assert all(abs(reward - penalty) < 1.0 for reward in rewards.values())
+
+        # It must not be charged again on every later step of the survivors.
+        for _ in range(3):
+            survivors = {agent: zero_actions[agent] for agent in env.agents}
+            _, rewards, _, _, _ = env.step(survivors)
+            assert set(rewards) == {"walker_1", "walker_2"}
+            assert all(abs(reward) < 1.0 for reward in rewards.values())
     finally:
         env.close()

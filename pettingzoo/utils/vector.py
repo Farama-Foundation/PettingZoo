@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import os
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from copy import deepcopy
@@ -32,6 +33,37 @@ except ImportError:
         DISABLED = "Disabled"
 
 
+def _same_space(
+    left: gymnasium.spaces.Space[Any] | None,
+    right: gymnasium.spaces.Space[Any] | None,
+) -> bool:
+    """Compare Box bounds exactly, including inside structured spaces."""
+    if left is right:
+        return True
+    if isinstance(left, gymnasium.spaces.Box):
+        # Box equality uses allclose, which can accept endpoints outside the
+        # declared batch space (even when the bounds are integers).
+        return (
+            isinstance(right, gymnasium.spaces.Box)
+            and left.dtype == right.dtype
+            and np.array_equal(left.low, right.low)
+            and np.array_equal(left.high, right.high)
+        )
+    if isinstance(left, gymnasium.spaces.Dict):
+        return (
+            isinstance(right, gymnasium.spaces.Dict)
+            and tuple(left.spaces) == tuple(right.spaces)
+            and all(_same_space(left[key], right[key]) for key in left.spaces)
+        )
+    if isinstance(left, gymnasium.spaces.Tuple):
+        return (
+            isinstance(right, gymnasium.spaces.Tuple)
+            and len(left.spaces) == len(right.spaces)
+            and all(_same_space(a, b) for a, b in zip(left.spaces, right.spaces))
+        )
+    return left == right
+
+
 def _validate_world(
     env: ParallelEnv[Any, Any, Any],
 ) -> tuple[
@@ -48,17 +80,20 @@ def _validate_world(
     if not possible_agents:
         raise ValueError("ParallelEnv must define a non-empty 'possible_agents' list.")
 
+    if len(set(possible_agents)) != len(possible_agents):
+        raise ValueError("Each entry in possible_agents must be unique.")
+
     first_agent = possible_agents[0]
     obs_space = env.observation_space(first_agent)
     act_space = env.action_space(first_agent)
 
     for agent in possible_agents[1:]:
-        if env.observation_space(agent) != obs_space:
+        if not _same_space(env.observation_space(agent), obs_space):
             raise ValueError(
                 "All agents must share an identical observation_space; "
                 f"mismatch for agent {agent!r}: {env.observation_space(agent)} != {obs_space}."
             )
-        if env.action_space(agent) != act_space:
+        if not _same_space(env.action_space(agent), act_space):
             raise ValueError(
                 "All agents must share an identical action_space; "
                 f"mismatch for agent {agent!r}: {env.action_space(agent)} != {act_space}."
@@ -123,6 +158,22 @@ def _resolve_autoreset_mode(autoreset_mode: str | AutoresetMode) -> AutoresetMod
     return mode
 
 
+def _slot_infos(
+    infos: dict[AgentID, dict[str, Any]], possible_agents: list[AgentID]
+) -> list[dict[str, Any]]:
+    """Keep shared log fields in this world's slots without mutating env infos."""
+    agents = set(possible_agents)
+    shared = {
+        key: value
+        for key, value in infos.items()
+        if isinstance(key, str) and key not in agents
+    }
+    if not shared:
+        return [infos.get(agent, {}) for agent in possible_agents]
+    # A field supplied by an individual agent takes precedence.
+    return [{**shared, **infos.get(agent, {})} for agent in possible_agents]
+
+
 def _reset_world(
     env: ParallelEnv[Any, Any, Any],
     possible_agents: list[AgentID],
@@ -134,7 +185,7 @@ def _reset_world(
     obs_dict, info_dict = env.reset(seed=seed, options=options)
     _require_full_agent_set(env, possible_agents, phase="reset()")
     obs_list = [obs_dict[agent] for agent in possible_agents]
-    info_list = [info_dict.get(agent, {}) for agent in possible_agents]
+    info_list = _slot_infos(info_dict, possible_agents)
     state = _snapshot_state(env, has_state)
     return obs_list, info_list, state, False
 
@@ -189,12 +240,18 @@ def _step_world(
     rew_list = [float(rew_dict[agent]) for agent in possible_agents]
     term_list = [bool(term_dict[agent]) for agent in possible_agents]
     trunc_list = [bool(trunc_dict[agent]) for agent in possible_agents]
-    info_list = [info_dict.get(agent, {}) for agent in possible_agents]
+    info_list = _slot_infos(info_dict, possible_agents)
     state = _snapshot_state(env, has_state)
 
-    episode_done = (not env.agents) or all(
-        term_list[i] or trunc_list[i] for i in range(num_agents)
-    )
+    done = [term or trunc for term, trunc in zip(term_list, trunc_list)]
+    episode_done = all(done)
+    if not episode_done and (any(done) or not env.agents):
+        # A done slot must have terminal data and be reset before its next action.
+        # Resetting just one agent would also reset its live teammates.
+        raise ValueError(
+            "All slots must finish together. Wrap environments with "
+            "BlackDeathParallelV4 when agents can depart early."
+        )
 
     if episode_done and autoreset_mode == AutoresetMode.SAME_STEP:
         final_obs, final_infos, final_state = deepcopy((obs_list, info_list, state))
@@ -539,11 +596,11 @@ def _check_world_spec_match(
         raise ValueError(
             f"World {world_idx} possible_agents {act_agents} != {exp_agents}."
         )
-    if act_obs != exp_obs:
+    if not _same_space(act_obs, exp_obs):
         raise ValueError(f"World {world_idx} observation_space {act_obs} != {exp_obs}.")
-    if act_act != exp_act:
+    if not _same_space(act_act, exp_act):
         raise ValueError(f"World {world_idx} action_space {act_act} != {exp_act}.")
-    if act_state != exp_state:
+    if not _same_space(act_state, exp_state):
         raise ValueError(f"World {world_idx} state_space {act_state} != {exp_state}.")
 
 
@@ -577,6 +634,12 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
     process while exposing standard Gymnasium ``VectorEnv`` ``(E * N, ...)`` arrays
     alongside CTDE ``states()`` and per-world ``call()`` inspection.
 
+    String info keys outside ``possible_agents`` (for example ``common_log``)
+    are shared across that world's slots. Agent-specific fields take precedence.
+    On same-step autoreset, the completed step's fields are in ``final_info``.
+    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+    (``final_obs``, ``final_info``, ``final_state`` and presence masks).
+
     Args:
         env_fns: Sequence of zero-argument factories returning homogeneous
             ``ParallelEnv`` instances.
@@ -593,6 +656,8 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
         autoreset_mode: str | AutoresetMode = AutoresetMode.SAME_STEP,
         copy: bool = True,
     ) -> None:
+        # Gymnasium may finalize partially initialized runners.
+        self.closed = True
         if not env_fns:
             raise ValueError("Expected at least 1 environment factory in 'env_fns'.")
 
@@ -604,23 +669,24 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
             possible_agents, obs_space, act_space, state_space = (
                 _verify_homogeneous_envs(envs)
             )
+
+            self.env_fns = list(env_fns)
+            self.envs = envs
+            super().__init__(
+                num_worlds=len(envs),
+                possible_agents=possible_agents,
+                single_obs_space=obs_space,
+                single_act_space=act_space,
+                single_state_space=state_space,
+                env_metadata=getattr(envs[0], "metadata", {}),
+                render_mode=getattr(envs[0], "render_mode", None),
+                autoreset_mode=autoreset_mode,
+                copy=copy,
+            )
         except Exception:
+            self.closed = True
             _close_envs_quietly(envs)
             raise
-
-        self.env_fns = list(env_fns)
-        self.envs = envs
-        super().__init__(
-            num_worlds=len(envs),
-            possible_agents=possible_agents,
-            single_obs_space=obs_space,
-            single_act_space=act_space,
-            single_state_space=state_space,
-            env_metadata=getattr(envs[0], "metadata", {}),
-            render_mode=getattr(envs[0], "render_mode", None),
-            autoreset_mode=autoreset_mode,
-            copy=copy,
-        )
 
     @override
     def reset(
@@ -726,7 +792,9 @@ def _async_worker(
     envs: list[ParallelEnv[Any, Any, Any]] = []
     try:
         env_fns = cloudpickle.loads(pickled_fns)
-        envs = [fn() for fn in env_fns]
+        # Retain earlier worlds for cleanup if a later factory raises.
+        for fn in env_fns:
+            envs.append(fn())
         spec = _verify_homogeneous_envs(envs, world_offset=world_offset)
         possible_agents, _, _, state_space = spec
         has_state = state_space is not None
@@ -808,6 +876,12 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
     exact ``SyncParallelVectorEnv`` slot ordering, auto-reset behavior, ``states()``,
     and per-world ``call()`` semantics.
 
+    String info keys outside ``possible_agents`` (for example ``common_log``)
+    are shared across that world's slots. Agent-specific fields take precedence.
+    On same-step autoreset, the completed step's fields are in ``final_info``.
+    Use Gymnasium-compatible info names and shapes, avoiding its reserved keys
+    (``final_obs``, ``final_info``, ``final_state`` and presence masks).
+
     Args:
         env_fns: Sequence of zero-argument factories returning homogeneous
             ``ParallelEnv`` instances.
@@ -829,6 +903,8 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         copy: bool = True,
         context: str = "spawn",
     ) -> None:
+        # Gymnasium may finalize partially initialized runners.
+        self.closed = True
         if not env_fns:
             raise ValueError("Expected at least 1 environment factory in 'env_fns'.")
 
@@ -851,15 +927,20 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         try:
             worker_specs: list[tuple[_WorldSpec, dict[str, Any], str | None]] = []
             for sl in self._world_slices:
-                parent_pipe, child_pipe = mp_ctx.Pipe()
                 pickled_fns = cloudpickle.dumps(self.env_fns[sl])
+                parent_pipe, child_pipe = mp_ctx.Pipe()
                 proc = mp_ctx.Process(
                     target=_async_worker,
                     args=(child_pipe, pickled_fns, mode, sl.start),
                     daemon=True,
                 )
-                proc.start()
-                child_pipe.close()
+                try:
+                    proc.start()
+                except Exception:
+                    parent_pipe.close()
+                    raise
+                finally:
+                    child_pipe.close()
                 self._parent_pipes.append(parent_pipe)
                 self._processes.append(proc)
 
@@ -874,22 +955,23 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
                 self._world_slices[1:], worker_specs[1:]
             ):
                 _check_world_spec_match(reference_spec, worker_spec, sl.start)
+
+            possible_agents, obs_space, act_space, state_space = reference_spec
+            super().__init__(
+                num_worlds=num_worlds,
+                possible_agents=possible_agents,
+                single_obs_space=obs_space,
+                single_act_space=act_space,
+                single_state_space=state_space,
+                env_metadata=env_metadata,
+                render_mode=render_mode,
+                autoreset_mode=mode,
+                copy=copy,
+            )
         except Exception:
+            self.closed = True
             self._shutdown_workers(timeout=2.0)
             raise
-
-        possible_agents, obs_space, act_space, state_space = reference_spec
-        super().__init__(
-            num_worlds=num_worlds,
-            possible_agents=possible_agents,
-            single_obs_space=obs_space,
-            single_act_space=act_space,
-            single_state_space=state_space,
-            env_metadata=env_metadata,
-            render_mode=render_mode,
-            autoreset_mode=mode,
-            copy=copy,
-        )
 
     def _recv_packet(self, pipe: Any) -> tuple[str, Any]:
         """Receive a message from a worker pipe or raises on worker crash."""
@@ -1026,37 +1108,32 @@ class AsyncParallelVectorEnv(_BaseParallelVectorEnv):
         return outputs
 
     def _shutdown_workers(self, timeout: float = 5.0) -> None:
-        """Close pipes and terminates worker subprocesses cleanly."""
-        if getattr(self, "_pending_step", False):
-            for pipe in getattr(self, "_parent_pipes", []):
-                try:
-                    pipe.recv()
-                except Exception:
-                    pass
-            self._pending_step = False
+        """Bound shutdown even when an outstanding step never returns."""
+        deadline = time.monotonic() + max(0.0, timeout)
+        # Queue close behind any in-flight step, then drain replies. Waiting on
+        # recv() unconditionally would bypass the join timeout for a stuck env.
+        for pipe in self._parent_pipes:
+            try:
+                pipe.send(("close", None))
+            except OSError:
+                pass
 
-        for pipe, proc in zip(
-            getattr(self, "_parent_pipes", []), getattr(self, "_processes", [])
-        ):
-            if proc.is_alive():
-                try:
-                    pipe.send(("close", None))
-                    pipe.recv()
-                except Exception:
-                    pass
-
-        for proc in getattr(self, "_processes", []):
-            proc.join(timeout=timeout)
+        for pipe, proc in zip(self._parent_pipes, self._processes):
+            try:
+                while proc.is_alive() and pipe.poll(
+                    max(0.0, deadline - time.monotonic())
+                ):
+                    pipe.recv_bytes()
+            except (EOFError, OSError):
+                pass
+            finally:
+                pipe.close()
+            proc.join(timeout=max(0.0, deadline - time.monotonic()))
             if proc.is_alive():
                 proc.terminate()
                 proc.join(timeout=1.0)
 
-        for pipe in getattr(self, "_parent_pipes", []):
-            try:
-                pipe.close()
-            except Exception:
-                pass
-
+        self._pending_step = False
         self._parent_pipes = []
         self._processes = []
 

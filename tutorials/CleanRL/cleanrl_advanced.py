@@ -4,7 +4,7 @@ This is a full training script including CLI, logging and integration with Tenso
 
 Full documentation and experiment results can be found at https://docs.cleanrl.dev/rl-algorithms/ppo/#ppo_pettingzoo_ma_ataripy.
 
-Note: default value for total-timesteps has been changed from 2 million to 8000, for easier testing.
+Note: default value for total-timesteps has been changed from 2 million to 12000, for easier testing.
 
 Authors: Costa (https://github.com/vwxyzjn), Elliot (https://github.com/elliottower)
 """
@@ -19,14 +19,13 @@ import time
 import gymnasium as gym
 import imageio
 import numpy as np
-from pettingzoo.utils import wrappers
 import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.distributions.categorical import Categorical
 from torch.utils.tensorboard import SummaryWriter
 
-from pettingzoo import make
+from pettingzoo import make, wrappers
 from pettingzoo.utils.vector import SyncParallelVectorEnv
 
 
@@ -61,7 +60,7 @@ def parse_args():
         help="whether to capture videos of the agent performances (check out `videos` folder)")
 
     # Algorithm specific arguments
-    parser.add_argument("--env-id", type=str, default="pong_v3",
+    parser.add_argument("--env-id", type=str, default="pong-v3",
         help="the id of the environment")
     parser.add_argument("--total-timesteps", type=int, default=12000,  # CleanRL default: 2000000
         help="total timesteps of the experiments")
@@ -127,18 +126,30 @@ class Agent(nn.Module):
 
     def get_value(self, x):
         x = x.clone()
-        x[:, :, :, [0, 1, 2, 3]] /= 255.0
+        # The two agent indicator channels also use the image maximum (255).
+        x /= 255.0
         return self.critic(self.network(x.permute((0, 3, 1, 2))))
 
     def get_action_and_value(self, x, action=None):
         x = x.clone()
-        x[:, :, :, [0, 1, 2, 3]] /= 255.0
+        # The two agent indicator channels also use the image maximum (255).
+        x /= 255.0
         hidden = self.network(x.permute((0, 3, 1, 2)))
         logits = self.actor(hidden)
         probs = Categorical(logits=logits)
         if action is None:
             action = probs.sample()
         return action, probs.log_prob(action), probs.entropy(), self.critic(hidden)
+
+
+@torch.no_grad()
+def bootstrap_time_limits(rewards, terminated, truncated, infos, agent, gamma):
+    """Use the last observation before same-step autoreset for time limits."""
+    slots = np.flatnonzero(truncated & ~terminated)
+    if slots.size:
+        frames = np.stack([infos["final_obs"][i] for i in slots])
+        final_obs = torch.as_tensor(frames, dtype=torch.float32, device=rewards.device)
+        rewards[slots] += gamma * agent.get_value(final_obs).flatten()
 
 
 if __name__ == "__main__":
@@ -178,8 +189,8 @@ if __name__ == "__main__":
     if args.num_envs < 2 or args.num_envs % 2:
         raise ValueError("--num-envs must be a positive multiple of two")
 
-    def make_game():
-        env = make("parallel", f"atari/{args.env_id}")
+    def make_game(render_mode=None):
+        env = make("parallel", f"atari/{args.env_id}", render_mode=render_mode)
         env = wrappers.MaxObservationParallelV1(env, 2)
         env = wrappers.FrameSkipParallelV1(env, 4)
         env = wrappers.ClipRewardParallelV1(env, min_reward=-1, max_reward=1)
@@ -192,10 +203,6 @@ if __name__ == "__main__":
     envs = SyncParallelVectorEnv([make_game] * (args.num_envs // 2))
     episode_returns = np.zeros(envs.num_envs)
     episode_lengths = np.zeros(envs.num_envs, dtype=int)
-    if args.capture_video:
-        print(
-            "capture_video=True, but RecordVideo is disabled for vectorized PettingZoo environments."
-        )
     assert isinstance(envs.single_action_space, gym.spaces.Discrete), (
         "only discrete action space is supported"
     )
@@ -250,6 +257,11 @@ if __name__ == "__main__":
                 action.cpu().numpy()
             )
             rewards[step] = torch.tensor(reward).to(device).view(-1)
+            # Stop GAE at either boundary. Bootstrap only pure truncations
+            # here, keeping the raw rewards for episode logging.
+            bootstrap_time_limits(
+                rewards[step], termination, truncation, info, agent, args.gamma
+            )
             next_obs, next_termination, next_truncation = (
                 torch.Tensor(next_obs).to(device),
                 torch.Tensor(termination).to(device),
@@ -385,21 +397,15 @@ if __name__ == "__main__":
             "charts/SPS", int(global_step / (time.time() - start_time)), global_step
         )
 
-    def record_video(env_id, agent, run_name, num_frames=500):
+    def record_video(agent, run_name, num_frames=500):
         print("Recording video...")
 
         device = next(agent.parameters()).device
 
-        # Create a fresh non-vectorized Atari env with RGB rendering.
-        env = make("parallel", f"atari/{env_id}", render_mode="rgb_array")
-        env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
-        env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
-        env = wrappers.FrameStackV3(env, 4, initial="zeros")
-        env = wrappers.AgentIndicatorParallelV1(env, type_only=False)
-
+        # Reuse the training pipeline, including frame skip and max pooling.
+        env = make_game(render_mode="rgb_array")
         frames = []
         obs, infos = env.reset()
-        terminated = {agent_name: False for agent_name in env.agents}
 
         for _ in range(num_frames):
             # Use trained agent's policy
@@ -421,7 +427,7 @@ if __name__ == "__main__":
             if frame is not None:
                 frames.append(frame)
 
-            if all(terminations.values()) or all(truncations.values()):
+            if not env.agents:
                 break
 
         video_path = f"runs/{run_name}/{run_name}.mp4"
@@ -431,7 +437,7 @@ if __name__ == "__main__":
         env.close()
 
     if args.capture_video:
-        record_video(args.env_id, agent, run_name)
+        record_video(agent, run_name)
 
     envs.close()
     writer.close()

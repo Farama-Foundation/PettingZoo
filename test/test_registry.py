@@ -378,6 +378,35 @@ class TestRegistrationEdgeCases:
         assert env.max_cycles is None
         del aec_registry["test_ns/MCDisable-v0"]
 
+    def test_make_max_cycles_overrides_spec_kwargs(self):
+        class FakeAEC(AECEnv):
+            metadata = {"name": "fake"}
+
+            def __init__(self, max_cycles=None):
+                self.max_cycles = max_cycles
+
+            def step(self, action):
+                pass
+
+            def reset(self, seed=None, options=None):
+                pass
+
+            def observe(self, agent):
+                pass
+
+            def render(self):
+                pass
+
+            def close(self):
+                pass
+
+        s = EnvSpec(
+            id="test_ns/MCKwargs-v0", entry_point=FakeAEC, kwargs={"max_cycles": 20}
+        )
+        assert make("aec", s).max_cycles == 20
+        assert make("aec", s, max_cycles=5).max_cycles == 5
+        assert make("aec", s, max_cycles=-1).max_cycles is None
+
     def test_make_failed_import(self):
         register("aec", "test_ns/BadImport-v0", entry_point="nonexistent.module:func")
         with pytest.raises(FailedToImport):
