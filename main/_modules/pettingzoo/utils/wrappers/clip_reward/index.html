@@ -498,8 +498,13 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">_cumulative_rewards</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">_cumulative_rewards</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># Zero the agent that just stepped, matching SuperSuit, then add</span>
-            <span class="c1"># this step's clipped rewards onto the running totals.</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_cumulative_rewards</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+            <span class="c1"># this step's clipped rewards onto the running totals. Agents may</span>
+            <span class="c1"># join or leave during step(), so keep totals only for current agents</span>
+            <span class="c1"># and start newly added agents at zero before accumulating.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cumulative_rewards</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">a</span><span class="p">:</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">agent</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cumulative_rewards</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rewards</span>
+            <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_accumulate_rewards</span><span class="p">()</span>
 
     <span class="nd">@override</span>
