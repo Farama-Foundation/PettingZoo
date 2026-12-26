@@ -136,6 +136,15 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         except AttributeError:
             pass
 
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
+        return getattr(self.aec_env, name)
+
     @property
     @override
     def observation_spaces(self):
@@ -265,6 +274,15 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             self.state_space = self.env.state_space  # type: ignore
         except AttributeError:
             pass
+
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
+        return getattr(self.env, name)
 
     @property
     @override
@@ -445,6 +463,15 @@ class turn_based_aec_to_parallel_wrapper(
             warnings.warn(
                 f"The base environment `{aec_env}` does not have a `render_mode` defined."
             )
+
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if isinstance(getattr(type(self), name, None), property):
+            # The property raised an AttributeError. Raise its message again.
+            return object.__getattribute__(self, name)
+        return getattr(self.aec_env, name)
 
     @property
     @override
