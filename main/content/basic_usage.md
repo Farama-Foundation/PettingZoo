@@ -94,9 +94,9 @@ The commonly used methods are:
 
 `agent_iter(max_iter=2**63)` returns an iterator that yields the current agent of the environment. It terminates when all agents in the environment are done or when `max_iter` (steps have been executed).
 
-`last(observe=True)` returns observation, reward, done, and info for the agent currently able to act. The returned reward is the cumulative reward that the agent has received since it last acted. If `observe` is set to False, the observation will not be computed, and None will be returned in its place. Note that a single agent being done does not imply the environment is done.
+`last(observe=True)` returns `(observation, reward, termination, truncation, info)` for the current agent. The reward is the cumulative reward the agent has received since it last acted. With `observe=False`, the observation is skipped and the first value is `None`. An agent can be terminated or truncated while other agents are still active.
 
-`reset()` resets the environment and sets it up for use when called the first time. This method must be called before any other method.
+`reset(seed=None, options=None)` initializes the environment for a new episode. Call it before interacting with the environment. To seed the environment, pass the seed directly to `reset()`, as in `env.reset(seed=42)` above.
 
 `step(action)` takes and executes the action of the agent in the environment, automatically switches control to the next agent.
 
@@ -131,8 +131,6 @@ PettingZoo models games as *Agent Environment Cycle* (AEC) games, and thus can s
 `rewards`: A dict of the rewards of every current agent at the time called, keyed by name. Rewards the instantaneous reward generated after the last step. Note that agents can be added or removed from this attribute. `last()` does not directly access this attribute, rather the returned reward is stored in an internal variable. The rewards structure looks like:
 
 `{0:[first agent's reward], 1:[second agent's reward] ... n-1:[nth agent's reward]}`
-
-`seed(seed=None)`: Reseeds the environment. `reset()` must be called after `seed()`, and before `step()`.
 
 `render()`: Returns a rendered frame from the environment using render mode specified at initialization. In the case render mode is`'rgb_array'`, returns a numpy array, while with `'ansi'` returns the strings printed. There is no need to call `render()` with `human` mode.
 
