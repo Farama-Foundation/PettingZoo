@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 from gymnasium.error import ClosedEnvironmentError
-from gymnasium.spaces import Box, Dict, Discrete
+from gymnasium.spaces import Box, Dict, Discrete, Graph, GraphInstance
 
 from pettingzoo.utils.env import ParallelEnv
 from pettingzoo.utils.vector import (
@@ -702,6 +702,65 @@ def test_builtin_rps_v2_vector_rollout(
             else:
                 assert not np.any(term)
                 assert not np.any(trunc)
+    finally:
+        vec.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+def test_kaz_sequence_observations_match_parallel_env(
+    runner_cls: type[SyncParallelVectorEnv] | type[AsyncParallelVectorEnv],
+) -> None:
+    pytest.importorskip("pygame")
+    from pettingzoo import make
+
+    def make_env():
+        return make(
+            "parallel",
+            "butterfly/knights_archers_zombies-v11",
+            obs_method="vector-sequence",
+        )
+
+    reference = make_env()
+    vec = _make_runner(runner_cls, [make_env])
+    try:
+        expected, _ = reference.reset(seed=11)
+        obs, _ = vec.reset(seed=11)
+        for slot, agent in enumerate(vec.possible_agents):
+            np.testing.assert_array_equal(obs[slot], expected[agent])
+
+        # Attack to add projectiles to the observation, then move.
+        for action in (4, 0):
+            expected, *_ = reference.step(dict.fromkeys(reference.agents, action))
+            obs, *_ = vec.step(np.full(vec.num_envs, action))
+            for slot, agent in enumerate(vec.possible_agents):
+                np.testing.assert_array_equal(obs[slot], expected[agent])
+    finally:
+        vec.close()
+        reference.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+def test_vector_graph_state(
+    runner_cls: type[SyncParallelVectorEnv] | type[AsyncParallelVectorEnv],
+) -> None:
+    class GraphStateEnv(CounterStateParallelEnv):
+        def __init__(self):
+            super().__init__()
+            self.state_space = Graph(self.observation_space("agent_0"), edge_space=None)
+
+        def state(self):
+            nodes = np.stack(list(self._make_obs().values()))
+            return GraphInstance(nodes, None, None)
+
+    vec = _make_runner(runner_cls, [GraphStateEnv])
+    try:
+        vec.reset()
+        obs, *_ = vec.step(np.array([0, 1]))
+        states = vec.states()
+        assert vec.state_space.contains(states)
+        np.testing.assert_array_equal(states[0].nodes, obs)
+        states[0].nodes[:] = -1
+        np.testing.assert_array_equal(vec.states()[0].nodes, obs)
     finally:
         vec.close()
 
