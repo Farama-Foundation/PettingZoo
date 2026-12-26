@@ -601,6 +601,8 @@
 <span class="sd">    Numeric scalars and arrays are supported. Actions without NaNs pass through</span>
 <span class="sd">    unchanged, and the input dictionary is not modified. The advertised action</span>
 <span class="sd">    spaces are not modified. Seeding works as in :class:`NanRandomV1`.</span>
+<span class="sd">    Replacements are drawn in the environment's agent order, regardless of</span>
+<span class="sd">    the order of the action dictionary.</span>
 
 <span class="sd">    :param env: The parallel environment to wrap.</span>
 <span class="sd">    """</span>
@@ -629,16 +631,21 @@
         <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">bool</span><span class="p">],</span>
         <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
     <span class="p">]:</span>
-        <span class="n">replaced</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">for</span> <span class="n">agent</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">actions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="c1"># Assign seeded draws in agent order. Keep extra keys for the env to validate.</span>
+        <span class="n">replaced</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">agent</span><span class="p">:</span> <span class="n">actions</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="p">,</span> <span class="s2">"agents"</span><span class="p">,</span> <span class="p">())</span>
+            <span class="k">if</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">actions</span>
+        <span class="p">}</span>
+        <span class="n">replaced</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">agent</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">replaced</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">_has_nan</span><span class="p">(</span><span class="n">action</span><span class="p">):</span>
                 <span class="n">mask</span> <span class="o">=</span> <span class="n">_action_mask</span><span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_observations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_infos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
                 <span class="p">)</span>
-                <span class="n">action</span> <span class="o">=</span> <span class="n">_replace_nan</span><span class="p">(</span>
+                <span class="n">replaced</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">=</span> <span class="n">_replace_nan</span><span class="p">(</span>
                     <span class="n">action</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">(</span><span class="n">agent</span><span class="p">),</span> <span class="n">mask</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_np_random</span>
                 <span class="p">)</span>
-            <span class="n">replaced</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">=</span> <span class="n">action</span>
         <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span>
             <span class="n">replaced</span>
         <span class="p">)</span>

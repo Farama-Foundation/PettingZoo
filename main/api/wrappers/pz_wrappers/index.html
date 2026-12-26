@@ -891,7 +891,9 @@ warning is emitted for each replacement. Masks follow the same rules as in
 <a class="reference internal" href="#pettingzoo.wrappers.NanRandomV1" title="pettingzoo.wrappers.NanRandomV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a>.</p>
 <p>Numeric scalars and arrays are supported. Actions without NaNs pass through
 unchanged, and the input dictionary is not modified. The advertised action
-spaces are not modified. Seeding works as in <a class="reference internal" href="#pettingzoo.wrappers.NanRandomV1" title="pettingzoo.wrappers.NanRandomV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a>.</p>
+spaces are not modified. Seeding works as in <a class="reference internal" href="#pettingzoo.wrappers.NanRandomV1" title="pettingzoo.wrappers.NanRandomV1"><code class="xref py py-class docutils literal notranslate"><span class="pre">NanRandomV1</span></code></a>.
+Replacements are drawn in the environment’s agent order, regardless of
+the order of the action dictionary.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>env</strong> – The parallel environment to wrap.</p>

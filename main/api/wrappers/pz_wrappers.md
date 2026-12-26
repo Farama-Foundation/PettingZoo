@@ -428,6 +428,8 @@ warning is emitted for each replacement. Masks follow the same rules as in
 Numeric scalars and arrays are supported. Actions without NaNs pass through
 unchanged, and the input dictionary is not modified. The advertised action
 spaces are not modified. Seeding works as in [`NanRandomV1`](#pettingzoo.wrappers.NanRandomV1).
+Replacements are drawn in the environment’s agent order, regardless of
+the order of the action dictionary.
 
 * **Parameters:**
   **env** – The parallel environment to wrap.
