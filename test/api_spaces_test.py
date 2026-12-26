@@ -3,8 +3,10 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
+import pytest
 from gymnasium.spaces import Box, Discrete, MultiBinary, MultiDiscrete
 
+from pettingzoo.test.api_test import play_test
 from pettingzoo.test.api_test import test_observation_action_spaces as check_spaces
 from pettingzoo.test.state_test import test_state_space as check_state_space
 from pettingzoo.utils.env import AECEnv
@@ -85,3 +87,32 @@ def test_non_box_state_space_does_not_warn_type():
         warnings.simplefilter("always")
         check_state_space(DummyStateEnv(MultiDiscrete([3, 4])))
     assert not any("probably should be" in str(w.message) for w in caught)
+
+
+@pytest.mark.parametrize("truncated", [False, True])
+def test_last_agent_out_of_bounds(truncated):
+    class FinalObservationEnv(DummyAEC):
+        def reset(self, seed=None, options=None):
+            self.agents = list(self.possible_agents)
+            self.agent_selection = self.agents[0]
+            self.rewards = dict.fromkeys(self.agents, 0)
+            self._cumulative_rewards = self.rewards.copy()
+            self.terminations = dict.fromkeys(self.agents, False)
+            self.truncations = dict.fromkeys(self.agents, False)
+            self.infos = {a: {} for a in self.agents}
+
+        def observe(self, agent):
+            if self.num_agents == 1:
+                return np.full(2, 2, dtype=np.float32)
+            return np.ones(2, dtype=np.float32)
+
+        def step(self, action):
+            if action is None:
+                return self._was_dead_step(action)
+            self.terminations = dict.fromkeys(self.agents, not truncated)
+            self.truncations = dict.fromkeys(self.agents, truncated)
+            self._deads_step_first()
+
+    env = FinalObservationEnv(dict.fromkeys(AGENTS, Discrete(2)))
+    with pytest.raises(AssertionError, match="Out of bounds observation"):
+        play_test(env, np.ones(2, dtype=np.float32), num_cycles=2)
