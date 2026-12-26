@@ -68,7 +68,7 @@ To wrap an AEC environment:
 from pettingzoo import make
 from pettingzoo.wrappers import TerminateIllegalWrapper
 
-env = make("aec", "classic/tictactoe-v3")
+env = make("aec", "classic/tictactoe-v4")
 env = TerminateIllegalWrapper(env, illegal_reward=-1)
 
 env.reset()
@@ -164,7 +164,7 @@ import numpy as np
 from pettingzoo import make
 from pettingzoo.wrappers import NanRandomV1
 
-env = NanRandomV1(make("aec", "classic/connect_four-v3"))
+env = NanRandomV1(make("aec", "classic/connect_four-v4"))
 env.reset(seed=42)
 for agent in env.agent_iter():
     observation, reward, termination, truncation, info = env.last()
