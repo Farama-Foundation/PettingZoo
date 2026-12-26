@@ -279,6 +279,20 @@ def test_seeded_reset_is_reproducible(api):
     assert replacement_sequence(env, seed=43) != first
 
 
+def test_parallel_replacements_ignore_action_dict_order():
+    inner = DummyParallel(lambda agent: Discrete(10_000))
+    env = NanRandomParallelV1(inner)
+    expected = replacement_sequence(env, seed=42)
+
+    env.reset(seed=42)
+    for step in expected:
+        actions = dict.fromkeys(reversed(env.agents), np.nan)
+        with pytest.warns(UserWarning, match="NaN"):
+            env.step(actions)
+        assert inner.received == step
+        assert all(np.isnan(action) for action in actions.values())
+
+
 def test_seeded_masked_reset_is_reproducible(api):
     wrapper, _, masked = api
     mask = np.ones(N_ACTIONS, dtype=np.int8)
