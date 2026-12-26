@@ -90,6 +90,8 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     :param max_obs: Upper bound of the rescaled observations.
     """
 
+    _transforms_observations = True
+
     def __init__(
         self,
         env: AECEnv[AgentID, ObsType, ActionType],
@@ -149,6 +151,8 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     :param min_obs: Lower bound of the rescaled observations.
     :param max_obs: Upper bound of the rescaled observations.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,

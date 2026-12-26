@@ -116,6 +116,8 @@ class AgentIndicatorV1(BaseWrapper[AgentID, Any, ActionType]):
     :param type_only: Whether to indicate agent types instead of individual agents.
     """
 
+    _transforms_observations = True
+
     def __init__(
         self,
         env: AECEnv[AgentID, ObsType, ActionType],
@@ -160,6 +162,8 @@ class AgentIndicatorParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]):
     :param env: The parallel environment to wrap.
     :param type_only: Whether to indicate agent types instead of individual agents.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,

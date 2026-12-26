@@ -17,6 +17,8 @@ class FlattenObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     :param env: The AEC environment to wrap.
     """
 
+    _transforms_observations = True
+
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType]):
         assert isinstance(env, AECEnv), (
             "FlattenObservationV1 is only compatible with AEC environments, "
@@ -48,6 +50,8 @@ class FlattenObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
 
     :param env: The parallel environment to wrap.
     """
+
+    _transforms_observations = True
 
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType]):
         super().__init__(env)

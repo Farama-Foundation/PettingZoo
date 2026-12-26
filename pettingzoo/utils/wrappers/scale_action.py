@@ -72,6 +72,8 @@ class ScaleActionV1(BaseWrapper[AgentID, ObsType, Any]):
         scale flips the bounds, so they are swapped to keep the Box valid.
     """
 
+    _transforms_actions = True
+
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType], scale: float):
         assert isinstance(env, AECEnv), (
             "ScaleActionV1 is only compatible with AEC environments, "
@@ -129,6 +131,8 @@ class ScaleActionParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     :param scale: Non-zero factor applied to the action space bounds. A negative
         scale flips the bounds, so they are swapped to keep the Box valid.
     """
+
+    _transforms_actions = True
 
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType], scale: float):
         assert scale != 0, "ScaleActionParallelV1 needs a non-zero scale."

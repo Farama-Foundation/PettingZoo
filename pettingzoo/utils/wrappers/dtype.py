@@ -49,6 +49,8 @@ class DtypeObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.
     """
 
+    _transforms_observations = True
+
     def __init__(self, env: AECEnv[AgentID, ObsType, ActionType], dtype: Any):
         assert isinstance(env, AECEnv), (
             "DtypeObservationV1 is only compatible with AEC environments, "
@@ -101,6 +103,8 @@ class DtypeObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]):
     :param env: The parallel environment to wrap.
     :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.
     """
+
+    _transforms_observations = True
 
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType], dtype: Any):
         super().__init__(env)
