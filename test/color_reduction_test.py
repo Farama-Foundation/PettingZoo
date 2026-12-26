@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import pickle
 
 import numpy as np
 import pytest
@@ -139,6 +140,60 @@ class DummyParallel(ParallelEnv):
 
 def float_obs():
     return dict.fromkeys(AGENTS, FLOAT_OBS)
+
+
+@pytest.mark.parametrize(
+    ("wrapper", "base"),
+    [
+        (ColorReductionObservationV1, DummyAEC),
+        (ColorReductionObservationParallelV1, DummyParallel),
+    ],
+)
+def test_restore_legacy_observation_spaces(wrapper, base):
+    """A 1.28.0 pickle can contain stale reduced Boxes without their sources."""
+    inner = base()
+    env = wrapper(inner)
+    env._obs_spaces = {agent: env.observation_space(agent) for agent in AGENTS}
+    inner._space = Box(0, 100, shape=(3, 4, 3), dtype=np.uint8)
+    inner._obs = dict.fromkeys(AGENTS, inner._space.low)
+
+    restored = pickle.loads(pickle.dumps(env))
+    result = restored.reset()
+    for agent in AGENTS:
+        obs = restored.observe(agent) if result is None else result[0][agent]
+        space = restored.observation_space(agent)
+        assert space.contains(obs)
+        assert restored.observation_space(agent) is space
+
+
+@pytest.mark.parametrize("mode", ["full", "B"])
+@pytest.mark.parametrize("parallel", [False, True])
+def test_replaced_observation_space(mode, parallel):
+    """A generated agent can reuse a name with a different image space."""
+    if parallel:
+        base = DummyParallel()
+        env = ColorReductionObservationParallelV1(base, mode)
+    else:
+        base = DummyAEC()
+        env = ColorReductionObservationV1(base, mode)
+
+    env.reset()
+    old = env.observation_space(AGENTS[0])
+    assert env.observation_space(AGENTS[0]) is old
+
+    base._space = Box(0, 100, shape=(3, 4, 3), dtype=np.uint8)
+    base._obs = {a: base._space.sample() for a in AGENTS}
+    if parallel:
+        observations, _ = env.reset()
+        obs = observations[AGENTS[0]]
+    else:
+        env.reset()
+        obs = env.observe(AGENTS[0])
+
+    current = env.observation_space(AGENTS[0])
+    assert current is not old
+    assert current.contains(obs)
+    assert env.observation_space(AGENTS[0]) is current
 
 
 @pytest.mark.parametrize("mode", ["full", "R", "G", "B"])
