@@ -983,6 +983,9 @@ Scaling an integer Box narrows what can be reached: at `scale` 0.5, a
 reachable. A bound large enough that `bound * scale` overflows the dtype
 becomes infinite, and actions there stay infinite.
 
+For environments without `possible_agents`, cached action spaces are cleared
+on reset so regenerated agents can have different spaces in the next episode.
+
 * **Parameters:**
   * **env** – The AEC environment to wrap.
   * **scale** – Non-zero factor applied to the action space bounds. A negative
@@ -1003,6 +1006,9 @@ Scaling an integer Box narrows what can be reached: at `scale` 0.5, a
 `Box(0, 10, dtype=int64)` advertises `Box(0, 5)` and only even actions are
 reachable. A bound large enough that `bound * scale` overflows the dtype
 becomes infinite, and actions there stay infinite.
+
+For environments without `possible_agents`, cached action spaces are cleared
+on reset so regenerated agents can have different spaces in the next episode.
 
 * **Parameters:**
   * **env** – The parallel environment to wrap.

@@ -1563,6 +1563,8 @@ floating point. An action outside the advertised space is passed through as is.<
 <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">10,</span> <span class="pre">dtype=int64)</span></code> advertises <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">5)</span></code> and only even actions are
 reachable. A bound large enough that <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">*</span> <span class="pre">scale</span></code> overflows the dtype
 becomes infinite, and actions there stay infinite.</p>
+<p>For environments without <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>, cached action spaces are cleared
+on reset so regenerated agents can have different spaces in the next episode.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1588,6 +1590,8 @@ floating point. An action outside the advertised space is passed through as is.<
 <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">10,</span> <span class="pre">dtype=int64)</span></code> advertises <code class="docutils literal notranslate"><span class="pre">Box(0,</span> <span class="pre">5)</span></code> and only even actions are
 reachable. A bound large enough that <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">*</span> <span class="pre">scale</span></code> overflows the dtype
 becomes infinite, and actions there stay infinite.</p>
+<p>For environments without <code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>, cached action spaces are cleared
+on reset so regenerated agents can have different spaces in the next episode.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
