@@ -152,9 +152,9 @@ While not required by the base API, most downstream wrappers and utilities depen
 
 `action_spaces`: Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to read the current space, including any wrapper transformations.
 
-`state()`: Returns a global observation of the current state of the environment. Not all environments will support this feature.
+`state()` returns a global view of the environment for centralized training. Environments that support this optional method can return any value described by a Gymnasium space, including a dictionary or tuple.
 
-`state_space`: The space of a global observation of the environment. Not all environments will support this feature. The value returned by `state()` must belong to this space. Structured spaces such as `Dict` and `Tuple` are supported.
+`state_space` is the Gymnasium space that describes the values returned by `state()`. For example, use `Dict` for named fields or `Tuple` for ordered components. After reset and after each step, `env.state_space.contains(env.state())` must be true.
 
 The following example shows how a custom environment can expose a structured global state.
 
@@ -178,6 +178,10 @@ class StructuredStateEnv:
 
     def state(self):
         return {"positions": self.positions.copy(), "phase": self.phase}
+
+
+env = StructuredStateEnv()
+assert env.state_space.contains(env.state())
 ```
 
 ## Notable Idioms

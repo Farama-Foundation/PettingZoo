@@ -13,7 +13,11 @@ from pettingzoo.test.example_envs import (
 from pettingzoo.test.state_test import test_parallel_env as check_parallel
 from pettingzoo.test.state_test import test_state as check_aec
 from pettingzoo.test.state_test import test_state_space as check_space
-from pettingzoo.utils.conversions import parallel_to_aec
+from pettingzoo.utils.conversions import (
+    aec_to_parallel,
+    parallel_to_aec,
+    turn_based_aec_to_parallel,
+)
 from pettingzoo.utils.env import ParallelEnv
 from pettingzoo.utils.wrappers.base import BaseWrapper
 from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
@@ -166,10 +170,30 @@ def test_state_uses_current_mask(mask_in_obs, parallel):
     assert env.turn == 2
 
 
-def test_parallel_state_invalid_after_step():
+@pytest.mark.parametrize("convert", [aec_to_parallel, turn_based_aec_to_parallel])
+def test_conversions_preserve_structured_state(convert):
+    source = MaskedStateEnv()
+    aec = parallel_to_aec(source)
+    # Keep the conversion from unwrapping directly to the original Parallel env.
+    converted = convert(BaseWrapper(aec))
+    converted.reset(seed=0)
+    assert converted.state_space == source.state_space
+    assert converted.state() == {"turn": 0}
+    converted.step({"player": 0})
+    assert converted.state() == {"turn": 1}
+    assert converted.state_space.contains(converted.state())
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+@pytest.mark.parametrize("invalid_turn", [1, 2])
+def test_state_invalid_after_step(parallel, invalid_turn):
     class InvalidAfterStep(MaskedStateEnv):
         def state(self):
-            return {"turn": 3} if self.turn else super().state()
+            return {"turn": 3} if self.turn == invalid_turn else super().state()
 
+    env = InvalidAfterStep()
     with pytest.raises(AssertionError, match="outside"):
-        check_parallel(InvalidAfterStep())
+        if parallel:
+            check_parallel(env)
+        else:
+            check_aec(parallel_to_aec(env), num_cycles=2)
