@@ -106,3 +106,23 @@ def test_aec_to_parallel_preserves_agent_ids(agents, truncated):
                     assert aec_env.infos == {}
     finally:
         env.close()
+
+
+def test_aec_to_parallel_agents_is_a_copy_after_step():
+    agents = ("player_0", "player_1")
+    aec_env = TwoAgentAECEnv(agents, truncated=False)
+    env = aec_to_parallel(aec_env)
+    try:
+        env.reset(seed=42)
+        env.step(dict.fromkeys(agents, 0))
+        agents_after_first_step = env.agents
+        snapshot = agents_after_first_step[:]
+        assert snapshot == list(agents)
+        assert env.agents is not aec_env.agents
+
+        env.step(dict.fromkeys(agents, 0))
+        assert aec_env.agents == []
+        assert agents_after_first_step == snapshot
+        assert env.agents is not aec_env.agents
+    finally:
+        env.close()
