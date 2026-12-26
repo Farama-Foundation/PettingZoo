@@ -731,8 +731,9 @@ Either way, an agent that comes back starts a fresh history.
 Replaces each agent’s observation with the elementwise max over its last `memory` observations.
 
 This removes the flicker in environments that draw sprites on alternate frames.
-Histories are per agent and cleared on `reset`, and the observation space is
-unchanged. Only array observation spaces work: Box, MultiBinary, MultiDiscrete.
+Histories are per agent, cleared on `reset`, and dropped when agents leave.
+The observation space is unchanged. Only array observation spaces work:
+Box, MultiBinary, MultiDiscrete.
 Ported from SuperSuit’s max_observation_v0; the version suffix continues that numbering.
 
 * **Parameters:**
@@ -744,8 +745,9 @@ Ported from SuperSuit’s max_observation_v0; the version suffix continues that 
 Replaces each agent’s observation with the elementwise max over its last `memory` observations.
 
 This removes the flicker in environments that draw sprites on alternate frames.
-Histories are per agent and cleared on `reset`, and the observation space is
-unchanged. Only array observation spaces work: Box, MultiBinary, MultiDiscrete.
+Histories are per agent, cleared on `reset`, and dropped when agents leave.
+The observation space is unchanged. Only array observation spaces work:
+Box, MultiBinary, MultiDiscrete.
 Ported from SuperSuit’s max_observation_v0; the version suffix continues that numbering.
 
 * **Parameters:**
