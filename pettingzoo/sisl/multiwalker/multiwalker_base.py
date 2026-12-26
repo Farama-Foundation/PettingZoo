@@ -487,11 +487,14 @@ class MultiWalkerEnv:
         done = [False] * self.n_walkers
         for i, (fallen, walker) in enumerate(zip(self.fallen_walkers, self.walkers)):
             if fallen:
-                rewards[i] += self.fall_reward
+                # fallen_walkers is only cleared on reset, so the penalties are
+                # applied on the step the walker falls and not on later ones
+                if not self.last_dones[i]:
+                    rewards[i] += self.fall_reward
+                    if not self.terminate_on_fall:
+                        rewards[i] += self.terminate_reward
                 if self.remove_on_fall:
                     walker._destroy()
-                if not self.terminate_on_fall:
-                    rewards[i] += self.terminate_reward
                 done[i] = True
         if (
             (self.terminate_on_fall and np.sum(self.fallen_walkers) > 0)
