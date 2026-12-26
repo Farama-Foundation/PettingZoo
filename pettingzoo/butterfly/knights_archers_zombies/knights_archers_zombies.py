@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>butterfly environments</a>. Please read that page first for general information.
 
-| Creation             | `make("aec", "butterfly/knights_archers_zombies-v11")`         |
+| Creation             | `make("aec", "butterfly/knights_archers_zombies-v12")`         |
 |----------------------|----------------------------------------------------------------|
 | Actions              | Discrete                                                       |
 | Parallel API         | Yes                                                            |
@@ -130,7 +130,7 @@ Dead agents return all pixels as black.
 ```python
 from pettingzoo import make
 
-make("aec", "butterfly/knights_archers_zombies-v11",
+make("aec", "butterfly/knights_archers_zombies-v12",
   spawn_delay=20,
   num_archers=2,
   num_knights=2,
@@ -167,6 +167,7 @@ make("aec", "butterfly/knights_archers_zombies-v11",
 
 ### Version History
 
+* v12: Agents receive the reward for a kill in the cycle it happens, also when they die or the episode ends in that cycle (unreleased)
 * v11: Code rewrite and numerous fixes (1.25.1)
 * v10: Add vectorizable state space (1.17.0)
 * v9: Code rewrite and numerous fixes (1.16.0)
@@ -254,7 +255,7 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
 
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "knights_archers_zombies_v11",
+        "name": "knights_archers_zombies_v12",
         "is_parallelizable": True,
         "render_fps": const.FPS,
         "has_manual_policy": True,
@@ -712,6 +713,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         if self.line_death and out_of_bounds:
             self._remove_agent(agent)
 
+        self._clear_rewards()
+
         # Do these things once per cycle
         if self._agent_selector.is_last():
             # Update the weapons and use them against zombies
@@ -721,6 +724,10 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
 
             self._check_game_over()
             self.frames += 1
+
+            # kills only happen here, so every agent is rewarded now
+            for name in self.agents:
+                self.rewards[name] = self.agent_map[name].score
 
         terminate = self.game_over
         truncate = self.frames >= self.max_cycles
@@ -748,10 +755,6 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         # if there still exist agents, get the next one
         if len(self._agent_selector.agent_order):
             self.agent_selection = self._agent_selector.next()
-
-        self._clear_rewards()
-        next_agent = self.agent_map[self.agent_selection]
-        self.rewards[self.agent_selection] = next_agent.score
 
         self._accumulate_rewards()
         self._deads_step_first()

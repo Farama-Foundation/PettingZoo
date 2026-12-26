@@ -7,6 +7,7 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 from gymnasium.utils import seeding
 
+from pettingzoo import make
 from pettingzoo.butterfly import pistonball_v7
 from pettingzoo.classic import tictactoe_v3
 from pettingzoo.test import api_test, parallel_api_test
@@ -439,6 +440,31 @@ def test_parallel_random_num_frames_uses_env_rng():
     counts = step_counts(42)
     assert counts == step_counts(42)
     assert set(counts) == {1, 2, 3, 4}
+    rng, _ = seeding.np_random(42)
+    assert counts == [rng.integers(1, 5) for _ in counts]
+
+
+def test_parallel_random_num_frames_without_env_rng():
+    env = FrameSkipParallelV1(make("parallel", "classic/rps-v2", max_cycles=24), (1, 4))
+
+    def step_counts(seed):
+        env.reset(seed=seed)
+        counts = []
+        while env.agents:
+            # Paper beats rock every frame, so the reward counts the repeats.
+            _, rewards, _, _, _ = env.step({"player_0": 0, "player_1": 1})
+            count = rewards["player_1"]
+            assert 1 <= count <= 4
+            assert rewards["player_0"] == -count
+            counts.append(count)
+        assert sum(counts) == 24
+        return counts
+
+    counts = step_counts(0)
+    assert len(set(counts)) > 1
+    step_counts(None)
+    assert counts == step_counts(0)
+    env.close()
 
 
 @pytest.mark.parametrize(

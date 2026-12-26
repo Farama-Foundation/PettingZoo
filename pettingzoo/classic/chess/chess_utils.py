@@ -163,6 +163,32 @@ def make_move_mapping(uci_move):
     actions_to_moves[cur_action] = uci_move
 
 
+def make_all_move_mappings():
+    """Fills `moves_to_actions` and `actions_to_moves` with every move that has an action.
+
+    These are the queen-like and knight moves that stay on the board, and the
+    promotions from the 7th rank. Queen promotions share the action of the plain
+    pawn move (see `action_to_move`).
+    """
+    for from_square in chess.SQUARES:
+        for to_square in chess.SQUARES:
+            dx, dy = diff(square_to_coord(from_square), square_to_coord(to_square))
+            if dx == dy == 0:
+                continue
+            if dx == 0 or dy == 0 or abs(dx) == abs(dy) or is_knight_move((dx, dy)):
+                uci_move = chess.Move(from_square, to_square).uci()
+                make_move_mapping(uci_move)
+                if chess.square_rank(from_square) == 6 and dy == 1 and abs(dx) <= 1:
+                    for promotion in "nbr":
+                        make_move_mapping(uci_move + promotion)
+                    moves_to_actions[uci_move + "q"] = moves_to_actions[uci_move]
+
+
+# Filled once at import, so that `action_to_move` does not depend on `legal_moves`
+# having been called first (e.g. when replaying recorded actions without observing).
+make_all_move_mappings()
+
+
 def legal_moves(orig_board: chess.Board):
     """Returns legal moves.
 
@@ -181,16 +207,7 @@ def legal_moves(orig_board: chess.Board):
     else:
         board = orig_board
 
-    legal_moves = []
-    for move in board.legal_moves:
-        uci_move = move.uci()
-        if uci_move in moves_to_actions:
-            legal_moves.append(moves_to_actions[move.uci()])
-        else:
-            make_move_mapping(uci_move)
-            legal_moves.append(moves_to_actions[move.uci()])
-
-    return legal_moves
+    return [moves_to_actions[move.uci()] for move in board.legal_moves]
 
 
 def get_observation(orig_board: chess.Board, player: int):
@@ -227,13 +244,14 @@ def get_observation(orig_board: chess.Board, player: int):
     }
     if (board.castlings().they_can_00()) result[kAuxPlaneBase + 3].SetAll();
     """
-    if board.castling_rights & chess.BB_H1:
-        result[AUX_OFF + 0] = all_squares
+    # `board` is mirrored for black, so white is the observing player here.
     if board.castling_rights & chess.BB_A1:
+        result[AUX_OFF + 0] = all_squares
+    if board.castling_rights & chess.BB_H1:
         result[AUX_OFF + 1] = all_squares
-    if board.castling_rights & chess.BB_H8:
-        result[AUX_OFF + 2] = all_squares
     if board.castling_rights & chess.BB_A8:
+        result[AUX_OFF + 2] = all_squares
+    if board.castling_rights & chess.BB_H8:
         result[AUX_OFF + 3] = all_squares
     """
         if (we_are_black) result[kAuxPlaneBase + 4].SetAll();
@@ -245,7 +263,9 @@ def get_observation(orig_board: chess.Board, player: int):
       """
     if player:
         result[AUX_OFF + 4] = all_squares
-    result[AUX_OFF + 5].add(board.halfmove_clock // 2)
+    # Set the n-th element of the flattened channel after n moves without a capture
+    # or pawn move. The first row of the observation is the 8th rank, hence the mirror.
+    result[AUX_OFF + 5].add(chess.square_mirror(board.halfmove_clock // 2))
     result[AUX_OFF + 6] = all_squares
     """
       bool flip = false;

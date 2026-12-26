@@ -16,8 +16,7 @@ from ray.rllib.models.torch.torch_modelv2 import TorchModelV2
 from ray.tune.registry import register_env
 from torch import nn
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 
 
 class CNNModelV2(TorchModelV2, nn.Module):

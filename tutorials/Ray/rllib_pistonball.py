@@ -13,8 +13,7 @@ from ray.rllib.core.rl_module.default_model_config import DefaultModelConfig
 from ray.rllib.env.wrappers.pettingzoo_env import ParallelPettingZooEnv
 from ray.tune.registry import register_env
 
-from pettingzoo import make
-from pettingzoo.utils import wrappers
+from pettingzoo import make, wrappers
 
 # Conv stack applied to each agent's (84, 84, 3) observation, as
 # [num_out_channels, kernel, stride, padding] entries. Valid padding preserves

@@ -375,6 +375,35 @@ def test_returned_observation_is_not_aliased():
     assert np.array_equal(env.observe("agent_0"), frame_obs("agent_0", 0))
 
 
+def test_parallel_result_does_not_alias_history():
+    env = MaxObservationParallelV1(DummyParallel(), 2)
+    obs, _ = env.reset(seed=0)
+    for frame in range(1, 4):
+        obs["agent_0"][:] = 99.0
+        obs, _, _, _, _ = env.step(dict.fromkeys(env.agents, 0))
+        assert np.array_equal(obs["agent_0"], expected_max("agent_0", frame, 2))
+
+
+def test_multi_frame_max_keeps_scalar_box_as_array():
+    class ScalarEnv(DummyAEC):
+        def observation_space(self, agent):
+            return Box(low=0, high=10, shape=(), dtype=np.float32)
+
+        def observe(self, agent):
+            return np.array(SEQUENCES[agent][self.frame], dtype=np.float32)
+
+    env = MaxObservationV1(ScalarEnv(), 2)
+    env.reset(seed=0)
+    env.step(0)
+    env.step(0)
+    obs = env.observe("agent_0")
+    assert isinstance(obs, np.ndarray)
+    assert obs.shape == ()
+    assert obs.dtype == np.float32
+    obs[...] = 99
+    assert env.observe("agent_0") == 5
+
+
 def test_source_observation_is_not_aliased():
     class MutatingEnv(DummyAEC):
         def __init__(self):
@@ -458,3 +487,36 @@ def test_aec_api_with_generated_agents():
 
 def test_parallel_api():
     parallel_api_test(MaxObservationParallelV1(DummyParallel(), 2), num_cycles=10)
+
+
+def test_aec_releases_histories_after_dead_steps():
+    env = MaxObservationV1(DummyAEC(), 2)
+    env.reset(seed=0)
+    while env.agents:
+        agent = env.agent_selection
+        dead = env.terminations[agent] or env.truncations[agent]
+        env.step(None if dead else 0)
+        assert set(env._history).issubset(env.agents)
+    assert env._history == {}
+
+
+def test_parallel_releases_departed_agents_history():
+    env = MaxObservationParallelV1(LeavingParallel(), 2)
+    env.reset(seed=0)
+    for _ in range(3):
+        env.step(dict.fromkeys(env.agents, 0))
+    assert "agent_1" not in env._history
+    assert "agent_0" in env._history
+
+
+def test_parallel_keeps_final_observation_before_releasing_history():
+    env = MaxObservationParallelV1(DummyParallel(), 3)
+    env.reset(seed=0)
+    for _ in range(MAX_CYCLES):
+        observations, _, terminations, _, _ = env.step(dict.fromkeys(env.agents, 0))
+    for agent in AGENTS:
+        assert terminations[agent]
+        np.testing.assert_array_equal(
+            observations[agent], expected_max(agent, MAX_CYCLES, 3)
+        )
+    assert env._history == {}
