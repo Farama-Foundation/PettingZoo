@@ -61,6 +61,39 @@ def test_aec_box_action_is_sliced():
     assert received["agent_1"][0] == np.float32(1.5)
 
 
+@pytest.mark.parametrize("parallel", [False, True], ids=["aec", "parallel"])
+def test_shared_box_actions_fit_each_agents_bounds(parallel):
+    actions = {
+        "agent_0": np.array([2.0, 0.5, -0.5], dtype=np.float32),
+        "agent_1": np.array([-1.0, 0.5, -0.5], dtype=np.float32),
+    }
+    inner: DummyParallel | DummyAEC
+    if parallel:
+        inner = DummyParallel(boxes)
+        env = PadActionSpaceParallelV1(inner)
+        env.reset()
+        assert all(
+            env.action_space(agent).contains(action)
+            for agent, action in actions.items()
+        )
+        env.step(actions)
+    else:
+        inner = DummyAEC(boxes)
+        env = PadActionSpaceV1(inner)
+        env.reset()
+        for agent, action in actions.items():
+            assert env.action_space(agent).contains(action)
+            env.step(action)
+
+    received = inner.received
+    assert boxes("agent_0").contains(received["agent_0"])
+    assert boxes("agent_1").contains(received["agent_1"])
+    np.testing.assert_array_equal(received["agent_0"], [1.0, 0.5, -0.5])
+    np.testing.assert_array_equal(received["agent_1"], [0.0])
+    assert actions["agent_0"][0] == 2.0
+    assert actions["agent_1"][0] == -1.0
+
+
 def test_parallel_each_agent_is_unpadded():
     env = PadActionSpaceParallelV1(DummyParallel(discrete))
     env.reset()
