@@ -556,8 +556,8 @@
 <p>While not required by the base API, most downstream wrappers and utilities depend on the following attributes and methods, and they should be added to new environments except in special circumstances where adding one or more is not possible.</p>
 <p><code class="docutils literal notranslate"><span class="pre">possible_agents</span></code>: A list of all possible_agents the environment could generate. Equivalent to the list of agents in the observation and action spaces. This cannot be changed through play or resetting.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_num_agents</span></code>: The length of the possible_agents list.</p>
-<p><code class="docutils literal notranslate"><span class="pre">observation_spaces</span></code>: A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.</p>
-<p><code class="docutils literal notranslate"><span class="pre">action_spaces</span></code>: A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.</p>
+<p><code class="docutils literal notranslate"><span class="pre">observation_spaces</span></code>: Legacy dictionary of observation spaces keyed by agent. Use <code class="docutils literal notranslate"><span class="pre">observation_space(agent)</span></code> to read the current space, including any wrapper transformations.</p>
+<p><code class="docutils literal notranslate"><span class="pre">action_spaces</span></code>: Legacy dictionary of action spaces keyed by agent. Use <code class="docutils literal notranslate"><span class="pre">action_space(agent)</span></code> to read the current space, including any wrapper transformations.</p>
 <p><code class="docutils literal notranslate"><span class="pre">state()</span></code>: Returns a global observation of the current state of the environment. Not all environments will support this feature.</p>
 <p><code class="docutils literal notranslate"><span class="pre">state_space</span></code>: The space of a global observation of the environment. Not all environments will support this feature.</p>
 </section>

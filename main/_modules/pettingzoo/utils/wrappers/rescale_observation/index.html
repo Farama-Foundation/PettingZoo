@@ -535,6 +535,8 @@
 <span class="sd">    :param max_obs: Finite upper bound of the rescaled observations.</span>
 <span class="sd">    """</span>
 
+    <span class="n">_transforms_observations</span> <span class="o">=</span> <span class="kc">True</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">env</span><span class="p">:</span> <span class="n">AECEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span><span class="p">],</span>
@@ -597,6 +599,8 @@
 <span class="sd">    :param min_obs: Finite lower bound of the rescaled observations.</span>
 <span class="sd">    :param max_obs: Finite upper bound of the rescaled observations.</span>
 <span class="sd">    """</span>
+
+    <span class="n">_transforms_observations</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>

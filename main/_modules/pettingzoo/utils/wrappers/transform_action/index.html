@@ -487,6 +487,8 @@
 <span class="sd">        the action space exposed to the policy.</span>
 <span class="sd">    """</span>
 
+    <span class="n">_transforms_actions</span> <span class="o">=</span> <span class="kc">True</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">env</span><span class="p">:</span> <span class="n">AECEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span><span class="p">],</span>
@@ -526,6 +528,8 @@
 <span class="sd">    :param change_space_fn: Function of (original_space[, agent]) returning</span>
 <span class="sd">        the action space exposed to the policy.</span>
 <span class="sd">    """</span>
+
+    <span class="n">_transforms_actions</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>

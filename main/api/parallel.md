@@ -86,14 +86,14 @@ The length of the possible_agents list.
 
 #### observation_spaces
 
-A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+Legacy dictionary of observation spaces keyed by agent. Use `observation_space(agent)` to read the current space, including any wrapper transformations.
 
 * **Type:**
   Dict[AgentID, gym.spaces.Space]
 
 #### action_spaces
 
-A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to read the current space, including any wrapper transformations.
 
 * **Type:**
   Dict[AgentID, gym.spaces.Space]

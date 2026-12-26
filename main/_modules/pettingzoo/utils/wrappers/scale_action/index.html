@@ -516,6 +516,8 @@
 <span class="sd">        scale flips the bounds, so they are swapped to keep the Box valid.</span>
 <span class="sd">    """</span>
 
+    <span class="n">_transforms_actions</span> <span class="o">=</span> <span class="kc">True</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">:</span> <span class="n">AECEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span><span class="p">],</span> <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
         <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">AECEnv</span><span class="p">),</span> <span class="p">(</span>
             <span class="s2">"ScaleActionV1 is only compatible with AEC environments, "</span>
@@ -587,6 +589,8 @@
 <span class="sd">    :param scale: Non-zero factor applied to the action space bounds. A negative</span>
 <span class="sd">        scale flips the bounds, so they are swapped to keep the Box valid.</span>
 <span class="sd">    """</span>
+
+    <span class="n">_transforms_actions</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">:</span> <span class="n">ParallelEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span><span class="p">],</span> <span class="n">scale</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
         <span class="k">assert</span> <span class="n">scale</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"ScaleActionParallelV1 needs a non-zero scale."</span>
