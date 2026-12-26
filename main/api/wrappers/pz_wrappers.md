@@ -646,6 +646,9 @@ caller sees is the wrapped environment’s own order. Rewards from every
 replayed turn are added up, and `last()` reports them as the agent’s
 cumulative reward since it last acted.
 
+Actions are copied when submitted and on each replay, so caller or environment
+mutations cannot change the controls remembered for later turns.
+
 Agents that terminate or truncate while actions are being replayed are
 handed back to the caller for their usual `step(None)`, and replaying
 continues after it. Their final observation is the wrapped environment’s.
@@ -668,6 +671,9 @@ with the same actions, or fewer if every agent is done earlier. Rewards are
 added up per agent. The observation, termination, truncation and info of each
 agent are the last ones the wrapped environment returned for it, so an agent
 that finishes partway through still reports its final transition.
+
+Each underlying step receives a fresh copy of each action, including the
+default action, so in-place changes cannot affect subsequent repeats.
 
 `num_frames` can also be a tuple `(low, high)`. The number of steps is
 then drawn uniformly from `low` to `high` (inclusive) on every call using

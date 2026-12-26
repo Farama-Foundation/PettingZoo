@@ -1171,6 +1171,8 @@ selects an agent that has no action left to replay, so the turn order the
 caller sees is the wrapped environment’s own order. Rewards from every
 replayed turn are added up, and <code class="docutils literal notranslate"><span class="pre">last()</span></code> reports them as the agent’s
 cumulative reward since it last acted.</p>
+<p>Actions are copied when submitted and on each replay, so caller or environment
+mutations cannot change the controls remembered for later turns.</p>
 <p>Agents that terminate or truncate while actions are being replayed are
 handed back to the caller for their usual <code class="docutils literal notranslate"><span class="pre">step(None)</span></code>, and replaying
 continues after it. Their final observation is the wrapped environment’s.
@@ -1197,6 +1199,8 @@ with the same actions, or fewer if every agent is done earlier. Rewards are
 added up per agent. The observation, termination, truncation and info of each
 agent are the last ones the wrapped environment returned for it, so an agent
 that finishes partway through still reports its final transition.</p>
+<p>Each underlying step receives a fresh copy of each action, including the
+default action, so in-place changes cannot affect subsequent repeats.</p>
 <p><code class="docutils literal notranslate"><span class="pre">num_frames</span></code> can also be a tuple <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code>. The number of steps is
 then drawn uniformly from <code class="docutils literal notranslate"><span class="pre">low</span></code> to <code class="docutils literal notranslate"><span class="pre">high</span></code> (inclusive) on every call using
 <code class="docutils literal notranslate"><span class="pre">env.unwrapped.np_random</span></code> when available. Otherwise, the wrapper uses
