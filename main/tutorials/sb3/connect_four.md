@@ -211,7 +211,7 @@ def eval_action_mask(env_id, num_games=100, render_mode=None, **env_kwargs):
 
 
 if __name__ == "__main__":
-    env_id = "classic/connect_four-v3"
+    env_id = "classic/connect_four"
 
     env_kwargs = {}
 
@@ -254,7 +254,7 @@ pytest.importorskip("sb3_contrib")
 # These environments do better than random even after the minimum number of timesteps
 EASY_ENVS = [
     "classic/texas_holdem_no_limit-v6",  # texas holdem human rendered game ends instantly, but with random actions it works fine
-    "classic/tictactoe-v3",
+    "classic/tictactoe",
     "classic/leduc_holdem-v4",
 ]
 

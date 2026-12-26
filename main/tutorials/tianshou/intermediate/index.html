@@ -524,7 +524,7 @@ tianshou==0.5.0
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_get_env</span><span class="p">():</span>
 <span class="w">    </span><span class="sd">"""This function is needed to provide callables for DummyVectorEnv."""</span>
-    <span class="k">return</span> <span class="n">PettingZooEnv</span><span class="p">(</span><span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/tictactoe-v3"</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">PettingZooEnv</span><span class="p">(</span><span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/tictactoe"</span><span class="p">))</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
