@@ -225,48 +225,79 @@ def test_uint8_image_to_float32():
     assert np.array_equal(obs, np.arange(12, dtype=np.float32).reshape(2, 2, 3))
 
 
-def test_downcast_wraps_bounds_like_supersuit():
-    """A cast that overflows the new dtype wraps, in the space and the value."""
-    env = DtypeObservationV1(WideAEC(), np.uint8)
-    env.reset(seed=0)
-
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.uint8
-    assert np.array_equal(space.low, np.array([0, 0], dtype=np.uint8))
-    assert np.array_equal(space.high, np.array([44, 44], dtype=np.uint8))  # 300 % 256
-
-    obs = env.observe("agent_0")
-    assert obs.dtype == np.uint8
-    assert np.array_equal(obs, np.array([1, 44], dtype=np.uint8))
+@pytest.mark.parametrize(
+    "inner, wrapper",
+    [(WideAEC, DtypeObservationV1), (WideParallel, DtypeObservationParallelV1)],
+)
+def test_overflowing_downcast_rejected(inner, wrapper):
+    # Casting the endpoints of [0, 300] to uint8 gives [0, 44], which
+    # excludes intermediate values such as 200 that survive the cast.
+    with pytest.raises(ValueError, match=r"agent 'agent_0'.*uint8"):
+        wrapper(inner(), np.uint8)
 
 
-def test_parallel_downcast_wraps_bounds_like_supersuit():
-    env = DtypeObservationParallelV1(WideParallel(), np.uint8)
+@pytest.mark.parametrize(
+    "dtype",
+    [np.int8, np.int16, np.int32, np.int64, np.uint8, np.uint16, np.uint32, np.uint64],
+)
+@pytest.mark.parametrize(
+    "inner, wrapper",
+    [(DummyAEC, DtypeObservationV1), (DummyParallel, DtypeObservationParallelV1)],
+)
+@pytest.mark.parametrize("low, high", [(-np.inf, np.inf), (-np.inf, 1), (0, np.inf)])
+def test_unbounded_space_rejects_integer_cast(inner, wrapper, dtype, low, high):
+    base = inner()
+    space = Box(low, high, (2,), dtype=np.float32)
+    base.observation_space = lambda agent: space
+    with (
+        np.errstate(invalid="raise"),
+        pytest.raises(ValueError, match="agent 'agent_0'"),
+    ):
+        wrapper(base, dtype)
 
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.uint8
-    assert np.array_equal(space.low, np.array([0, 0], dtype=np.uint8))
-    assert np.array_equal(space.high, np.array([44, 44], dtype=np.uint8))
 
-    obs, _ = env.reset(seed=0)
-    assert obs["agent_0"].dtype == np.uint8
-    assert np.array_equal(obs["agent_0"], np.array([1, 44], dtype=np.uint8))
+def test_unbounded_floating_cast():
+    env = DtypeObservationV1(UnboundedAEC(), np.float64)
+    env.reset()
+    assert env.observation_space("agent_0").contains(env.observe("agent_0"))
 
 
-def test_unbounded_space_cast_to_int_collapses():
-    """Casting an infinite bound to an int dtype is undefined, as in SuperSuit."""
-    with pytest.warns(RuntimeWarning, match="invalid value encountered in cast"):
-        env = DtypeObservationV1(UnboundedAEC(), np.int32)
+@pytest.mark.parametrize(
+    "space, dtype",
+    [
+        (Box(0, 2**63, (2,), dtype=np.uint64), np.int64),
+        (Box(0, float(2**63), (2,), dtype=np.float64), np.int64),
+        (Box(0, float(2**64), (2,), dtype=np.float64), np.uint64),
+        (Box(-1, 1, (2,), dtype=np.int64), np.uint64),
+    ],
+)
+def test_rejects_64_bit_overflow_without_rounding(space, dtype):
+    base = DummyAEC()
+    base.observation_space = lambda agent: space
+    with (
+        np.errstate(invalid="raise"),
+        pytest.raises(ValueError, match="agent 'agent_0'"),
+    ):
+        DtypeObservationV1(base, dtype)
 
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.int32
-    assert np.array_equal(space.low, np.array([np.iinfo(np.int32).min] * 2))
-    assert np.array_equal(space.high, np.array([np.iinfo(np.int32).min] * 2))
 
-    env.reset(seed=0)
-    assert not space.contains(env.observe("agent_0"))
-    with pytest.raises(AssertionError, match="Out of bounds observation"):
-        api_test(env, num_cycles=2)
+@pytest.mark.parametrize("dtype", [np.int64, np.uint64])
+@pytest.mark.parametrize("shape", [(2,), (0,)])
+def test_full_integer_range_and_empty_boxes(dtype, shape):
+    base = DummyAEC()
+    limits = np.iinfo(dtype)
+    space = Box(limits.min, limits.max, shape, dtype=dtype)
+    base.observation_space = lambda agent: space
+    env = DtypeObservationV1(base, dtype)
+    assert env.observation_space("agent_0") == space
+
+
+def test_fractional_bounds_truncate_toward_zero():
+    base = DummyAEC()
+    space = Box(-0.5, 255.5, (2,), dtype=np.float32)
+    base.observation_space = lambda agent: space
+    env = DtypeObservationV1(base, np.uint8)
+    assert env.observation_space("agent_0") == Box(0, 255, (2,), dtype=np.uint8)
 
 
 def test_impossible_cast_names_the_wrapper_and_agent():
