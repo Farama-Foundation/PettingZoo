@@ -486,7 +486,7 @@ their type.
 Reduces an image observation to a single channel.
 
 `"full"` converts to grayscale with the luminance weights
-[0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. `"R"`,
+[0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. `"R"`,
 `"G"` and `"B"` take the named channel and keep the input dtype. Either way
 the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 
@@ -499,7 +499,7 @@ the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W)
 Reduces an image observation to a single channel.
 
 `"full"` converts to grayscale with the luminance weights
-[0.299, 0.587, 0.114] and returns uint8 whatever the input dtype was. `"R"`,
+[0.299, 0.587, 0.114], clips the result to [0, 255] and returns uint8. `"R"`,
 `"G"` and `"B"` take the named channel and keep the input dtype. Either way
 the trailing channel axis is dropped, so an (H, W, 3) observation becomes (H, W).
 

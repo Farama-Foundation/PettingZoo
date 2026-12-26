@@ -493,10 +493,11 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_reduce</span><span class="p">(</span><span class="n">history</span><span class="p">:</span> <span class="n">deque</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-    <span class="c1"># np.array copies, so a caller never gets a handle on the stored history and</span>
-    <span class="c1"># cannot corrupt it. functools.reduce alone returns the stored frame itself</span>
-    <span class="c1"># when the history holds only one.</span>
-    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">functools</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">,</span> <span class="n">history</span><span class="p">))</span>
+    <span class="c1"># With one frame, reduce returns the stored observation itself. Otherwise</span>
+    <span class="c1"># maximum allocates a fresh result, and only scalar results need wrapping.</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">history</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">functools</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">,</span> <span class="n">history</span><span class="p">))</span>
 
 
 <div class="viewcode-block" id="MaxObservationV1">
