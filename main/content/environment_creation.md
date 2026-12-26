@@ -108,8 +108,7 @@ class raw_env(AECEnv):
     # If your spaces change over time, remove this line (disable caching).
     @functools.cache
     def action_space(self, agent):
-        # We can seed the action space to make the environment deterministic.
-        return Discrete(3, seed=self.np_random_seed)
+        return Discrete(3)
 
     def render(self):
         """
@@ -161,6 +160,9 @@ class raw_env(AECEnv):
         # Unlike gymnasium's Env, the environment is responsible for setting the random seed explicitly.
         if seed is not None:
             self.np_random, self.np_random_seed = seeding.np_random(seed)
+            # Seed the cached action spaces even if they were requested before reset.
+            for agent in self.possible_agents:
+                self.action_space(agent).seed(self.np_random_seed)
         self.agents = self.possible_agents[:]
         self.rewards = {agent: 0 for agent in self.agents}
         self._cumulative_rewards = {agent: 0 for agent in self.agents}
@@ -361,7 +363,7 @@ class parallel_env(ParallelEnv):
     # If your spaces change over time, remove this line (disable caching).
     @functools.cache
     def action_space(self, agent):
-        return Discrete(3, seed=self.np_random_seed)
+        return Discrete(3)
 
     def render(self):
         """
@@ -397,6 +399,9 @@ class parallel_env(ParallelEnv):
         """
         if seed is not None:
             self.np_random, self.np_random_seed = seeding.np_random(seed)
+            # Seed the cached action spaces even if they were requested before reset.
+            for agent in self.possible_agents:
+                self.action_space(agent).seed(self.np_random_seed)
         self.agents = self.possible_agents[:]
         self.num_moves = 0
         # the observations should be numpy arrays even if there is only one value
