@@ -13,6 +13,7 @@ from pettingzoo.test.example_envs import (
 from pettingzoo.test.state_test import test_parallel_env as check_parallel
 from pettingzoo.test.state_test import test_state as check_aec
 from pettingzoo.test.state_test import test_state_space as check_space
+from pettingzoo.utils.conversions import parallel_to_aec
 from pettingzoo.utils.env import ParallelEnv
 from pettingzoo.utils.wrappers.base import BaseWrapper
 from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
@@ -110,25 +111,30 @@ def test_state_concrete_type_can_change(initial_array):
 
 
 class MaskedStateEnv(ParallelEnv):
-    """One legal action per step, communicated only via infos."""
+    """One legal action per step, communicated via observations or infos."""
 
+    metadata = {}
+    render_mode = None
     possible_agents = ["player"]
     state_space = gymnasium.spaces.Dict({"turn": gymnasium.spaces.Discrete(3)})
 
-    def __init__(self):
-        self.actions = gymnasium.spaces.Discrete(2, seed=0)
+    def __init__(self, mask_in_obs=False):
+        self.actions = gymnasium.spaces.Discrete(2, seed=11)
+        self.mask_in_obs = mask_in_obs
 
     def action_space(self, agent):
         return self.actions
 
-    def _infos(self):
+    def _obs_and_infos(self):
         mask = np.array([1, 0] if self.turn == 0 else [0, 1], dtype=np.int8)
-        return {"player": {"action_mask": mask}}
+        if self.mask_in_obs:
+            return {"player": {"action_mask": mask}}, {"player": {}}
+        return {"player": 0}, {"player": {"action_mask": mask}}
 
     def reset(self, seed=None, options=None):
         self.agents = self.possible_agents.copy()
         self.turn = 0
-        return {"player": 0}, self._infos()
+        return self._obs_and_infos()
 
     def step(self, actions):
         assert actions == {"player": self.turn}
@@ -136,21 +142,27 @@ class MaskedStateEnv(ParallelEnv):
         done = self.turn == 2
         if done:
             self.agents = []
+        obs, infos = self._obs_and_infos()
         return (
-            {"player": 0},
+            obs,
             {"player": 0},
             {"player": done},
             {"player": False},
-            self._infos(),
+            infos,
         )
 
     def state(self):
         return {"turn": self.turn}
 
 
-def test_parallel_state_uses_current_info_mask():
-    env = MaskedStateEnv()
-    check_parallel(env)
+@pytest.mark.parametrize("mask_in_obs", [False, True])
+@pytest.mark.parametrize("parallel", [False, True])
+def test_state_uses_current_mask(mask_in_obs, parallel):
+    env = MaskedStateEnv(mask_in_obs)
+    if parallel:
+        check_parallel(env)
+    else:
+        check_aec(parallel_to_aec(env), num_cycles=3)
     assert env.turn == 2
 
 

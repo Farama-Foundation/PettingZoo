@@ -164,11 +164,18 @@ def test_state(env: AECEnv, num_cycles: int, seed: int | None = 0):
     del state_0
 
     for agent in env.agent_iter(env.num_agents * num_cycles):
-        _, _, terminated, truncated, _ = env.last(observe=False)
+        _, _, terminated, truncated, info = env.last(observe=False)
         if terminated or truncated:
             action = None
         else:
-            action = env.action_space(agent).sample()
+            obs = env.observe(agent)
+            if isinstance(obs, dict) and "action_mask" in obs:
+                action = env.action_space(agent).sample(mask=obs["action_mask"])
+            elif "action_mask" in info:
+                action = env.action_space(agent).sample(mask=info["action_mask"])
+            else:
+                action = env.action_space(agent).sample()
+            del obs
 
         env.step(action)
         _check_state(env, env.state(), state_type, state_shape)
