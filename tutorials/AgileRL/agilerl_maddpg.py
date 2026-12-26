@@ -7,7 +7,6 @@ import os
 from copy import deepcopy
 
 import numpy as np
-import supersuit as ss
 import torch
 from agilerl.algorithms.core.registry import HyperparameterConfig, RLParameter
 from agilerl.components.multi_agent_replay_buffer import MultiAgentReplayBuffer
@@ -17,6 +16,7 @@ from agilerl.vector.pz_async_vec_env import AsyncPettingZooVecEnv
 from tqdm import trange
 
 from pettingzoo import make
+from pettingzoo.utils import wrappers
 
 if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -52,16 +52,20 @@ if __name__ == "__main__":
     }
 
     num_envs = 8
-    # Define the space invaders environment as a parallel environment
-    env = make("parallel", "atari/space_invaders-v2")
 
-    # Environment processing for image based observations
-    env = ss.frame_skip_v0(env, 4)
-    env = ss.clip_reward_v0(env, lower_bound=-1, upper_bound=1)
-    env = ss.color_reduction_v0(env, mode="B")
-    env = ss.resize_v1(env, x_size=84, y_size=84)
-    env = ss.frame_stack_v1(env, 4)
-    env = AsyncPettingZooVecEnv([lambda: env for _ in range(num_envs)])
+    # Define the space invaders environment as a parallel environment
+    def make_game():
+        env = make("parallel", "atari/space_invaders-v2")
+
+        # Environment processing for image based observations
+        env = wrappers.FrameSkipParallelV1(env, 4)
+        env = wrappers.ClipRewardParallelV1(env, min_reward=-1, max_reward=1)
+        env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+        env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 4, initial="zeros")
+        return env
+
+    env = AsyncPettingZooVecEnv([make_game] * num_envs)
 
     env.reset()
 
