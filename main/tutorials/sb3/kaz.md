@@ -17,7 +17,7 @@ To follow this tutorial, you will need to install the dependencies shown below. 
 ```text
 # PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
 pettingzoo[butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
-stable-baselines3>=2.2.1
+stable-baselines3>=2.6.0
 pillow>=8.0.1
 gymnasium>=1.1.0
 ```

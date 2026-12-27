@@ -21,7 +21,7 @@ To follow this tutorial, you will need to install the dependencies shown below. 
 
 ```text
 pettingzoo[classic]>=1.27.0
-stable-baselines3>=2.0.0
+stable-baselines3>=2.4.0
 sb3-contrib>=2.0.0
 ```
 
