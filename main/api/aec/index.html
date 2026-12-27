@@ -666,6 +666,12 @@ the <cite>api_test</cite> documented in the Developer documentation on the websi
 </dl>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pettingzoo.utils.env.AECEnv.state_space">
+<span class="sig-prename descclassname"><span class="pre">AECEnv.</span></span><span class="sig-name descname"><span class="pre">state_space</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Space</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#pettingzoo.utils.env.AECEnv.state_space" title="Link to this definition">¶</a></dt>
+<dd><p>The Gymnasium space describing the global state, if the environment implements <code class="docutils literal notranslate"><span class="pre">state()</span></code>. This can be a structured space such as <code class="docutils literal notranslate"><span class="pre">Dict</span></code> or <code class="docutils literal notranslate"><span class="pre">Tuple</span></code>.</p>
+</dd></dl>
+
 </section>
 <section id="methods">
 <h2>Methods<a class="headerlink" href="#methods" title="Link to this heading">¶</a></h2>
@@ -687,6 +693,15 @@ the <cite>api_test</cite> documented in the Developer documentation on the websi
 <span class="sig-prename descclassname"><span class="pre">AECEnv.</span></span><span class="sig-name descname"><span class="pre">observe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AgentID</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ObsType</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env/#AECEnv.observe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env.AECEnv.observe" title="Link to this definition">¶</a></dt>
 <dd><p>Returns the observation an agent currently can make.</p>
 <p><cite>last()</cite> calls this function.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pettingzoo.utils.env.AECEnv.state">
+<span class="sig-prename descclassname"><span class="pre">AECEnv.</span></span><span class="sig-name descname"><span class="pre">state</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="../../_modules/pettingzoo/utils/env/#AECEnv.state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.utils.env.AECEnv.state" title="Link to this definition">¶</a></dt>
+<dd><p>Returns a global view of the environment.</p>
+<p>This optional method supports centralized training with decentralized
+execution, as in QMIX. The returned value must belong to <code class="docutils literal notranslate"><span class="pre">state_space</span></code>
+and may be structured, for example a dictionary or tuple.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -840,12 +855,14 @@ it is effectively required rather than optional.</p>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.infos"><code class="docutils literal notranslate"><span class="pre">AECEnv.infos</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.observation_spaces"><code class="docutils literal notranslate"><span class="pre">AECEnv.observation_spaces</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.action_spaces"><code class="docutils literal notranslate"><span class="pre">AECEnv.action_spaces</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.state_space"><code class="docutils literal notranslate"><span class="pre">AECEnv.state_space</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#methods">Methods</a><ul>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.step"><code class="docutils literal notranslate"><span class="pre">AECEnv.step()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.reset"><code class="docutils literal notranslate"><span class="pre">AECEnv.reset()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.observe"><code class="docutils literal notranslate"><span class="pre">AECEnv.observe()</span></code></a></li>
+<li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.state"><code class="docutils literal notranslate"><span class="pre">AECEnv.state()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.render"><code class="docutils literal notranslate"><span class="pre">AECEnv.render()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv.close"><code class="docutils literal notranslate"><span class="pre">AECEnv.close()</span></code></a></li>
 <li><a class="reference internal" href="#pettingzoo.utils.env.AECEnv._was_dead_step"><code class="docutils literal notranslate"><span class="pre">AECEnv._was_dead_step()</span></code></a></li>

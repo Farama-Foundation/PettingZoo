@@ -549,16 +549,21 @@
         <span class="k">raise</span> <span class="ne">NotImplementedError</span></div>
 
 
+<div class="viewcode-block" id="AECEnv.state">
+<a class="viewcode-back" href="../../../../api/aec/#pettingzoo.utils.env.AECEnv.state">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""State returns a global view of the environment.</span>
+<span class="w">        </span><span class="sd">"""Returns a global view of the environment.</span>
 
-<span class="sd">        It is appropriate for centralized training decentralized execution methods like QMIX</span>
+<span class="sd">        This optional method supports centralized training with decentralized</span>
+<span class="sd">        execution, as in QMIX. The returned value must belong to ``state_space``</span>
+<span class="sd">        and may be structured, for example a dictionary or tuple.</span>
 <span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
             <span class="s2">"state() method has not been implemented in the environment </span><span class="si">{}</span><span class="s2">."</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
             <span class="p">)</span>
-        <span class="p">)</span>
+        <span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="AECEnv.close">
 <a class="viewcode-back" href="../../../../api/aec/#pettingzoo.utils.env.AECEnv.close">[docs]</a>
@@ -846,10 +851,11 @@
 <div class="viewcode-block" id="ParallelEnv.state">
 <a class="viewcode-back" href="../../../../api/parallel/#pettingzoo.utils.env.ParallelEnv.state">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Returns the state.</span>
+<span class="w">        </span><span class="sd">"""Returns a global view of the environment.</span>
 
-<span class="sd">        State returns a global view of the environment appropriate for</span>
-<span class="sd">        centralized training decentralized execution methods like QMIX</span>
+<span class="sd">        This optional method supports centralized training with decentralized</span>
+<span class="sd">        execution, as in QMIX. The returned value must belong to ``state_space``</span>
+<span class="sd">        and may be structured, for example a dictionary or tuple.</span>
 <span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
             <span class="s2">"state() method has not been implemented in the environment </span><span class="si">{}</span><span class="s2">."</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>

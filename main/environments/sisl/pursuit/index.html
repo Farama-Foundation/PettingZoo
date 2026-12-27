@@ -644,8 +644,10 @@ and <cite>‘ansi’</cite> which returns the strings printed (specific to class
 <dl class="py method">
 <dt class="sig sig-object py" id="pettingzoo.sisl.pursuit.pursuit.raw_env.state">
 <span class="sig-name descname"><span class="pre">state</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pettingzoo/sisl/pursuit/pursuit/#raw_env.state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pettingzoo.sisl.pursuit.pursuit.raw_env.state" title="Link to this definition">¶</a></dt>
-<dd><p>State returns a global view of the environment.</p>
-<p>It is appropriate for centralized training decentralized execution methods like QMIX</p>
+<dd><p>Returns a global view of the environment.</p>
+<p>This optional method supports centralized training with decentralized
+execution, as in QMIX. The returned value must belong to <code class="docutils literal notranslate"><span class="pre">state_space</span></code>
+and may be structured, for example a dictionary or tuple.</p>
 </dd></dl>
 
 <dl class="py method">

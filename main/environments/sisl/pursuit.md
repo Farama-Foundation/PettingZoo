@@ -182,9 +182,11 @@ Resets the environment to a starting state.
 
 #### state()
 
-State returns a global view of the environment.
+Returns a global view of the environment.
 
-It is appropriate for centralized training decentralized execution methods like QMIX
+This optional method supports centralized training with decentralized
+execution, as in QMIX. The returned value must belong to `state_space`
+and may be structured, for example a dictionary or tuple.
 
 #### step(action)
 

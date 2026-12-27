@@ -191,6 +191,10 @@ Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to 
 * **Type:**
   Dict[AgentID, gymnasium.spaces.Space]
 
+#### AECEnv.state_space *: Space[Any]*
+
+The Gymnasium space describing the global state, if the environment implements `state()`. This can be a structured space such as `Dict` or `Tuple`.
+
 ## Methods
 
 #### AECEnv.step(action: ActionType) → None
@@ -208,6 +212,14 @@ Resets the environment to a starting state.
 Returns the observation an agent currently can make.
 
 last() calls this function.
+
+#### AECEnv.state() → Any
+
+Returns a global view of the environment.
+
+This optional method supports centralized training with decentralized
+execution, as in QMIX. The returned value must belong to `state_space`
+and may be structured, for example a dictionary or tuple.
 
 #### AECEnv.render() → None | ndarray | str | list[Any]
 

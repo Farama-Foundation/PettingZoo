@@ -98,6 +98,10 @@ Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to 
 * **Type:**
   Dict[AgentID, gym.spaces.Space]
 
+#### state_space
+
+The Gymnasium space describing the global state, if the environment implements `state()`. This can be a structured space such as `Dict` or `Tuple`.
+
 #### step(actions: dict[AgentID, ActionType]) → tuple[dict[AgentID, ObsType], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
 
 Receives a dictionary of actions keyed by the agent name.
@@ -129,10 +133,11 @@ or any other resources that should be released.
 
 #### state() → Any
 
-Returns the state.
+Returns a global view of the environment.
 
-State returns a global view of the environment appropriate for
-centralized training decentralized execution methods like QMIX
+This optional method supports centralized training with decentralized
+execution, as in QMIX. The returned value must belong to `state_space`
+and may be structured, for example a dictionary or tuple.
 
 #### observation_space(agent: AgentID) → Space[ObsType]
 
