@@ -41,7 +41,7 @@ The script binds `cooperative_pong_v7` if it is present and falls back to `v6`, 
 ```text
 pettingzoo[butterfly]>=1.27.0
 imageio>=2.31.0
-numpy>=1.24.0
+numpy>=2.0
 ```
 
 ## Reproducing

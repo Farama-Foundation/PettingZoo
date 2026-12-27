@@ -9,7 +9,7 @@ It extends the code from [Training Agents](intermediate.md) to add CLI (using [a
 To follow this tutorial, you will need to install the dependencies shown below. It is recommended to use a newly-created virtual environment to avoid dependency conflicts.
 
 ```text
-numpy<2.0.0
+numpy>=2.0
 pettingzoo>=1.27.0
 pygame-ce>=2.3.0
 packaging>=21.3
