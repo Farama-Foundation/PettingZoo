@@ -541,10 +541,10 @@ tensorflow-probability&gt;=0.19.0
     <span class="c1"># function that outputs the environment you wish to register.</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">env_creator</span><span class="p">():</span>
-        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/leduc_holdem-v4"</span><span class="p">)</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/leduc_holdem"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">env</span>
 
-    <span class="n">env_name</span> <span class="o">=</span> <span class="s2">"leduc_holdem_v4"</span>
+    <span class="n">env_name</span> <span class="o">=</span> <span class="s2">"leduc_holdem_v5"</span>
     <span class="n">register_env</span><span class="p">(</span><span class="n">env_name</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">config</span><span class="p">:</span> <span class="n">PettingZooEnv</span><span class="p">(</span><span class="n">env_creator</span><span class="p">()))</span>
 
     <span class="n">test_env</span> <span class="o">=</span> <span class="n">PettingZooEnv</span><span class="p">(</span><span class="n">env_creator</span><span class="p">())</span>
@@ -641,12 +641,12 @@ tensorflow-probability&gt;=0.19.0
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">env_creator</span><span class="p">():</span>
-    <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/leduc_holdem-v4"</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">make</span><span class="p">(</span><span class="s2">"aec"</span><span class="p">,</span> <span class="s2">"classic/leduc_holdem"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">env</span>
 
 
 <span class="n">env</span> <span class="o">=</span> <span class="n">env_creator</span><span class="p">()</span>
-<span class="n">env_name</span> <span class="o">=</span> <span class="s2">"leduc_holdem_v4"</span>
+<span class="n">env_name</span> <span class="o">=</span> <span class="s2">"leduc_holdem_v5"</span>
 <span class="n">register_env</span><span class="p">(</span><span class="n">env_name</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">config</span><span class="p">:</span> <span class="n">PettingZooEnv</span><span class="p">(</span><span class="n">env_creator</span><span class="p">()))</span>
 
 

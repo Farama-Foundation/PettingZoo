@@ -692,15 +692,15 @@ sb3-contrib&gt;=2.0.0
 
 <span class="c1"># These environments do better than random even after the minimum number of timesteps</span>
 <span class="n">EASY_ENVS</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s2">"classic/texas_holdem_no_limit-v6"</span><span class="p">,</span>  <span class="c1"># texas holdem human rendered game ends instantly, but with random actions it works fine</span>
+    <span class="s2">"classic/texas_holdem_no_limit"</span><span class="p">,</span>  <span class="c1"># texas holdem human rendered game ends instantly, but with random actions it works fine</span>
     <span class="s2">"classic/tictactoe"</span><span class="p">,</span>
-    <span class="s2">"classic/leduc_holdem-v4"</span><span class="p">,</span>
+    <span class="s2">"classic/leduc_holdem"</span><span class="p">,</span>
 <span class="p">]</span>
 
 <span class="c1"># More difficult environments which will likely take more training time</span>
 <span class="n">MEDIUM_ENVS</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"classic/hanabi-v5"</span><span class="p">,</span>  <span class="c1"># even with 10x as many steps, total score seems to always be tied between the two agents</span>
-    <span class="s2">"classic/texas_holdem-v4"</span><span class="p">,</span>  <span class="c1"># this performs poorly with updates to SB3 wrapper</span>
+    <span class="s2">"classic/texas_holdem"</span><span class="p">,</span>  <span class="c1"># this performs poorly with updates to SB3 wrapper</span>
     <span class="s2">"classic/chess-v7"</span><span class="p">,</span>  <span class="c1"># difficult to train because games take so long, performance varies heavily</span>
 <span class="p">]</span>
 

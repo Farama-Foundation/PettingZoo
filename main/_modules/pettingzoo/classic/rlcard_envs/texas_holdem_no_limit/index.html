@@ -441,7 +441,7 @@
 
 <span class="sd">This environment is part of the &lt;a href='..'&gt;classic environments&lt;/a&gt;. Please read that page first for general information.</span>
 
-<span class="sd">| Creation           | `make("aec", "classic/texas_holdem_no_limit-v6")`         |</span>
+<span class="sd">| Creation           | `make("aec", "classic/texas_holdem_no_limit-v7")`         |</span>
 <span class="sd">|--------------------|-----------------------------------------------------------|</span>
 <span class="sd">| Actions            | Discrete                                                  |</span>
 <span class="sd">| Parallel API       | Yes                                                       |</span>
@@ -463,7 +463,7 @@
 <span class="sd">```python</span>
 <span class="sd">from pettingzoo import make</span>
 
-<span class="sd">make("aec", "classic/texas_holdem_no_limit-v6", num_players=2)</span>
+<span class="sd">make("aec", "classic/texas_holdem_no_limit-v7", num_players=2)</span>
 <span class="sd">```</span>
 
 <span class="sd">`num_players`: Sets the number of players in the game. Minimum is 2.</span>
@@ -496,8 +496,7 @@
 
 <span class="sd">#### Legal Actions Mask</span>
 
-<span class="sd">The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one</span>
-<span class="sd">whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.</span>
+<span class="sd">The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the hand ends, all agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.</span>
 
 <span class="sd">### Action Space</span>
 
@@ -517,6 +516,7 @@
 
 <span class="sd">### Version History</span>
 
+<span class="sd">* v7: Return an all-zero action mask for waiting agents and after the hand ends.</span>
 <span class="sd">* v6: Upgrade to RLCard 1.0.5, fixes to the action space as ACPC (1.12.0)</span>
 <span class="sd">* v5: Upgrade to RLCard 1.0.4, fixes to rewards with greater than 2 players (1.11.1)</span>
 <span class="sd">* v4: Upgrade to RLCard 1.0.3 (1.11.0)</span>
@@ -553,7 +553,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">raw_env</span><span class="p">(</span><span class="n">TexasHoldem</span><span class="p">,</span> <span class="n">EzPickle</span><span class="p">):</span>
     <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"render_modes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"rgb_array"</span><span class="p">],</span>
-        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"texas_holdem_no_limit_v6"</span><span class="p">,</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"texas_holdem_no_limit_v7"</span><span class="p">,</span>
         <span class="s2">"is_parallelizable"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"render_fps"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
     <span class="p">}</span>

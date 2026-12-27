@@ -4,7 +4,7 @@
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/texas_holdem-v4")`   |
+| Creation           | `make("aec", "classic/texas_holdem-v5")`   |
 |--------------------|--------------------------------------------|
 | Actions            | Discrete                                   |
 | Parallel API       | Yes                                        |
@@ -21,7 +21,7 @@ This environment is part of the <a href='..'>classic environments</a>. Please re
 ```python
 from pettingzoo import make
 
-make("aec", "classic/texas_holdem-v4", num_players=2)
+make("aec", "classic/texas_holdem-v5", num_players=2)
 ```
 
 `num_players`: Sets the number of players in the game. Minimum is 2.
@@ -49,8 +49,7 @@ The main observation space is a vector of 72 boolean integers. The first 52 entr
 
 #### Legal Actions Mask
 
-The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the hand ends, all agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 ### Action Space
 
@@ -69,6 +68,7 @@ whose turn it is. Taking an illegal move ends the game with a reward of -1 for t
 
 ### Version History
 
+* v5: Return an all-zero action mask for waiting agents and after the hand ends.
 * v4: Upgrade to RLCard 1.0.3 (1.11.0)
 * v3: Fixed bug in arbitrary calls to observe() (1.8.0)
 * v2: Bumped RLCard version, bug fixes, legal action mask in observation replaced illegal move list in infos (1.5.0)
@@ -82,7 +82,7 @@ whose turn it is. Taking an illegal move ends the game with a reward of -1 for t
 ```python
 from pettingzoo import make
 
-env = make("aec", "classic/texas_holdem-v4", render_mode="human")
+env = make("aec", "classic/texas_holdem-v5", render_mode="human")
 env.reset(seed=42)
 
 for agent in env.agent_iter():
