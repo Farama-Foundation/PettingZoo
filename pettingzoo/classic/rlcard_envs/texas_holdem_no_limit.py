@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/texas_holdem_no_limit-v6")`         |
+| Creation           | `make("aec", "classic/texas_holdem_no_limit-v7")`         |
 |--------------------|-----------------------------------------------------------|
 | Actions            | Discrete                                                  |
 | Parallel API       | Yes                                                       |
@@ -30,7 +30,7 @@ Our implementation wraps [RLCard](http://rlcard.org/games.html#no-limit-texas-ho
 ```python
 from pettingzoo import make
 
-make("aec", "classic/texas_holdem_no_limit-v6", num_players=2)
+make("aec", "classic/texas_holdem_no_limit-v7", num_players=2)
 ```
 
 `num_players`: Sets the number of players in the game. Minimum is 2.
@@ -63,8 +63,7 @@ The main observation space is similar to Texas Hold'em. The first 52 entries rep
 
 #### Legal Actions Mask
 
-The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. Only the current agent can have legal moves. After the hand ends, all agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 ### Action Space
 
@@ -84,6 +83,7 @@ whose turn it is. Taking an illegal move ends the game with a reward of -1 for t
 
 ### Version History
 
+* v7: Return an all-zero action mask for waiting agents and after the hand ends.
 * v6: Upgrade to RLCard 1.0.5, fixes to the action space as ACPC (1.12.0)
 * v5: Upgrade to RLCard 1.0.4, fixes to rewards with greater than 2 players (1.11.1)
 * v4: Upgrade to RLCard 1.0.3 (1.11.0)
@@ -115,7 +115,7 @@ def env(**kwargs):
 class raw_env(TexasHoldem, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "texas_holdem_no_limit_v6",
+        "name": "texas_holdem_no_limit_v7",
         "is_parallelizable": False,
         "render_fps": 1,
     }

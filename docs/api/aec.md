@@ -190,6 +190,10 @@ Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
     Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
     :type: Dict[AgentID, gymnasium.spaces.Space]
+
+.. autoattribute:: AECEnv.state_space
+
+    The Gymnasium space describing the global state, if the environment implements ``state()``. This can be a structured space such as ``Dict`` or ``Tuple``.
 ```
 
 ## Methods
@@ -198,6 +202,7 @@ Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 .. automethod:: AECEnv.step
 .. automethod:: AECEnv.reset
 .. automethod:: AECEnv.observe
+.. automethod:: AECEnv.state
 .. automethod:: AECEnv.render
 .. automethod:: AECEnv.close
 .. automethod:: AECEnv._was_dead_step

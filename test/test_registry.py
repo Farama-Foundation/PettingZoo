@@ -77,8 +77,8 @@ class TestNormalizeEnvId:
 
     def test_internal_underscore_in_name_is_preserved(self):
         assert (
-            _normalize_env_id("classic/texas_holdem_no_limit_v6")
-            == "classic/texas_holdem_no_limit-v6"
+            _normalize_env_id("classic/texas_holdem_no_limit_v7")
+            == "classic/texas_holdem_no_limit-v7"
         )
 
     def test_non_version_suffix_is_preserved(self):

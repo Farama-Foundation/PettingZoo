@@ -23,6 +23,22 @@ def _cast_space(
         f"{wrapper} only supports Box observation spaces, "
         f"agent {agent!r} has a {type(space).__name__}."
     )
+    if np.issubdtype(dtype, np.integer) and space.low.size:
+        # Check before casting: numpy leaves the cast of an infinity undefined and
+        # wraps finite overflow. ``int()`` truncates toward zero, as the cast does,
+        # and compares 64-bit limits without rounding them.
+        low, high = np.min(space.low), np.max(space.high)
+        limits = np.iinfo(dtype)
+        if not (
+            np.isfinite(low)
+            and np.isfinite(high)
+            and limits.min <= int(low)
+            and int(high) <= limits.max
+        ):
+            raise ValueError(
+                f"{wrapper} cannot cast agent {agent!r}'s observation space "
+                f"{space} to {dtype}: the bounds must be finite and fit the dtype."
+            )
     try:
         return Box(
             low=space.low.astype(dtype),
@@ -70,10 +86,10 @@ class DtypeObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     with the old bounds put through the same cast. Every space in
     ``possible_agents`` is built and checked when the wrapper is created.
 
-    Bounds that do not fit the new dtype wrap around, and casting an infinite
-    bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
-    an integer dtype collapses to a single point that will not contain the
-    observations. Both match SuperSuit's ``dtype_v0``.
+    Casting to an integer dtype truncates toward zero, and raises ``ValueError``
+    if a bound is infinite or does not fit the dtype. This differs from
+    SuperSuit's ``dtype_v0``, which could return a space that excluded valid
+    observations. Use a floating dtype for unbounded spaces.
 
     :param env: The AEC environment to wrap.
     :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.
@@ -131,10 +147,10 @@ class DtypeObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]):
     with the old bounds put through the same cast. Every space in
     ``possible_agents`` is built and checked when the wrapper is created.
 
-    Bounds that do not fit the new dtype wrap around, and casting an infinite
-    bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
-    an integer dtype collapses to a single point that will not contain the
-    observations. Both match SuperSuit's ``dtype_v0``.
+    Casting to an integer dtype truncates toward zero, and raises ``ValueError``
+    if a bound is infinite or does not fit the dtype. This differs from
+    SuperSuit's ``dtype_v0``, which could return a space that excluded valid
+    observations. Use a floating dtype for unbounded spaces.
 
     :param env: The parallel environment to wrap.
     :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.
