@@ -815,8 +815,9 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         return None
 
     def close(self) -> None:
-        """Close the screen, if open."""
-        pygame.quit()
+        """Close the pygame window, if open."""
+        if self.render_mode == "human":
+            pygame.display.quit()
 
     def _check_zombie_escape(self) -> bool:
         """Return True if Zombies won by reaching the end."""

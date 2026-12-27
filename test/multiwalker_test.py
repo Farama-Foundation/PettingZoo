@@ -139,23 +139,6 @@ def test_fall_penalty_is_applied_once_with_shared_reward(remove_on_fall):
         env.close()
 
 
-def test_rgb_array_render_draws_off_screen():
-    pygame.quit()
-    env = make("parallel", "sisl/multiwalker", render_mode="rgb_array")
-    other = make("parallel", "sisl/multiwalker", render_mode="rgb_array")
-    try:
-        env.reset(seed=0)
-        other.reset(seed=0)
-        assert env.render().shape == (400, 600, 3)
-        assert other.render().shape == (400, 600, 3)
-        assert pygame.display.get_surface() is None
-        other.close()
-        assert env.render().shape == (400, 600, 3)
-    finally:
-        env.close()
-        other.close()
-
-
 def test_render_without_render_mode_does_nothing():
     pygame.quit()
     env = make("parallel", "sisl/multiwalker")

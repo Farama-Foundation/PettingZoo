@@ -306,7 +306,7 @@ class ParallelAtariEnv(ParallelEnv[AgentID, ObsType, ActionType], EzPickle):
 
     def close(self) -> None:
         if self._screen is not None:
-            pygame.quit()
+            pygame.display.quit()
             self._screen = None
 
     def clone_state(self) -> StateType:

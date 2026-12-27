@@ -309,7 +309,8 @@ class CooperativePong:
     def close(self) -> None:
         """Close the pygame window, if open."""
         if self.screen is not None:
-            pygame.quit()
+            if self.render_mode == "human":
+                pygame.display.quit()
             self.screen = None
 
     def render(self) -> npt.NDArray[np.integer] | None:
