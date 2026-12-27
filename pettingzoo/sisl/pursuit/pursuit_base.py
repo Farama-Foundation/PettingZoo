@@ -179,7 +179,9 @@ class Pursuit:
 
     def close(self):
         if self.screen is not None:
-            pygame.quit()
+            # close only this window, other environments may still use pygame
+            if self.screen is pygame.display.get_surface():
+                pygame.display.quit()
             self.screen = None
 
     #################################################################
