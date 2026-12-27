@@ -6,7 +6,7 @@ from gymnasium import spaces
 
 from pettingzoo import AECEnv, ParallelEnv
 from pettingzoo.butterfly import pistonball_v7
-from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v4
+from pettingzoo.classic import texas_holdem_no_limit_v7, tictactoe_v4
 from pettingzoo.test import api_test
 from pettingzoo.utils.conversions import (
     aec_to_parallel,
@@ -35,7 +35,7 @@ def test_multi_episode_env_wrapper(num_episodes: int) -> None:
     Args:
         num_episodes: number of episodes to run the MultiEpisodeEnv
     """
-    env = texas_holdem_no_limit_v6.env(num_players=3)
+    env = texas_holdem_no_limit_v7.env(num_players=3)
     env = MultiEpisodeEnv(env, num_episodes=num_episodes)
     env.reset(seed=42)
 
@@ -323,7 +323,7 @@ def test_multi_episode_env_wrapper_seeds_every_episode(seed: int) -> None:
     Args:
         seed: seed passed to the first reset
     """
-    inner = _RecordSeeds(texas_holdem_no_limit_v6.env(num_players=3))
+    inner = _RecordSeeds(texas_holdem_no_limit_v7.env(num_players=3))
     env = MultiEpisodeEnv(inner, num_episodes=3)
     env.reset(seed=seed)
 

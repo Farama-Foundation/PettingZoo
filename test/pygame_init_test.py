@@ -13,9 +13,9 @@ from pettingzoo.classic import (
     chess_v7,
     connect_four_v4,
     go_v6,
-    leduc_holdem_v4,
+    leduc_holdem_v5,
     rps_v2,
-    texas_holdem_v4,
+    texas_holdem_v5,
     tictactoe_v4,
 )
 from pettingzoo.sisl import multiwalker_v11, pursuit_v6
@@ -27,9 +27,9 @@ pygame_envs = [
     chess_v7,
     connect_four_v4,
     go_v6,
-    leduc_holdem_v4,
+    leduc_holdem_v5,
     rps_v2,
-    texas_holdem_v4,
+    texas_holdem_v5,
     tictactoe_v4,
     multiwalker_v11,
     pursuit_v6,

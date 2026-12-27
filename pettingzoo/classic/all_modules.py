@@ -5,10 +5,10 @@ from pettingzoo.classic import (
     connect_four_v4,
     go_v6,
     hanabi_v5,
-    leduc_holdem_v4,
+    leduc_holdem_v5,
     rps_v2,
-    texas_holdem_no_limit_v6,
-    texas_holdem_v4,
+    texas_holdem_no_limit_v7,
+    texas_holdem_v5,
     tictactoe_v4,
 )
 
@@ -17,9 +17,9 @@ classic_environments = {
     "classic/rps_v2": rps_v2,
     "classic/connect_four_v4": connect_four_v4,
     "classic/tictactoe_v4": tictactoe_v4,
-    "classic/leduc_holdem_v4": leduc_holdem_v4,
-    "classic/texas_holdem_v4": texas_holdem_v4,
-    "classic/texas_holdem_no_limit_v6": texas_holdem_no_limit_v6,
+    "classic/leduc_holdem_v5": leduc_holdem_v5,
+    "classic/texas_holdem_v5": texas_holdem_v5,
+    "classic/texas_holdem_no_limit_v7": texas_holdem_no_limit_v7,
     "classic/go_v6": go_v6,
 }
 

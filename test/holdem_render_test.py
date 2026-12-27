@@ -9,9 +9,9 @@ from pettingzoo.classic.rlcard_envs.rlcard_utils import _card, _sprite, draw_tab
 @pytest.mark.parametrize(
     "game_id,width",
     [
-        ("classic/leduc_holdem-v4", 220),
-        ("classic/texas_holdem-v4", 260),
-        ("classic/texas_holdem_no_limit-v6", 260),
+        ("classic/leduc_holdem-v5", 220),
+        ("classic/texas_holdem-v5", 260),
+        ("classic/texas_holdem_no_limit-v7", 260),
     ],
 )
 def test_holdem_render(game_id, width):
@@ -51,7 +51,7 @@ def test_holdem_deck():
 
 
 @pytest.mark.parametrize(
-    "game_id", ["classic/texas_holdem-v4", "classic/texas_holdem_no_limit-v6"]
+    "game_id", ["classic/texas_holdem-v5", "classic/texas_holdem_no_limit-v7"]
 )
 def test_holdem_three_players(game_id):
     env = make(
@@ -68,7 +68,7 @@ def test_holdem_three_players(game_id):
 
 def test_no_limit_all_in():
     env = make(
-        "aec", "classic/texas_holdem_no_limit-v6", render_mode="rgb_array"
+        "aec", "classic/texas_holdem_no_limit-v7", render_mode="rgb_array"
     ).unwrapped
     try:
         env.reset(seed=42)
@@ -88,7 +88,7 @@ def test_no_limit_all_in():
 
 
 def test_fold_keeps_opponent_hidden():
-    env = make("aec", "classic/texas_holdem-v4", render_mode="rgb_array")
+    env = make("aec", "classic/texas_holdem-v5", render_mode="rgb_array")
     try:
         env.reset(seed=42)
         before = env.render()
