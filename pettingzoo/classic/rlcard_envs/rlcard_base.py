@@ -93,11 +93,15 @@ class RLCardBase(AECEnv):
         obs = self.env.get_state(self._name_to_int(agent))
         observation = obs["obs"].astype(self._dtype)
 
-        # Only the agent whose turn it is has legal moves.
-        legal_moves = self.next_legal_moves if agent == self.agent_selection else []
         action_mask = np.zeros(self.env.num_actions, "int8")
-        for i in legal_moves:
-            action_mask[i] = 1
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
+            for i in self.next_legal_moves:
+                action_mask[i] = 1
 
         return {"observation": observation, "action_mask": action_mask}
 
