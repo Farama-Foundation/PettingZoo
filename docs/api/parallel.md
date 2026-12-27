@@ -94,6 +94,10 @@ shows a working environment that supplies masks in dictionary observations.
 
         :type: Dict[AgentID, gym.spaces.Space]
 
+    .. py:attribute:: state_space
+
+        The Gymnasium space describing the global state, if the environment implements ``state()``. This can be a structured space such as ``Dict`` or ``Tuple``.
+
     .. automethod:: step
     .. automethod:: reset
     .. automethod:: render
