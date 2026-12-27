@@ -34,6 +34,20 @@ def test_parallel_clips_each_agents_box_without_mutating_input(caplog):
     assert env.action_space("agent_1") is inner.action_space("agent_1")
 
 
+@pytest.mark.parametrize("env_type", [DummyAEC, DummyParallel])
+def test_clipped_action_belongs_to_box_after_float64_noise(env_type):
+    inner = env_type()
+    env = ClipOutOfBoundsWrapper(inner)
+    env.reset()
+    action = np.array([1.2, -0.5, 0.25], dtype=np.float64)
+    env.step({"agent_0": action} if env_type is DummyParallel else action)
+
+    received = inner.received["agent_0"]
+    assert inner.action_space("agent_0").contains(received)
+    np.testing.assert_array_equal(received, [1.0, -0.5, 0.25])
+    assert action[0] == 1.2
+
+
 def test_parallel_keeps_in_range_actions_unchanged(caplog):
     inner = DummyParallel()
     env = ClipOutOfBoundsWrapper(inner)
