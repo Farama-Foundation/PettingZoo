@@ -1,5 +1,6 @@
 """A flat paddle."""
 
+import math
 from enum import Enum
 from typing import Literal
 
@@ -95,75 +96,65 @@ class Paddle(pygame.sprite.Sprite):
                 rect.move_ip(movepos)
 
     def process_collision(
-        self, b_rect: pygame.Rect, b_speed: list[float]
+        self,
+        b_rect: pygame.Rect,
+        b_speed: list[float],
+        *,
+        position: list[float] | None = None,
     ) -> tuple[bool, pygame.Rect, list[float]]:
-        """Process a collision.
+        """Reflect a ball overlapping the paddle at the end of a step.
 
-        If a collision happens, a new speed and position rect
-        will be returned. If there is no collision, the speed
-        and rect are returned unchanged.
-
-        Args:
-            b_rect: the ball's Rect object, giving its position
-            b_speed: the ball's x,y speed components
-
-        Returns:
-            A tuple giving the following:
-              True if the ball collided with paddle
-              the ball's new Rect object, giving its position
-              the ball's new x,y speed components
+        The optional position is the unrounded top-left corner. Keep it in
+        sync with the display rectangle so fractional motion survives a hit.
         """
-        # this is reversed to work properly for the subclass CakePaddle
-        # where rects are the end are in front of rects at the beginning
+        if position is None:
+            position = [float(b_rect.x), float(b_rect.y)]
+        x, y = position
+        # Test the front tiers of the cake paddle first.
         for rect in reversed(self.rects):
-            if rect.colliderect(b_rect):
-                return self._process_collision_with_rect(rect, b_rect, b_speed)
-
-        # report no collisions found
+            if (
+                rect.left - b_rect.width < x < rect.right
+                and rect.top - b_rect.height < y < rect.bottom
+            ):
+                self._reflect(rect, b_rect, position, b_speed)
+                b_rect.topleft = (round(position[0]), round(position[1]))
+                return True, b_rect, b_speed
         return False, b_rect, b_speed
 
-    def _process_collision_with_rect(
-        self, rect: pygame.Rect, b_rect: pygame.Rect, b_speed: list[float]
-    ) -> tuple[bool, pygame.Rect, list[float]]:
-        """Apply a collision with part of the paddle.
+    def _reflect(
+        self,
+        rect: pygame.Rect,
+        ball: pygame.Rect,
+        position: list[float],
+        speed: list[float],
+    ) -> None:
+        """Find the face crossed on entry and reflect only its normal component."""
+        # Signed distances back to the exposed faces, measured from the
+        # ball's final top-left corner. The back of the paddle is off court.
+        x, y = position
+        if self._side == PaddleLocation.PADDLE_LEFT:
+            side = rect.right - x
+        else:
+            side = rect.left - ball.width - x
+        faces = ((0, side), (1, rect.top - ball.height - y), (1, rect.bottom - y))
 
-        A new speed and position of the ball is calculated based on the details
-        of the collision.
-
-        Args:
-            rect: the rect for the part of the paddle to check
-            b_rect: the ball's Rect object, giving its position
-            b_speed: the ball's x,y speed components
-
-        Returns:
-            A tuple giving the following:
-              True if the ball collided with the rect
-              the ball's new Rect object, giving its position
-              the ball's new x,y speed components
-        """
-        # handle collision from left or right
-        if self._side == PaddleLocation.PADDLE_LEFT and b_rect.left < rect.right:
-            b_rect.left = rect.right
-            if b_speed[0] < 0:
-                b_speed[0] *= -1
-        elif self._side == PaddleLocation.PADDLE_RIGHT and b_rect.right > rect.left:
-            b_rect.right = rect.left
-            if b_speed[0] > 0:
-                b_speed[0] *= -1
-        # handle collision from top
-        if (
-            b_rect.bottom > rect.top
-            and b_rect.top - b_speed[1] < rect.top
-            and b_speed[1] > 0
-        ):
-            b_rect.bottom = rect.top
-            b_speed[1] *= -1
-        # handle collision from bottom
-        elif (
-            b_rect.top < rect.bottom
-            and b_rect.bottom - b_speed[1] > rect.bottom
-            and b_speed[1] < 0
-        ):
-            b_rect.top = rect.bottom - 1
-            b_speed[1] *= -1
-        return True, b_rect, b_speed
+        # Rewind from the end of the step. The first boundary reached is the
+        # one the ball entered through. A true corner hit crosses both at once.
+        crossings = [
+            (-offset / speed[axis], axis, offset)
+            for axis, offset in faces
+            if speed[axis] * offset < 0 and abs(offset) <= abs(speed[axis])
+        ]
+        if crossings:
+            elapsed = min(crossings)[0]
+            for time, axis, offset in crossings:
+                if math.isclose(time, elapsed):
+                    position[axis] += 2 * offset
+                    speed[axis] *= -1
+        else:
+            # A moving paddle can cover the ball before it takes its step.
+            # Separate at the nearest face without reversing an outgoing ball.
+            axis, offset = min(faces, key=lambda face: abs(face[1]))
+            position[axis] += offset
+            if speed[axis] * offset < 0:
+                speed[axis] *= -1

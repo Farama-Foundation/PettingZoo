@@ -1,4 +1,5 @@
-pettingzoo[butterfly]>=1.27.0
-stable-baselines3>=2.0.0
-supersuit>=3.9.0
+# PettingZoo 1.28.0 predates the native training APIs. Use this checkout until the next release.
+pettingzoo[butterfly] @ git+https://github.com/Farama-Foundation/PettingZoo.git@3f82c6975ca1067b9e7837af3fa4ed5e2e3d68b3
+stable-baselines3>=2.2.1
 pillow>=8.0.1
+gymnasium>=1.1.0

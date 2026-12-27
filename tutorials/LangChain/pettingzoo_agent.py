@@ -12,6 +12,5 @@ class PettingZooAgent(GymnasiumAgent):
         super().__init__(model, env)
         self.name = name
 
-    def random_action(self):
-        action = self.env.action_space(self.name).sample()
-        return action
+    def action_space(self):
+        return self.env.action_space(self.name)

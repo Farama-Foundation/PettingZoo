@@ -1,12 +1,23 @@
+import gymnasium
 import numpy as np
+import pygame
 import rlcard
 from gymnasium import spaces
 
 from pettingzoo import AECEnv
+from pettingzoo.classic.rlcard_envs.rlcard_utils import draw_table
 
 
 class RLCardBase(AECEnv):
-    def __init__(self, name: str, num_players: int, obs_shape: tuple):
+    def __init__(
+        self,
+        name: str,
+        num_players: int,
+        obs_shape: tuple[int, ...],
+        render_mode: str | None,
+        screen_height: int | None,
+        caption: str,
+    ):
         super().__init__()
         self.name = name
         self.num_players = num_players
@@ -17,6 +28,9 @@ class RLCardBase(AECEnv):
         }
 
         self.env = rlcard.make(name, config)
+        self.render_mode = render_mode
+        self.screen_height = 1000 if screen_height is None else screen_height
+        self.caption = caption
         self.screen = None
         if not hasattr(self, "agents"):
             self.agents = [f"player_{i}" for i in range(num_players)]
@@ -137,7 +151,37 @@ class RLCardBase(AECEnv):
         self._last_obs = obs["obs"]
 
     def render(self):
-        raise NotImplementedError
+        if self.render_mode is None:
+            gymnasium.logger.warn(
+                "You are calling render method without specifying any render mode."
+            )
+            return None
+
+        if self.screen is None:
+            height = self.screen_height
+            columns = (self.num_players + 1) // 2
+            width = int(
+                height * 0.05
+                + columns * (height * (0.5 if self.name == "leduc-holdem" else 0.6))
+            )
+            if self.render_mode == "human":
+                pygame.display.init()
+                self.screen = pygame.display.set_mode((width, height))
+                pygame.display.set_caption(self.caption)
+                self.clock = pygame.time.Clock()
+            else:
+                self.screen = pygame.Surface((width, height))
+
+        table = draw_table(self.env.game)
+        pygame.transform.scale(table, self.screen.get_size(), self.screen)
+        if self.render_mode == "human":
+            pygame.display.update()
+            self.clock.tick(self.metadata["render_fps"])
+            return None
+
+        return pygame.surfarray.array3d(self.screen).transpose(1, 0, 2)
 
     def close(self):
-        pass
+        if self.render_mode == "human" and self.screen is not None:
+            pygame.display.quit()
+        self.screen = None

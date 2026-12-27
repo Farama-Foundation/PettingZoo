@@ -521,6 +521,9 @@ class raw_env(AECEnv, EzPickle):
                 colors=self._config["colors"],
                 ranks=self._config["ranks"],
                 players=self._config["players"],
+                hand_size=self._config["hand_size"],
+                max_info=self._config["max_information_tokens"],
+                max_life=self._config["max_life_tokens"],
             )
         if self.screen is None:
             if self.render_mode == "human":
@@ -537,11 +540,7 @@ class raw_env(AECEnv, EzPickle):
                 )
 
         data = parse_hanabi_state(state_string)
-        board = self._renderer.draw(
-            data,
-            max_info=self._config["max_information_tokens"],
-            max_life=self._config["max_life_tokens"],
-        )
+        board = self._renderer.draw(data)
         self.screen.blit(board, (0, 0))
 
         if self.render_mode == "human":
