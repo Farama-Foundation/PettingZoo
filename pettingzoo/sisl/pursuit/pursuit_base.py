@@ -445,26 +445,12 @@ class Pursuit:
 
     def reward(self):
         es = self.evader_layer.get_state_matrix()  # evader positions
-        rewards = [
-            self.tag_reward
-            * np.sum(
-                es[
-                    np.clip(
-                        self.pursuer_layer.get_position(i)[0]
-                        + self.surround_mask[:, 0],
-                        0,
-                        self.x_size - 1,
-                    ),
-                    np.clip(
-                        self.pursuer_layer.get_position(i)[1]
-                        + self.surround_mask[:, 1],
-                        0,
-                        self.y_size - 1,
-                    ),
-                ]
-            )
-            for i in range(self.n_pursuers)
-        ]
+        rewards = []
+        for i in range(self.n_pursuers):
+            x, y = (self.pursuer_layer.get_position(i) + self.surround_mask).T
+            # cells outside the map cannot contain evaders
+            on_map = (x >= 0) & (x < self.x_size) & (y >= 0) & (y < self.y_size)
+            rewards.append(self.tag_reward * np.sum(es[x[on_map], y[on_map]]))
         return np.array(rewards)
 
     @property

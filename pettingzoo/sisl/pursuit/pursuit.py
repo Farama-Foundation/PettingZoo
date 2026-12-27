@@ -8,7 +8,7 @@
 
 This environment is part of the <a href='..'>SISL environments</a>. Please read that page first for general information.
 
-| Creation             | `make("aec", "sisl/pursuit-v6")`                       |
+| Creation             | `make("aec", "sisl/pursuit-v7")`                       |
 |----------------------|--------------------------------------------------------|
 | Actions              | Discrete                                               |
 | Parallel API         | Yes                                                    |
@@ -41,7 +41,8 @@ of Pursuit.
 
 Both dimensions must be non-negative integers, cannot exceed the corresponding
 map dimension, and cannot cover the entire map. This argument was introduced in
-`pursuit_v6`; code using `pursuit_v5` must update its import to use it.
+`pursuit_v6`; code using an older version must update its import to `pursuit_v7`
+to use it.
 
 ### Manual Control
 
@@ -53,7 +54,7 @@ Select different pursuers with 'J' and 'K'. The selected pursuer can be moved wi
 ```python
 from pettingzoo import make
 
-make("aec", "sisl/pursuit-v6", max_cycles=500, x_size=16, y_size=16, shared_reward=True,
+make("aec", "sisl/pursuit-v7", max_cycles=500, x_size=16, y_size=16, shared_reward=True,
 n_evaders=30, n_pursuers=8, obs_range=7, n_catch=2, freeze_evaders=False, tag_reward=0.01,
 catch_reward=5.0, urgency_reward=-0.1, surround=True, constraint_window=1.0,
 center_box_size=None)
@@ -90,6 +91,7 @@ center_box_size=None)
 
 ### Version History
 
+* v7: Fix `tag_reward` also counting evaders in the pursuer's own cell at the edges of the map (unreleased)
 * v6: Add `center_box_size` to control or remove the center obstacle
 * v5: Add state() and state space support (1.27.0)
 * v4: Change the reward sharing, fix a collection bug, add agent counts to the rendering (1.14.0)
@@ -125,7 +127,7 @@ parallel_env = parallel_wrapper_fn(env)
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "pursuit_v6",
+        "name": "pursuit_v7",
         "is_parallelizable": True,
         "render_fps": 5,
         "has_manual_policy": True,
