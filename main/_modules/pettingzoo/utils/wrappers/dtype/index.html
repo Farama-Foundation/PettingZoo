@@ -456,6 +456,22 @@
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">wrapper</span><span class="si">}</span><span class="s2"> only supports Box observation spaces, "</span>
         <span class="sa">f</span><span class="s2">"agent </span><span class="si">{</span><span class="n">agent</span><span class="si">!r}</span><span class="s2"> has a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">space</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span>
     <span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">issubdtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)</span> <span class="ow">and</span> <span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="c1"># Check before casting: numpy leaves the cast of an infinity undefined and</span>
+        <span class="c1"># wraps finite overflow. ``int()`` truncates toward zero, as the cast does,</span>
+        <span class="c1"># and compares 64-bit limits without rounding them.</span>
+        <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">high</span><span class="p">)</span>
+        <span class="n">limits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">low</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">high</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="n">limits</span><span class="o">.</span><span class="n">min</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">low</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="nb">int</span><span class="p">(</span><span class="n">high</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">limits</span><span class="o">.</span><span class="n">max</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">wrapper</span><span class="si">}</span><span class="s2"> cannot cast agent </span><span class="si">{</span><span class="n">agent</span><span class="si">!r}</span><span class="s2">'s observation space "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">space</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">dtype</span><span class="si">}</span><span class="s2">: the bounds must be finite and fit the dtype."</span>
+            <span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">Box</span><span class="p">(</span>
             <span class="n">low</span><span class="o">=</span><span class="n">space</span><span class="o">.</span><span class="n">low</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">),</span>
@@ -505,10 +521,10 @@
 <span class="sd">    with the old bounds put through the same cast. Every space in</span>
 <span class="sd">    ``possible_agents`` is built and checked when the wrapper is created.</span>
 
-<span class="sd">    Bounds that do not fit the new dtype wrap around, and casting an infinite</span>
-<span class="sd">    bound to an integer dtype is undefined in numpy, so an unbounded Box cast to</span>
-<span class="sd">    an integer dtype collapses to a single point that will not contain the</span>
-<span class="sd">    observations. Both match SuperSuit's ``dtype_v0``.</span>
+<span class="sd">    Casting to an integer dtype truncates toward zero, and raises ``ValueError``</span>
+<span class="sd">    if a bound is infinite or does not fit the dtype. This differs from</span>
+<span class="sd">    SuperSuit's ``dtype_v0``, which could return a space that excluded valid</span>
+<span class="sd">    observations. Use a floating dtype for unbounded spaces.</span>
 
 <span class="sd">    :param env: The AEC environment to wrap.</span>
 <span class="sd">    :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.</span>
@@ -569,10 +585,10 @@
 <span class="sd">    with the old bounds put through the same cast. Every space in</span>
 <span class="sd">    ``possible_agents`` is built and checked when the wrapper is created.</span>
 
-<span class="sd">    Bounds that do not fit the new dtype wrap around, and casting an infinite</span>
-<span class="sd">    bound to an integer dtype is undefined in numpy, so an unbounded Box cast to</span>
-<span class="sd">    an integer dtype collapses to a single point that will not contain the</span>
-<span class="sd">    observations. Both match SuperSuit's ``dtype_v0``.</span>
+<span class="sd">    Casting to an integer dtype truncates toward zero, and raises ``ValueError``</span>
+<span class="sd">    if a bound is infinite or does not fit the dtype. This differs from</span>
+<span class="sd">    SuperSuit's ``dtype_v0``, which could return a space that excluded valid</span>
+<span class="sd">    observations. Use a floating dtype for unbounded spaces.</span>
 
 <span class="sd">    :param env: The parallel environment to wrap.</span>
 <span class="sd">    :param dtype: Anything ``numpy.dtype`` accepts, e.g. ``np.float32``.</span>

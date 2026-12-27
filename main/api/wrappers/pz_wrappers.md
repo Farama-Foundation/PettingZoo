@@ -570,10 +570,10 @@ The observation space becomes a Box with the same shape and the new dtype,
 with the old bounds put through the same cast. Every space in
 `possible_agents` is built and checked when the wrapper is created.
 
-Bounds that do not fit the new dtype wrap around, and casting an infinite
-bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
-an integer dtype collapses to a single point that will not contain the
-observations. Both match SuperSuit’s `dtype_v0`.
+Casting to an integer dtype truncates toward zero, and raises `ValueError`
+if a bound is infinite or does not fit the dtype. This differs from
+SuperSuit’s `dtype_v0`, which could return a space that excluded valid
+observations. Use a floating dtype for unbounded spaces.
 
 * **Parameters:**
   * **env** – The AEC environment to wrap.
@@ -587,10 +587,10 @@ The observation space becomes a Box with the same shape and the new dtype,
 with the old bounds put through the same cast. Every space in
 `possible_agents` is built and checked when the wrapper is created.
 
-Bounds that do not fit the new dtype wrap around, and casting an infinite
-bound to an integer dtype is undefined in numpy, so an unbounded Box cast to
-an integer dtype collapses to a single point that will not contain the
-observations. Both match SuperSuit’s `dtype_v0`.
+Casting to an integer dtype truncates toward zero, and raises `ValueError`
+if a bound is infinite or does not fit the dtype. This differs from
+SuperSuit’s `dtype_v0`, which could return a space that excluded valid
+observations. Use a floating dtype for unbounded spaces.
 
 * **Parameters:**
   * **env** – The parallel environment to wrap.
