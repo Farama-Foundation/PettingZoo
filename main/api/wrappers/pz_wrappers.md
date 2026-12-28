@@ -877,9 +877,12 @@ Every element is mapped from its own `[low, high]` in the wrapped space onto
 `[min_obs, max_obs]`, and the result is clipped so it always sits inside the
 advertised space. The wrapped space has to be a float Box whose elements all
 have finite `low` and `high` with `high > low`, since anything else
-gives nothing to scale from. Every space in `possible_agents` is checked
-when the wrapper is built. Finite float32 and float64 bounds are supported
-even when their difference overflows the observation dtype.
+gives nothing to scale from. If `possible_agents` is available, its spaces
+are checked when the wrapper is built. Generated agents are checked when
+their spaces are first used. Replacing an agent’s source Box refreshes its
+rescaling bounds. Unchanged spaces keep their seeded state across resets.
+Finite float32 and float64 bounds are supported even when their difference
+overflows the observation dtype.
 
 Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that numbering.
 
@@ -896,9 +899,12 @@ Every element is mapped from its own `[low, high]` in the wrapped space onto
 `[min_obs, max_obs]`, and the result is clipped so it always sits inside the
 advertised space. The wrapped space has to be a float Box whose elements all
 have finite `low` and `high` with `high > low`, since anything else
-gives nothing to scale from. Every space in `possible_agents` is checked
-when the wrapper is built. Finite float32 and float64 bounds are supported
-even when their difference overflows the observation dtype.
+gives nothing to scale from. If `possible_agents` is available, its spaces
+are checked when the wrapper is built. Generated agents are checked when
+their spaces are first used. Replacing an agent’s source Box refreshes its
+rescaling bounds. Unchanged spaces keep their seeded state across resets.
+Finite float32 and float64 bounds are supported even when their difference
+overflows the observation dtype.
 
 Ported from SuperSuit’s normalize_obs_v0; the version suffix continues that numbering.
 
