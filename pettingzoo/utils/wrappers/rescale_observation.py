@@ -81,7 +81,8 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     have finite ``low`` and ``high`` with ``high > low``, since anything else
     gives nothing to scale from. If ``possible_agents`` is available, its spaces
     are checked when the wrapper is built. Generated agents are checked when
-    their spaces are first used, and cached spaces are cleared on ``reset``.
+    their spaces are first used. Replacing an agent's source Box refreshes its
+    rescaling bounds. Unchanged spaces keep their seeded state across resets.
     Finite float32 and float64 bounds are supported even when their difference
     overflows the observation dtype.
 
@@ -111,22 +112,16 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
             self._spaces_for(agent)
 
     def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
-        if agent not in self._spaces:
-            self._spaces[agent] = _rescaled_space(
-                self.env.observation_space(agent), self.min_obs, self.max_obs
-            )
-        return self._spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._spaces.get(agent)
+        if cached is None or cached[0] is not source:
+            cached = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = cached
+        return cached
 
     @override
     def observation_space(self, agent: AgentID) -> Box:
         return self._spaces_for(agent)[1]
-
-    @override
-    def reset(
-        self, seed: int | None = None, options: dict[str, Any] | None = None
-    ) -> None:
-        self._spaces = {}
-        super().reset(seed=seed, options=options)
 
     @override
     def observe(self, agent: AgentID) -> Any:
@@ -150,7 +145,8 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     have finite ``low`` and ``high`` with ``high > low``, since anything else
     gives nothing to scale from. If ``possible_agents`` is available, its spaces
     are checked when the wrapper is built. Generated agents are checked when
-    their spaces are first used, and cached spaces are cleared on ``reset``.
+    their spaces are first used. Replacing an agent's source Box refreshes its
+    rescaling bounds. Unchanged spaces keep their seeded state across resets.
     Finite float32 and float64 bounds are supported even when their difference
     overflows the observation dtype.
 
@@ -176,11 +172,12 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
             self._spaces_for(agent)
 
     def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
-        if agent not in self._spaces:
-            self._spaces[agent] = _rescaled_space(
-                self.env.observation_space(agent), self.min_obs, self.max_obs
-            )
-        return self._spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._spaces.get(agent)
+        if cached is None or cached[0] is not source:
+            cached = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = cached
+        return cached
 
     @override
     def observation_space(self, agent: AgentID) -> Box:
@@ -196,7 +193,6 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     def reset(
         self, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[AgentID, Any], dict[AgentID, dict[str, Any]]]:
-        self._spaces = {}
         observations, infos = self.env.reset(seed=seed, options=options)
         return self._rescale_all(observations), infos
 
