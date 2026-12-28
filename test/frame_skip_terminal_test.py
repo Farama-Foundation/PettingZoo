@@ -57,3 +57,17 @@ def test_parallel_frame_skip_preserves_departed_agent_buffers(truncate):
     assert terms["agent_1"] is (not truncate)
     assert truncs["agent_1"] is truncate
     assert env.agents == ["agent_0"]
+
+
+def test_parallel_frame_skip_does_not_copy_shared_metadata():
+    class SharedInfoParallel(CountingParallel):
+        def step(self, actions):
+            obs, rewards, terms, truncs, infos = super().step(actions)
+            # A keys view cannot be deep-copied. It belongs to no agent.
+            infos["common"] = {"acted": actions.keys()}
+            return obs, rewards, terms, truncs, infos
+
+    env = FrameSkipParallelV1(SharedInfoParallel(kill={1: "agent_1"}), 3)
+    env.reset()
+    *_, infos = env.step({"agent_0": 0, "agent_1": 0})
+    assert infos == {"agent_0": {"step": 3}, "agent_1": {"step": 1}}
