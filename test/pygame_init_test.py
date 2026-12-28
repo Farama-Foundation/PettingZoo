@@ -94,7 +94,9 @@ def test_rgb_array_render_leaves_other_environments_alone(env_module, monkeypatc
     other.close()
     assert env.render().shape == frame.shape
     env.close()
+    # Opening another window resizes this one instead of replacing it.
     assert pygame.display.get_surface() is window
+    assert window.get_size() == (10, 10)
     pygame.quit()
 
 
@@ -112,4 +114,9 @@ def test_close_only_closes_the_window(env_module, monkeypatch):
     assert pygame.display.get_init() is False
     assert pygame.mixer.get_init() is None
     assert pygame.font.get_init() is True
+
+    # Closing it again must not close a window opened by something else.
+    window = pygame.display.set_mode((10, 10))
+    env.close()
+    assert pygame.display.get_surface() is window
     pygame.quit()
