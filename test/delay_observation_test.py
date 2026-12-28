@@ -343,6 +343,18 @@ def test_parallel_reset_clears_delay_history() -> None:
     np.testing.assert_array_equal(observations["agent_0"], [0])
 
 
+@pytest.mark.parametrize("masked", [False, True], ids=["box", "dict"])
+def test_aec_zero_delay_before_first_turn(masked: bool) -> None:
+    base_env = DeterministicAECEnv(masked=masked)
+    env = DelayObservationV1(base_env, delay=0)
+
+    for _ in range(2):
+        env.reset()
+        assert env.agent_selection == "agent_0"
+        for _ in range(2):
+            np.testing.assert_equal(env.observe("agent_1"), base_env.observe("agent_1"))
+
+
 def test_aec_unselected_agent_observation_does_not_start_history() -> None:
     env = DelayObservationV1(DeterministicAECEnv(), delay=1)
     env.reset()
