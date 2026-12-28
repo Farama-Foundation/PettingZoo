@@ -126,6 +126,9 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
     Each underlying step receives a fresh copy of each action, including the
     default action, so in-place changes cannot affect subsequent repeats.
 
+    Final observations and infos of departed agents are copied before advancing
+    the remaining agents, so reused environment buffers cannot overwrite them.
+
     ``num_frames`` can also be a tuple ``(low, high)``. The number of steps is
     then drawn uniformly from ``low`` to ``high`` (inclusive) on every call using
     ``env.unwrapped.np_random`` when available. Otherwise, the wrapper uses
@@ -225,6 +228,14 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
                 break
             if all(terms[a] or truncs[a] for a in terms):
                 break
+
+            # Later steps can reuse observation and info buffers, including ones
+            # shared with an agent whose final transition we must retain.
+            for agent in known_agents.difference(self.env.agents):
+                if agent in obs:
+                    observations[agent] = copy.deepcopy(obs[agent])
+                if agent in step_infos:
+                    infos[agent] = copy.deepcopy(step_infos[agent])
 
             next_actions = {}
             for agent in self.env.agents:
