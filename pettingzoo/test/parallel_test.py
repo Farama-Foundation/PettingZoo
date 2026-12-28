@@ -88,16 +88,15 @@ def parallel_api_test(par_env: ParallelEnv, num_cycles=1000):
                 else:
                     warnings.warn(f"Agent was given {k} but was dead last turn")
 
+            has_finished |= {
+                agent for agent in live_agents if terminated[agent] or truncated[agent]
+            }
+
             if hasattr(par_env, "possible_agents"):
                 assert set(par_env.agents).issubset(set(par_env.possible_agents)), (
                     "possible_agents defined but does not contain all agents"
                 )
 
-                has_finished |= {
-                    agent
-                    for agent in live_agents
-                    if terminated[agent] or truncated[agent]
-                }
                 if not par_env.agents and has_finished != set(par_env.possible_agents):
                     warnings.warn(
                         "No agents present but not all possible_agents are terminated or truncated"
