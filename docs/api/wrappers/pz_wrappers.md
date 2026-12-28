@@ -203,13 +203,13 @@ These classes replace SuperSuit's `frame_skip_v0` for the respective PettingZoo 
 `DelayObservationV1` (AEC) and `DelayObservationParallelV1` (Parallel) delay each
 agent's observations by a non-negative integer number of observation updates.
 Each agent has an independent history, which is cleared on reset. Repeated AEC
-`observe()` calls do not advance that history. Initial observations use a valid
-zero-like value from the agent's space; dictionary observations containing
-`observation` and `action_mask` use an all-ones initial action mask.
+`observe()` calls do not advance that history. With `delay=0`, observations are
+passed through without copying, even before an AEC agent's first turn.
 
-For positive delays, observations are deep-copied into the history so that
-environments can reuse observation buffers without overwriting past observations.
-With `delay=0`, observations are passed through without copying.
+For positive delays, initial observations use a valid zero-like value from the
+agent's space; dictionary observations containing `observation` and `action_mask`
+use an all-ones initial action mask. Observations are deep-copied into the history
+so that environments can reuse buffers without overwriting past observations.
 
 These classes replace SuperSuit's `delay_observations_v0`. Import them from
 `pettingzoo.wrappers` and wrap the corresponding environment with
