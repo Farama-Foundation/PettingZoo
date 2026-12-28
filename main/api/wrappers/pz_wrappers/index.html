@@ -485,7 +485,10 @@ Otherwise, it will apply the <cite>aec_to_parallel_wrapper</cite> to convert the
 <dd><p>Converts a Parallel environment to an AEC environment.</p>
 <p>In the case of an existing AEC environment wrapped using a <cite>aec_to_parallel_wrapper</cite>, this function will return the original AEC environment.
 Otherwise, <cite>parallel_to_aec_wrapper</cite> collects actions until all agents have acted.
-It copies pending actions so a policy can reuse its output buffer between turns.</p>
+It copies pending actions so a policy can reuse its output buffer between turns.
+Shared string keys in Parallel infos are included in each agent’s info,
+with the agent’s own fields taking precedence. Shared observation keys
+do not create additional turns.</p>
 </dd></dl>
 
 <p>Any parallel environment can be efficiently converted to an AEC environment with the <code class="docutils literal notranslate"><span class="pre">parallel_to_aec</span></code> wrapper.</p>
@@ -625,12 +628,12 @@ environment’s reset and step return values.</p>
 <p><code class="docutils literal notranslate"><span class="pre">DelayObservationV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">DelayObservationParallelV1</span></code> (Parallel) delay each
 agent’s observations by a non-negative integer number of observation updates.
 Each agent has an independent history, which is cleared on reset. Repeated AEC
-<code class="docutils literal notranslate"><span class="pre">observe()</span></code> calls do not advance that history. Initial observations use a valid
-zero-like value from the agent’s space; dictionary observations containing
-<code class="docutils literal notranslate"><span class="pre">observation</span></code> and <code class="docutils literal notranslate"><span class="pre">action_mask</span></code> use an all-ones initial action mask.</p>
-<p>For positive delays, observations are deep-copied into the history so that
-environments can reuse observation buffers without overwriting past observations.
-With <code class="docutils literal notranslate"><span class="pre">delay=0</span></code>, observations are passed through without copying.</p>
+<code class="docutils literal notranslate"><span class="pre">observe()</span></code> calls do not advance that history. With <code class="docutils literal notranslate"><span class="pre">delay=0</span></code>, observations are
+passed through without copying, even before an AEC agent’s first turn.</p>
+<p>For positive delays, initial observations use a valid zero-like value from the
+agent’s space; dictionary observations containing <code class="docutils literal notranslate"><span class="pre">observation</span></code> and <code class="docutils literal notranslate"><span class="pre">action_mask</span></code>
+use an all-ones initial action mask. Observations are deep-copied into the history
+so that environments can reuse buffers without overwriting past observations.</p>
 <p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">delay_observations_v0</span></code>. Import them from
 <code class="docutils literal notranslate"><span class="pre">pettingzoo.wrappers</span></code> and wrap the corresponding environment with
 <code class="docutils literal notranslate"><span class="pre">delay=...</span></code>. Rewards, termination flags, infos, and observation spaces are
@@ -1018,6 +1021,8 @@ illegal.</p>
 <p>Observation histories advance only when the environment progresses to an
 agent. Calling <code class="xref py py-meth docutils literal notranslate"><span class="pre">observe()</span></code> repeatedly does not advance the delay.
 Histories are cleared whenever the environment is reset.
+With <code class="docutils literal notranslate"><span class="pre">delay=0</span></code>, <code class="xref py py-meth docutils literal notranslate"><span class="pre">observe()</span></code> passes through the current observation
+even before the agent’s first turn.
 For positive delays, observations are deep-copied into the history so that
 later updates to reused observation buffers do not alter past observations.</p>
 <dl class="field-list simple">

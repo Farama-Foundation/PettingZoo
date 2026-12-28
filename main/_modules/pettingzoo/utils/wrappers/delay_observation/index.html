@@ -490,6 +490,8 @@
 <span class="sd">    Observation histories advance only when the environment progresses to an</span>
 <span class="sd">    agent. Calling :meth:`observe` repeatedly does not advance the delay.</span>
 <span class="sd">    Histories are cleared whenever the environment is reset.</span>
+<span class="sd">    With ``delay=0``, :meth:`observe` passes through the current observation</span>
+<span class="sd">    even before the agent's first turn.</span>
 <span class="sd">    For positive delays, observations are deep-copied into the history so that</span>
 <span class="sd">    later updates to reused observation buffers do not alter past observations.</span>
 
@@ -507,9 +509,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_delayed_observations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_delay_observation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">AgentID</span><span class="p">,</span> <span class="n">observation</span><span class="p">:</span> <span class="n">ObsType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObsType</span><span class="p">:</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">observation</span>
-
         <span class="n">observation_queue</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_observation_queues</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">deque</span><span class="p">())</span>
         <span class="n">observation_queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">observation</span><span class="p">))</span>
 
@@ -518,7 +517,7 @@
         <span class="k">return</span> <span class="n">_create_initial_observation</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">observation_space</span><span class="p">(</span><span class="n">agent</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_update_selected_agent_observation</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>
             <span class="k">return</span>
 
         <span class="n">agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span>
@@ -548,7 +547,9 @@
 
     <span class="nd">@override</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">observe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">AgentID</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ObsType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return an agent's cached delayed observation without advancing it."""</span>
+<span class="w">        </span><span class="sd">"""Return the current or delayed observation without advancing history."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delay</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">agent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_delayed_observations</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_delayed_observations</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span>
         <span class="n">observation</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">agent</span><span class="p">)</span>

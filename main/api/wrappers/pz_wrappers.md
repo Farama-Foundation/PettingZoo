@@ -45,6 +45,9 @@ Converts a Parallel environment to an AEC environment.
 In the case of an existing AEC environment wrapped using a aec_to_parallel_wrapper, this function will return the original AEC environment.
 Otherwise, parallel_to_aec_wrapper collects actions until all agents have acted.
 It copies pending actions so a policy can reuse its output buffer between turns.
+Shared string keys in Parallel infos are included in each agent’s info,
+with the agent’s own fields taking precedence. Shared observation keys
+do not create additional turns.
 
 Any parallel environment can be efficiently converted to an AEC environment with the `parallel_to_aec` wrapper.
 
@@ -204,13 +207,13 @@ These classes replace SuperSuit’s `frame_skip_v0` for the respective PettingZo
 `DelayObservationV1` (AEC) and `DelayObservationParallelV1` (Parallel) delay each
 agent’s observations by a non-negative integer number of observation updates.
 Each agent has an independent history, which is cleared on reset. Repeated AEC
-`observe()` calls do not advance that history. Initial observations use a valid
-zero-like value from the agent’s space; dictionary observations containing
-`observation` and `action_mask` use an all-ones initial action mask.
+`observe()` calls do not advance that history. With `delay=0`, observations are
+passed through without copying, even before an AEC agent’s first turn.
 
-For positive delays, observations are deep-copied into the history so that
-environments can reuse observation buffers without overwriting past observations.
-With `delay=0`, observations are passed through without copying.
+For positive delays, initial observations use a valid zero-like value from the
+agent’s space; dictionary observations containing `observation` and `action_mask`
+use an all-ones initial action mask. Observations are deep-copied into the history
+so that environments can reuse buffers without overwriting past observations.
 
 These classes replace SuperSuit’s `delay_observations_v0`. Import them from
 `pettingzoo.wrappers` and wrap the corresponding environment with
@@ -536,6 +539,8 @@ illegal.
 Observation histories advance only when the environment progresses to an
 agent. Calling `observe()` repeatedly does not advance the delay.
 Histories are cleared whenever the environment is reset.
+With `delay=0`, `observe()` passes through the current observation
+even before the agent’s first turn.
 For positive delays, observations are deep-copied into the history so that
 later updates to reused observation buffers do not alter past observations.
 
