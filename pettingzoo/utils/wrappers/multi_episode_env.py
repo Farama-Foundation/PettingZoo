@@ -76,9 +76,14 @@ class MultiEpisodeEnv(BaseWrapper[AgentID, ObsType, ActionType]):
             return
 
         # if we've crossed num_episodes, truncate all agents
-        # and let the environment terminate normally
+        # and let the environment terminate normally.
+        # self.env.agents is already empty here (every agent just finished
+        # its episode), so build the dict from possible_agents instead, or
+        # every agent would be silently left truncations=False.
         if self._episodes_elapsed >= self._num_episodes:
-            self.env.unwrapped.truncations = dict.fromkeys(self.env.agents, True)
+            self.env.unwrapped.truncations = dict.fromkeys(
+                self.env.unwrapped.possible_agents, True
+            )
             return
 
         # if no more agents and haven't had enough episodes,
