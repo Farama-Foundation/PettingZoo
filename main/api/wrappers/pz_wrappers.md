@@ -228,6 +228,9 @@ each agent’s observation using Gymnasium’s `flatten` function and advertise 
 corresponding `flatten_space`. Box observations become one-dimensional arrays;
 Discrete observations become one-hot arrays, and Dict and Tuple components are
 combined in their space order. Each agent keeps its own observation space.
+If the environment replaces an agent’s observation space, the wrapper refreshes
+that agent’s flattened space on the next lookup. Unchanged spaces retain their
+identity and seeded sampling sequence across resets.
 
 These classes replace SuperSuit’s `flatten_v0`. Import them from
 `pettingzoo.wrappers` and wrap the environment for the corresponding API.

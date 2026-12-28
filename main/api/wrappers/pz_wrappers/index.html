@@ -646,7 +646,10 @@ may differ from the environment’s current legal actions.</p>
 each agent’s observation using Gymnasium’s <code class="docutils literal notranslate"><span class="pre">flatten</span></code> function and advertise the
 corresponding <code class="docutils literal notranslate"><span class="pre">flatten_space</span></code>. Box observations become one-dimensional arrays;
 Discrete observations become one-hot arrays, and Dict and Tuple components are
-combined in their space order. Each agent keeps its own observation space.</p>
+combined in their space order. Each agent keeps its own observation space.
+If the environment replaces an agent’s observation space, the wrapper refreshes
+that agent’s flattened space on the next lookup. Unchanged spaces retain their
+identity and seeded sampling sequence across resets.</p>
 <p>These classes replace SuperSuit’s <code class="docutils literal notranslate"><span class="pre">flatten_v0</span></code>. Import them from
 <code class="docutils literal notranslate"><span class="pre">pettingzoo.wrappers</span></code> and wrap the environment for the corresponding API.</p>
 </section>
