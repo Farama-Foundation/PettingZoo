@@ -80,14 +80,14 @@ class ContactDetector(contactListener):
             if walker.hull is not None:
                 for leg in [walker.legs[1], walker.legs[3]]:
                     if leg in [contact.fixtureA.body, contact.fixtureB.body]:
-                        leg.ground_contact = True
+                        leg.ground_contacts += 1
 
     def EndContact(self, contact):
         for walker in self.env.walkers:
             if walker.hull is not None:
                 for leg in [walker.legs[1], walker.legs[3]]:
                     if leg in [contact.fixtureA.body, contact.fixtureB.body]:
-                        leg.ground_contact = False
+                        leg.ground_contacts -= 1
 
 
 class BipedalWalker(Agent):
@@ -197,7 +197,9 @@ class BipedalWalker(Agent):
                 lowerAngle=-1.6,
                 upperAngle=-0.1,
             )
-            lower.ground_contact = False
+            # A foot can touch multiple terrain edges at once. It remains
+            # grounded until Box2D reports the end of the last contact.
+            lower.ground_contacts = 0
             self.legs.append(lower)
             self.joints.append(self.world.CreateJoint(rjd))
 
@@ -256,12 +258,12 @@ class BipedalWalker(Agent):
             self.joints[0].speed / SPEED_HIP,
             self.joints[1].angle + 1.0,
             self.joints[1].speed / SPEED_KNEE,
-            1.0 if self.legs[1].ground_contact else 0.0,
+            1.0 if self.legs[1].ground_contacts > 0 else 0.0,
             self.joints[2].angle,
             self.joints[2].speed / SPEED_HIP,
             self.joints[3].angle + 1.0,
             self.joints[3].speed / SPEED_KNEE,
-            1.0 if self.legs[3].ground_contact else 0.0,
+            1.0 if self.legs[3].ground_contacts > 0 else 0.0,
         ]
 
         state += [l_dis.fraction for l_dis in self.lidar]
