@@ -564,6 +564,9 @@
 <span class="sd">    Each underlying step receives a fresh copy of each action, including the</span>
 <span class="sd">    default action, so in-place changes cannot affect subsequent repeats.</span>
 
+<span class="sd">    Final observations and infos of departed agents are copied before advancing</span>
+<span class="sd">    the remaining agents, so reused environment buffers cannot overwrite them.</span>
+
 <span class="sd">    ``num_frames`` can also be a tuple ``(low, high)``. The number of steps is</span>
 <span class="sd">    then drawn uniformly from ``low`` to ``high`` (inclusive) on every call using</span>
 <span class="sd">    ``env.unwrapped.np_random`` when available. Otherwise, the wrapper uses</span>
@@ -663,6 +666,14 @@
                 <span class="k">break</span>
             <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">terms</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="ow">or</span> <span class="n">truncs</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">terms</span><span class="p">):</span>
                 <span class="k">break</span>
+
+            <span class="c1"># Later steps can reuse observation and info buffers, including ones</span>
+            <span class="c1"># shared with an agent whose final transition we must retain.</span>
+            <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">known_agents</span><span class="o">.</span><span class="n">difference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">obs</span><span class="p">:</span>
+                    <span class="n">observations</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">obs</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span>
+                <span class="k">if</span> <span class="n">agent</span> <span class="ow">in</span> <span class="n">step_infos</span><span class="p">:</span>
+                    <span class="n">infos</span><span class="p">[</span><span class="n">agent</span><span class="p">]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">step_infos</span><span class="p">[</span><span class="n">agent</span><span class="p">])</span>
 
             <span class="n">next_actions</span> <span class="o">=</span> <span class="p">{}</span>
             <span class="k">for</span> <span class="n">agent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">agents</span><span class="p">:</span>

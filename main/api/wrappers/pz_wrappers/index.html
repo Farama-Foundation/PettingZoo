@@ -1200,6 +1200,8 @@ agent are the last ones the wrapped environment returned for it, so an agent
 that finishes partway through still reports its final transition.</p>
 <p>Each underlying step receives a fresh copy of each action, including the
 default action, so in-place changes cannot affect subsequent repeats.</p>
+<p>Final observations and infos of departed agents are copied before advancing
+the remaining agents, so reused environment buffers cannot overwrite them.</p>
 <p><code class="docutils literal notranslate"><span class="pre">num_frames</span></code> can also be a tuple <code class="docutils literal notranslate"><span class="pre">(low,</span> <span class="pre">high)</span></code>. The number of steps is
 then drawn uniformly from <code class="docutils literal notranslate"><span class="pre">low</span></code> to <code class="docutils literal notranslate"><span class="pre">high</span></code> (inclusive) on every call using
 <code class="docutils literal notranslate"><span class="pre">env.unwrapped.np_random</span></code> when available. Otherwise, the wrapper uses

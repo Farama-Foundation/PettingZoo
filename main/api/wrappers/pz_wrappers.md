@@ -680,6 +680,9 @@ that finishes partway through still reports its final transition.
 Each underlying step receives a fresh copy of each action, including the
 default action, so in-place changes cannot affect subsequent repeats.
 
+Final observations and infos of departed agents are copied before advancing
+the remaining agents, so reused environment buffers cannot overwrite them.
+
 `num_frames` can also be a tuple `(low, high)`. The number of steps is
 then drawn uniformly from `low` to `high` (inclusive) on every call using
 `env.unwrapped.np_random` when available. Otherwise, the wrapper uses
