@@ -42,12 +42,12 @@ ModelCatalog.register_custom_model("pa_model", TorchMaskedActions)
 
 
 def env_creator():
-    env = make("aec", "classic/leduc_holdem-v4")
+    env = make("aec", "classic/leduc_holdem")
     return env
 
 
 env = env_creator()
-env_name = "leduc_holdem_v4"
+env_name = "leduc_holdem_v5"
 register_env(env_name, lambda config: PettingZooEnv(env_creator()))
 
 

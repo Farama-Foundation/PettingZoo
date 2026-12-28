@@ -93,10 +93,10 @@ _classic_envs = [
     ("rps_v2", "pettingzoo.classic.rps.rps"),
     ("connect_four_v4", "pettingzoo.classic.connect_four.connect_four"),
     ("tictactoe_v4", "pettingzoo.classic.tictactoe.tictactoe"),
-    ("leduc_holdem_v4", "pettingzoo.classic.rlcard_envs.leduc_holdem"),
-    ("texas_holdem_v4", "pettingzoo.classic.rlcard_envs.texas_holdem"),
+    ("leduc_holdem_v5", "pettingzoo.classic.rlcard_envs.leduc_holdem"),
+    ("texas_holdem_v5", "pettingzoo.classic.rlcard_envs.texas_holdem"),
     (
-        "texas_holdem_no_limit_v6",
+        "texas_holdem_no_limit_v7",
         "pettingzoo.classic.rlcard_envs.texas_holdem_no_limit",
     ),
     ("go_v6", "pettingzoo.classic.go.go"),

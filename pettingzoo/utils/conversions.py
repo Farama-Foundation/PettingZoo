@@ -11,6 +11,13 @@ from pettingzoo.utils.env import ActionType, AECEnv, AgentID, ObsType, ParallelE
 from pettingzoo.utils.wrappers import OrderEnforcingWrapper
 
 
+def _missing_spaces_error(name: str) -> AttributeError:
+    """Returns the error for an environment without the spaces dictionary ``name``."""
+    return AttributeError(
+        f"The base environment does not have an `{name}` dict attribute. Use the environments `{name.removesuffix('s')}` method instead"
+    )
+
+
 def parallel_wrapper_fn(env_fn: Callable[..., Any]) -> Callable[..., Any]:
     def par_fn(**kwargs):
         env = env_fn(**kwargs)
@@ -137,6 +144,15 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         except AttributeError:
             pass
 
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.aec_env, name)
+
     @property
     @override
     def observation_spaces(self):
@@ -148,9 +164,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -161,9 +175,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -267,6 +279,15 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         except AttributeError:
             pass
 
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.env, name)
+
     @property
     @override
     def unwrapped(self):
@@ -283,9 +304,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -296,9 +315,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -450,6 +467,15 @@ class turn_based_aec_to_parallel_wrapper(
                 f"The base environment `{aec_env}` does not have a `render_mode` defined."
             )
 
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.aec_env, name)
+
     @property
     @override
     def unwrapped(self):
@@ -466,9 +492,7 @@ class turn_based_aec_to_parallel_wrapper(
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -479,9 +503,7 @@ class turn_based_aec_to_parallel_wrapper(
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
