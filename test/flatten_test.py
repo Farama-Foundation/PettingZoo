@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import pickle
 
 import numpy as np
 import pytest
@@ -238,3 +239,53 @@ def test_parallel_observation_spaces_after_reset(seed):
     )
     for agent, obs in observations.items():
         assert env.observation_space(agent).contains(obs)
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(FlattenObservationV1, DummyAEC), (FlattenObservationParallelV1, DummyParallel)],
+)
+def test_flatten_keeps_seeded_space_across_resets(wrapper, inner):
+    env = wrapper(inner())
+    space = env.observation_space("agent_0")
+    space.seed(43)
+    reference = Box(space.low, space.high, dtype=space.dtype, seed=43)
+    for seed in (1, 3):
+        env.reset(seed=seed)
+        assert env.observation_space("agent_0") is space
+        np.testing.assert_array_equal(space.sample(), reference.sample())
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(FlattenObservationV1, DummyAEC), (FlattenObservationParallelV1, DummyParallel)],
+)
+def test_flatten_refreshes_only_the_replaced_space(wrapper, inner, monkeypatch):
+    base = inner()
+    spaces = {a: base.observation_space(a) for a in AGENTS}
+    monkeypatch.setattr(base, "observation_space", spaces.__getitem__)
+    env = wrapper(base)
+    previous = env.observation_space("agent_0")
+    unchanged = env.observation_space("agent_1")
+    spaces["agent_0"] = Box(-2, 3, shape=(2, 3), dtype=np.float32)
+
+    env.reset(seed=5)
+    current = env.observation_space("agent_0")
+    assert current is not previous
+    np.testing.assert_array_equal(current.low, -2)
+    np.testing.assert_array_equal(current.high, 3)
+    assert env.observation_space("agent_1") is unchanged
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(FlattenObservationV1, DummyAEC), (FlattenObservationParallelV1, DummyParallel)],
+)
+def test_flatten_restores_legacy_space_cache(wrapper, inner):
+    env = wrapper(inner())
+    env.observation_space("agent_0")
+    env.__dict__.pop("_source_spaces", None)
+    restored = pickle.loads(pickle.dumps(env))
+    space = restored.observation_space("agent_0")
+    assert space.contains(FIXED_OBS["agent_0"].ravel())
+    assert restored.observation_space("agent_0") is space
