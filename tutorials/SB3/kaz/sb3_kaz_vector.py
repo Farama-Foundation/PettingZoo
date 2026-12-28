@@ -1,6 +1,6 @@
-"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment using SuperSuit vector envs.
+"""Uses Stable-Baselines3 to train agents in the Knights-Archers-Zombies environment with a shared policy.
 
-This environment requires using SuperSuit's Black Death wrapper, to handle agent death.
+This environment requires using BlackDeathParallelV4 to handle agent death.
 
 For more information, see https://stable-baselines3.readthedocs.io/en/master/modules/ppo.html
 
@@ -11,69 +11,66 @@ from __future__ import annotations
 
 import glob
 import os
+import sys
 import time
+from contextlib import closing
 
-import supersuit as ss
 from stable_baselines3 import PPO
 from stable_baselines3.ppo import CnnPolicy, MlpPolicy
 
-from pettingzoo import make
+from pettingzoo import make, wrappers
+from pettingzoo.utils.sb3 import SB3ParallelVecEnv
+
+
+def make_env(env_id, num_games=8, **env_kwargs):
+    def make_game():
+        env = make("parallel", env_id, **env_kwargs)
+
+        visual_observation = not env.unwrapped.vector_state
+        if visual_observation:
+            # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
+            env = wrappers.ColorReductionObservationParallelV1(env, mode="B")
+            env = wrappers.ResizeObservationParallelV2(env, x_size=84, y_size=84)
+            env = wrappers.FrameStackV3(env, 3, initial="zeros")
+        # Pad after preprocessing so a departed agent has a completely
+        # blank stack, with no frames carried over from its last live turn.
+        return wrappers.BlackDeathParallelV4(env)
+
+    return SB3ParallelVecEnv([make_game] * num_games)
 
 
 def train(env_id, steps: int = 10_000, seed: int | None = 0, **env_kwargs):
-    # Train a single model to play as each agent in an AEC environment
-    env = make("parallel", env_id, **env_kwargs)
+    with closing(make_env(env_id, **env_kwargs)) as env:
+        env_name = env.vector.metadata["name"]
+        print(f"Starting training on {env_name}.")
+        visual_observation = len(env.observation_space.shape) == 3
+        model = PPO(
+            CnnPolicy if visual_observation else MlpPolicy,
+            env,
+            verbose=3,
+            seed=seed,
+            batch_size=256,
+        )
 
-    # Add black death wrapper so the number of agents stays constant
-    # MarkovVectorEnv does not support environments with varying numbers of active agents unless black_death is set to True
-    env = ss.black_death_v3(env)
+        model.learn(total_timesteps=steps)
 
-    # Pre-process using SuperSuit
-    visual_observation = not env.unwrapped.vector_state
-    if visual_observation:
-        # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
 
-    env.reset(seed=seed)
-    env_name = str(env.metadata.get("name", "pettingzoo_env"))
+        print("Model has been saved.")
 
-    print(f"Starting training on {env_name}.")
-
-    env = ss.pettingzoo_env_to_vec_env_v1(env)
-    env = ss.concat_vec_envs_v1(env, 8, num_cpus=1, base_class="stable_baselines3")
-
-    # Use a CNN policy if the observation space is visual
-    model = PPO(
-        CnnPolicy if visual_observation else MlpPolicy,
-        env,
-        verbose=3,
-        batch_size=256,
-    )
-
-    model.learn(total_timesteps=steps)
-
-    model.save(f"{env_name}_{time.strftime('%Y%m%d-%H%M%S')}")
-
-    print("Model has been saved.")
-
-    print(f"Finished training on {env_name}.")
-
-    env.close()
+        print(f"Finished training on {env_name}.")
 
 
 def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwargs):
     # Evaluate a trained agent vs a random agent
     env = make("aec", env_id, render_mode=render_mode, **env_kwargs)
 
-    # Pre-process using SuperSuit
     visual_observation = not env.unwrapped.vector_state
     if visual_observation:
         # If the observation space is visual, reduce the color channels, resize from 512px to 84px, and apply frame stacking
-        env = ss.color_reduction_v0(env, mode="B")
-        env = ss.resize_v1(env, x_size=84, y_size=84)
-        env = ss.frame_stack_v1(env, 3)
+        env = wrappers.ColorReductionObservationV1(env, mode="B")
+        env = wrappers.ResizeObservationV2(env, x_size=84, y_size=84)
+        env = wrappers.FrameStackV3(env, 3, initial="zeros")
 
     print(
         f"\nStarting evaluation on {env.metadata['name']!s} (num_games={num_games}, render_mode={render_mode})"
@@ -85,7 +82,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         )
     except ValueError:
         print("Policy not found.")
-        exit(0)
+        sys.exit(0)
 
     model = PPO.load(latest_policy)
 
@@ -100,11 +97,12 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
         for agent in env.agent_iter():
             obs, reward, termination, truncation, info = env.last()
 
-            for a in env.agents:
-                rewards[a] += env.rewards[a]
-
+            # A dead agent can have live teammates. Consume its last reward
+            # and advance the AEC iterator until the entire game ends.
+            rewards[agent] += reward
             if termination or truncation:
-                break
+                env.step(None)
+                continue
             if agent == env.possible_agents[0]:
                 act = env.action_space(agent).sample()
             else:
@@ -112,7 +110,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
             env.step(act)
     env.close()
 
-    avg_reward = sum(rewards.values()) / len(rewards.values())
+    avg_reward = sum(rewards.values()) / (num_games * len(rewards))
     avg_reward_per_agent = {
         agent: rewards[agent] / num_games for agent in env.possible_agents
     }
@@ -123,7 +121,7 @@ def eval(env_id, num_games: int = 100, render_mode: str | None = None, **env_kwa
 
 
 if __name__ == "__main__":
-    env_id = "butterfly/knights_archers_zombies-v11"
+    env_id = "butterfly/knights_archers_zombies-v12"
 
     # Set obs_method to "image" in order to use visual observations (significantly longer training time)
     env_kwargs = {"max_cycles": 100, "max_zombies": 4, "obs_method": "vector"}

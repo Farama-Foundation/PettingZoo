@@ -76,9 +76,9 @@ for _id, _base in _atari_envs:
 # Butterfly environments
 
 _butterfly_envs = [
-    ("knights_archers_zombies_v11", "knights_archers_zombies"),
-    ("pistonball_v6", "pistonball"),
-    ("cooperative_pong_v6", "cooperative_pong"),
+    ("knights_archers_zombies_v12", "knights_archers_zombies"),
+    ("pistonball_v7", "pistonball"),
+    ("cooperative_pong_v7", "cooperative_pong"),
 ]
 
 for _id, _base in _butterfly_envs:
@@ -89,14 +89,14 @@ for _id, _base in _butterfly_envs:
 # Classic environments
 
 _classic_envs = [
-    ("chess_v6", "pettingzoo.classic.chess.chess"),
+    ("chess_v7", "pettingzoo.classic.chess.chess"),
     ("rps_v2", "pettingzoo.classic.rps.rps"),
-    ("connect_four_v3", "pettingzoo.classic.connect_four.connect_four"),
-    ("tictactoe_v3", "pettingzoo.classic.tictactoe.tictactoe"),
-    ("leduc_holdem_v4", "pettingzoo.classic.rlcard_envs.leduc_holdem"),
-    ("texas_holdem_v4", "pettingzoo.classic.rlcard_envs.texas_holdem"),
+    ("connect_four_v4", "pettingzoo.classic.connect_four.connect_four"),
+    ("tictactoe_v4", "pettingzoo.classic.tictactoe.tictactoe"),
+    ("leduc_holdem_v5", "pettingzoo.classic.rlcard_envs.leduc_holdem"),
+    ("texas_holdem_v5", "pettingzoo.classic.rlcard_envs.texas_holdem"),
     (
-        "texas_holdem_no_limit_v6",
+        "texas_holdem_no_limit_v7",
         "pettingzoo.classic.rlcard_envs.texas_holdem_no_limit",
     ),
     ("go_v6", "pettingzoo.classic.go.go"),
@@ -110,7 +110,7 @@ for _id, _module in _classic_envs:
 # SISL environments
 
 _sisl_envs = [
-    ("multiwalker_v10", "multiwalker"),
+    ("multiwalker_v11", "multiwalker"),
     ("pursuit_v6", "pursuit"),
 ]
 
