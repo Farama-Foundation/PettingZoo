@@ -53,4 +53,4 @@ jobs:
                   name: artifact
                   path: dist
             - name: Publish
-              uses: pypa/gh-action-pypi-publish@release/v1
+              uses: pypa/gh-action-pypi-publish@v1.14.3
