@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from gymnasium.utils.env_checker import data_equivalence
 
+from pettingzoo.test.parallel_test import sample_action
+
 
 def seed_action_spaces(env):
     if hasattr(env, "agents"):
@@ -105,8 +107,12 @@ def check_environment_deterministic_parallel(env1, env2, num_cycles):
     seed_action_spaces(env2)
 
     while env1.agents:
-        actions1 = {agent: env1.action_space(agent).sample() for agent in env1.agents}
-        actions2 = {agent: env2.action_space(agent).sample() for agent in env2.agents}
+        actions1 = {
+            agent: sample_action(env1, obs1, agent, infos1) for agent in env1.agents
+        }
+        actions2 = {
+            agent: sample_action(env2, obs2, agent, infos2) for agent in env2.agents
+        }
 
         assert data_equivalence(actions1, actions2), "Incorrect action seeding"
 

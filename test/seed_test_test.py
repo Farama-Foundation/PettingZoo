@@ -6,7 +6,7 @@ import random
 
 import numpy as np
 import pytest
-from gymnasium.spaces import Box, Discrete
+from gymnasium.spaces import Box, Dict, Discrete, MultiBinary
 
 from pettingzoo import ParallelEnv
 from pettingzoo.test import parallel_seed_test
@@ -126,3 +126,45 @@ def test_parallel_seed_test_runs_more_than_one_step():
         assert env.num_steps >= NUM_CYCLES, (
             f"seed test only ran {env.num_steps} steps for num_cycles={NUM_CYCLES}"
         )
+
+
+@pytest.mark.parametrize("mask_in", ["observations", "infos"])
+def test_parallel_seed_test_follows_action_masks(mask_in):
+    """Only legal actions are sampled, like in the AEC seed test."""
+    steps = []
+
+    class MaskedEnv(DivergingParallelEnv):
+        """Action 0 is legal in even steps and action 1 in odd steps."""
+
+        def _add_masks(self, observations, infos):
+            for agent, observation in observations.items():
+                mask = np.zeros(2, dtype=np.int8)
+                mask[self.num_steps % 2] = 1
+                if mask_in == "infos":
+                    infos[agent]["action_mask"] = mask
+                else:
+                    observations[agent] = {
+                        "observation": observation,
+                        "action_mask": mask,
+                    }
+
+        def observation_space(self, agent):
+            space = super().observation_space(agent)
+            if mask_in == "infos":
+                return space
+            return Dict({"observation": space, "action_mask": MultiBinary(2)})
+
+        def reset(self, seed=None, options=None):
+            observations, infos = super().reset(seed=seed, options=options)
+            self._add_masks(observations, infos)
+            return observations, infos
+
+        def step(self, actions):
+            assert set(actions.values()) == {self.num_steps % 2}, "Illegal action"
+            steps.append(self.num_steps)
+            result = super().step(actions)
+            self._add_masks(result[0], result[4])
+            return result
+
+    parallel_seed_test(MaskedEnv, num_cycles=NUM_CYCLES)
+    assert steps
