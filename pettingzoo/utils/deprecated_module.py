@@ -73,14 +73,15 @@ def deprecated_handler(
             raise AttributeError(
                 f"cannot import name '{env_name}' from '{module_name}'"
             )
-        name, version = env_name.rsplit("_v")
+        # The name itself can contain "_v", for example in cops_vs_robbers_v1
+        name, version = env_name.rsplit("_v", maxsplit=1)
 
         if name in REMOVED_ENVS:
             raise RemovedEnv(REMOVED_ENVS[name])
 
         for _loader, alt_env_name, _is_pkg in pkgutil.iter_modules(module_path):
             if is_env(alt_env_name):
-                alt_name, alt_version = alt_env_name.rsplit("_v")
+                alt_name, alt_version = alt_env_name.rsplit("_v", maxsplit=1)
                 if alt_name == name:
                     if int(alt_version) > int(version):
                         return DeprecatedModule(name, version, alt_version)

@@ -1,7 +1,11 @@
 import pytest
 
 from pettingzoo import classic
-from pettingzoo.utils.deprecated_module import DeprecatedEnv, RemovedEnv
+from pettingzoo.utils.deprecated_module import (
+    DeprecatedEnv,
+    RemovedEnv,
+    deprecated_handler,
+)
 
 
 def test_removed_env_raises_with_guidance():
@@ -37,3 +41,20 @@ def test_outdated_version_still_deprecated(name, old_version, new_version):
     """Superseded versions keep their existing 'use the newer one' behavior."""
     with pytest.raises(DeprecatedEnv, match=f"use {name}_v{new_version} instead"):
         getattr(classic, f"{name}_v{old_version}").env()
+
+
+def test_unknown_env_with_version_separator_in_its_name():
+    """Only the last "_v" separates the name from the version."""
+    assert not hasattr(classic, "cops_vs_robbers_v1")
+
+
+def test_module_with_version_separator_in_its_name(tmp_path):
+    """Such an env can be deprecated, and does not break the lookup of others."""
+    (tmp_path / "cops_vs_robbers_v2.py").touch()
+
+    old_env = deprecated_handler("cops_vs_robbers_v1", [str(tmp_path)], "pettingzoo")
+    with pytest.raises(DeprecatedEnv, match="use cops_vs_robbers_v2 instead"):
+        old_env.env()
+
+    with pytest.raises(AttributeError, match="cannot import name"):
+        deprecated_handler("other_v1", [str(tmp_path)], "pettingzoo")
