@@ -197,3 +197,25 @@ def test_state_invalid_after_step(parallel, invalid_turn):
             check_parallel(env)
         else:
             check_aec(parallel_to_aec(env), num_cycles=2)
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_stacked_sequence_state_can_change_length(parallel):
+    """A stack of discrete values can grow from zero to one to two entries."""
+
+    class SequenceStateEnv(MaskedStateEnv):
+        state_space = gymnasium.spaces.Sequence(
+            gymnasium.spaces.Discrete(3), stack=True
+        )
+
+        def state(self):
+            return np.arange(1, self.turn + 1, dtype=np.int64)
+
+    env = SequenceStateEnv()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        if parallel:
+            check_parallel(env)
+        else:
+            check_aec(parallel_to_aec(env), num_cycles=2)
+    assert env.turn == 2

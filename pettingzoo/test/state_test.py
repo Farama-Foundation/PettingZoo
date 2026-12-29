@@ -86,6 +86,11 @@ def _check_state(
     if not isinstance(new_state, np.ndarray):
         return
 
+    # A stacked Sequence uses its first axis for the variable number of items.
+    is_sequence = isinstance(env.state_space, gymnasium.spaces.Sequence)
+    if is_sequence and new_state.size == 0:
+        return
+
     if state_shape is not None and not isinstance(new_state, state_type):
         warnings.warn("States are different classes")
 
@@ -97,9 +102,9 @@ def _check_state(
         warnings.warn("State has more than 3 dimensions")
     if new_state.shape == (0,):
         raise AssertionError("State can not be an empty array")
-    if new_state.shape == (1,):
+    if not is_sequence and new_state.shape == (1,):
         warnings.warn("State is a single number")
-    if state_shape is not None:
+    if not is_sequence and state_shape is not None:
         if (new_state.shape != state_shape) and (
             len(new_state.shape) == len(state_shape)
         ):
