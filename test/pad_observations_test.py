@@ -305,6 +305,13 @@ def test_discrete_start_passes_the_api_test():
     api_test(PadObservationsV1(DummyAEC(spaces, obs)), num_cycles=5)
 
 
+def test_api_accepts_mixed_discrete_observations():
+    spaces = {"agent_0": Discrete(3), "agent_1": Discrete(5)}
+    obs = {"agent_0": 2, "agent_1": np.array(4, dtype=np.int64)}
+    with pytest.warns(UserWarning, match="different classes"):
+        api_test(PadObservationsV1(DummyAEC(spaces, obs)), num_cycles=5)
+
+
 def test_parallel_discrete_and_none_pass_through():
     spaces = {"agent_0": Discrete(3), "agent_1": Discrete(5)}
     obs = {"agent_0": 2, "agent_1": None}

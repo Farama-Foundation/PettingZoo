@@ -96,14 +96,13 @@ def test_observation(observation, observation_0, env_name=None):
         warnings.warn("Observation is a single number")
     if not isinstance(observation, observation_0.__class__):
         warnings.warn("Observations between agents are different classes")
-    if (
-        (observation.shape != observation_0.shape)
-        and (len(observation.shape) == len(observation_0.shape))
-        and env_name not in env_diff_obs_shapes
-    ):
-        warnings.warn("Observations are different shapes")
-    if len(observation.shape) != len(observation_0.shape):
-        warnings.warn("Observations have different number of dimensions")
+    # A valid first observation can be a Python integer or tuple.
+    initial_shape = getattr(observation_0, "shape", None)
+    if initial_shape is not None and observation.shape != initial_shape:
+        if len(observation.shape) != len(initial_shape):
+            warnings.warn("Observations have different number of dimensions")
+        elif env_name not in env_diff_obs_shapes:
+            warnings.warn("Observations are different shapes")
     if not np.can_cast(observation.dtype, np.dtype("float64")):
         warnings.warn("Observation numpy array is not a numeric dtype")
     if (
