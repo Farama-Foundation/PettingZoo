@@ -545,8 +545,15 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">turn_based_aec_to_parallel</span><span class="p">(</span>
     <span class="n">aec_env</span><span class="p">:</span> <span class="n">AECEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ParallelEnv</span><span class="p">[</span><span class="n">AgentID</span><span class="p">,</span> <span class="n">ObsType</span><span class="p">,</span> <span class="n">ActionType</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aec_env</span><span class="p">,</span> <span class="n">parallel_to_aec_wrapper</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"ParallelEnv[AgentID, ObsType, ActionType | None]"</span><span class="p">,</span> <span class="n">aec_env</span><span class="o">.</span><span class="n">env</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">"""Converts a turn-based AEC environment to a Parallel environment.</span>
+
+<span class="sd">    In the case of an existing Parallel environment converted with `parallel_to_aec`, this function will return the original Parallel environment.</span>
+<span class="sd">    Otherwise, it will apply the `turn_based_aec_to_parallel_wrapper` to convert the environment.</span>
+<span class="sd">    """</span>
+    <span class="c1"># parallel_to_aec puts an OrderEnforcingWrapper around its wrapper</span>
+    <span class="n">inner_env</span> <span class="o">=</span> <span class="n">aec_env</span><span class="o">.</span><span class="n">env</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aec_env</span><span class="p">,</span> <span class="n">OrderEnforcingWrapper</span><span class="p">)</span> <span class="k">else</span> <span class="n">aec_env</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">inner_env</span><span class="p">,</span> <span class="n">parallel_to_aec_wrapper</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s2">"ParallelEnv[AgentID, ObsType, ActionType | None]"</span><span class="p">,</span> <span class="n">inner_env</span><span class="o">.</span><span class="n">env</span><span class="p">)</span>
     <span class="n">par_env</span> <span class="o">=</span> <span class="n">turn_based_aec_to_parallel_wrapper</span><span class="p">(</span><span class="n">aec_env</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">par_env</span>
 
