@@ -1,4 +1,4 @@
-"""Episode endings in the Box2D Multiwalker environment."""
+"""Observations and episode endings in the Box2D Multiwalker environment."""
 
 import numpy as np
 import pytest
@@ -18,6 +18,26 @@ def step_world(env, mode):
         dead = env.terminations[env.agent_selection]
         env.step(None if dead else np.zeros(4, dtype=np.float32))
     return env.terminations.copy(), env.truncations.copy()
+
+
+def test_foot_contact_matches_box2d_at_terrain_seams():
+    """Losing one of several contacts must not make a planted foot appear airborne."""
+    env = make("parallel", "sisl/multiwalker")
+    try:
+        env.reset(seed=0)
+        actions = {agent: np.zeros(4, dtype=np.float32) for agent in env.agents}
+        for _ in range(30):
+            observations, *_ = env.step(actions)
+            walkers = env.state()[:-3].reshape(-1, 24)
+            for i, walker in enumerate(env.unwrapped.env.walkers):
+                for leg, index in ((1, 8), (3, 13)):
+                    touching = any(
+                        edge.contact.touching for edge in walker.legs[leg].contacts
+                    )
+                    assert observations[f"walker_{i}"][index] == touching
+                    assert walkers[i, index] == touching
+    finally:
+        env.close()
 
 
 @pytest.mark.parametrize("mode", ["aec", "parallel"])

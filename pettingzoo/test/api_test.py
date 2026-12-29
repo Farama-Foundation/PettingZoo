@@ -70,8 +70,8 @@ list and observation_spaces, action_spaces dictionaries."""
 env_graphical_obs = ["knights_archers_zombies_v12"]
 env_diff_obs_shapes = ["knights_archers_zombies_v12"]
 env_all_zeros_obs = ["knights_archers_zombies_v12"]
-env_pos_inf_obs = ["multiwalker_v11"]
-env_neg_inf_obs = ["multiwalker_v11"]
+env_pos_inf_obs = ["multiwalker_v12"]
+env_neg_inf_obs = ["multiwalker_v12"]
 
 
 def test_observation(observation, observation_0, env_name=None):
