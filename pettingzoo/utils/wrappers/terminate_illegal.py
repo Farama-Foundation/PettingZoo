@@ -1,12 +1,22 @@
 from __future__ import annotations
 
+import operator
 from typing import Any
 
+from gymnasium.spaces import Discrete, Space
 from typing_extensions import override
 
 from pettingzoo.utils.env import ActionType, AECEnv, AgentID, ObsType
 from pettingzoo.utils.env_logger import EnvLogger
 from pettingzoo.utils.wrappers.base import BaseWrapper
+
+
+def _mask_allows(space: Space[Any], mask: Any, action: Any) -> bool:
+    if isinstance(space, Discrete):
+        # Mask entries are zero-based even when action labels are not.
+        index = operator.index(action) - int(space.start)
+        return 0 <= index < int(space.n) and bool(mask[index])
+    return bool(mask[action])
 
 
 class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
@@ -69,7 +79,9 @@ class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
         elif (
             not self.terminations[self.agent_selection]
             and not self.truncations[self.agent_selection]
-            and not _prev_action_mask[action]
+            and not _mask_allows(
+                self.action_space(current_agent), _prev_action_mask, action
+            )
         ):
             EnvLogger.warn_on_illegal_move()
             self.env.unwrapped._cumulative_rewards[self.agent_selection] = 0
