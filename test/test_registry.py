@@ -504,3 +504,44 @@ class TestMake:
         assert isinstance(env, ParallelEnv)
         assert env.y == 99
         del parallel_registry["test_ns/FakePar-v0"]
+
+
+@pytest.mark.filterwarnings("ignore:.*was expected to be an instance of")
+@pytest.mark.parametrize(
+    "create",
+    [
+        pytest.param(lambda s, **kwargs: s.make(**kwargs), id="EnvSpec.make"),
+        pytest.param(lambda s, **kwargs: make("aec", s, **kwargs), id="make"),
+    ],
+)
+class TestMakeArguments:
+    """``EnvSpec.make`` and ``make`` pass the same arguments to the environment."""
+
+    @pytest.mark.parametrize(
+        "spec_args, max_cycles, expected",
+        [
+            ({}, None, {}),
+            ({}, -1, {}),
+            ({"max_cycles": 20}, None, {"max_cycles": 20}),
+            ({"max_cycles": 20}, 5, {"max_cycles": 5}),
+            ({"max_cycles": 20}, -1, {}),
+            ({"max_cycles": -1}, None, {}),
+            ({"kwargs": {"max_cycles": 20}}, None, {"max_cycles": 20}),
+            ({"kwargs": {"max_cycles": 20}}, -1, {}),
+        ],
+    )
+    def test_max_cycles(self, create, spec_args, max_cycles, expected):
+        s = EnvSpec(id="test_ns/Args-v0", entry_point=lambda **kw: kw, **spec_args)
+        assert create(s, max_cycles=max_cycles) == expected
+
+    def test_env_cannot_change_the_defaults_of_the_spec(self, create):
+        def entry_point(items):
+            items.append(1)
+            return items
+
+        s = EnvSpec(
+            id="test_ns/Args-v0", entry_point=entry_point, kwargs={"items": [0]}
+        )
+        assert create(s) == [0, 1]
+        assert create(s) == [0, 1]
+        assert s.kwargs == {"items": [0]}

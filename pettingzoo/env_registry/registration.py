@@ -2,7 +2,6 @@
 
 import warnings
 from collections.abc import Callable
-from copy import deepcopy
 from functools import lru_cache
 from typing import Any, Literal, overload
 
@@ -119,16 +118,6 @@ def make(
         registry = _get_registry(env_type)
         env_spec = find_spec(registry, id)
 
-    merged_kwargs = deepcopy(env_spec.kwargs)
-    merged_kwargs.update(kwargs)
-
-    # Resolve max_cycles: explicit arg > spec default; -1 means don't pass it
-    if max_cycles is not None:
-        merged_kwargs.pop("max_cycles", None)
-    effective_max_cycles = max_cycles if max_cycles is not None else env_spec.max_cycles
-    if effective_max_cycles is not None and effective_max_cycles != -1:
-        merged_kwargs.setdefault("max_cycles", effective_max_cycles)
-
     # Entry point import may fail if optional dependencies are missing
     try:
         creator = _load_env_creator(env_spec.entry_point)
@@ -139,7 +128,7 @@ def make(
             f"dependencies (e.g. pip install 'pettingzoo[{env_spec.namespace}]')."
         ) from import_error
 
-    env = creator(**merged_kwargs)
+    env = creator(**env_spec._merge_kwargs(max_cycles, kwargs))
 
     expected_type = AECEnv if env_type == "aec" else ParallelEnv
     if not isinstance(env, expected_type):
