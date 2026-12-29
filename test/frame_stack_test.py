@@ -85,12 +85,14 @@ def assert_stack(stack, agent, frame, shape, stack_dim, k, initial):
 class DummyAEC(dummy_envs.DummyAEC):
     """Observations change once per cycle, not once per turn, like every real AEC env."""
 
-    max_steps = MAX_CYCLES * len(AGENTS)
-
     def __init__(self, shape=(3,), dtype=np.float32):
         super().__init__()
         self.shape = shape
         self.dtype = dtype
+
+    def reset(self, seed=None, options=None):
+        self.max_steps = MAX_CYCLES * len(self.possible_agents)
+        super().reset(seed=seed, options=options)
 
     @functools.cache
     def observation_space(self, agent):
