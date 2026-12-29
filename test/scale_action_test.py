@@ -7,6 +7,7 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo.test import api_test, parallel_api_test
+from pettingzoo.utils.env import AECEnv
 from pettingzoo.utils.wrappers import ScaleActionParallelV1, ScaleActionV1
 
 from . import dummy_envs
