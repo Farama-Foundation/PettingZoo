@@ -182,14 +182,14 @@ def test_terminate_illegal_terminates_without_truncating() -> None:
 class _DictObsInfoMaskEnv(AECEnv):
     metadata = {"render_modes": [], "name": "dict_obs_info_mask"}
 
-    def __init__(self, include_mask: bool = True) -> None:
+    def __init__(self, include_mask: bool = True, *, start: int = 0) -> None:
         super().__init__()
         self.possible_agents = ["agent_0", "agent_1"]
         self._include_mask = include_mask
         self._obs_space = spaces.Dict(
             {"pos": spaces.Box(low=0.0, high=1.0, shape=(2,), dtype=np.float32)}
         )
-        self._act_space = spaces.Discrete(3)
+        self._act_space = spaces.Discrete(3, start=start)
 
     def observation_space(self, agent):
         return self._obs_space
@@ -258,6 +258,23 @@ def test_terminate_illegal_dict_obs_with_info_action_mask() -> None:
     for _ in list(env.agents):
         env.step(None)
     assert env.agents == []
+
+
+@pytest.mark.parametrize("start", [1, -1, 5])
+@pytest.mark.parametrize("offset", [-1, 0, 1, 2, 3])
+def test_terminate_illegal_respects_discrete_start(start, offset):
+    """The mask [1, 0, 1] blocks only the middle action, regardless of start."""
+    inner = _DictObsInfoMaskEnv(start=start)
+    env = TerminateIllegalWrapper(inner, illegal_reward=-1.0)
+    env.reset()
+    env.step(np.int64(start + offset))
+
+    if offset not in (0, 2):
+        assert all(env.terminations.values())
+        assert env.rewards["agent_0"] == -1.0
+    else:
+        assert not any(env.terminations.values())
+        assert env.agent_selection == "agent_1"
 
 
 def test_terminate_illegal_dict_obs_missing_mask_raises() -> None:
