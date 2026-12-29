@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import warnings
 
+import numpy as np
+import pytest
+from gymnasium import spaces
+
 from pettingzoo.test import api_test, parallel_api_test, seed_test
 from pettingzoo.test.example_envs import (
     generated_agents_env_action_mask_obs_v0,
@@ -15,6 +19,7 @@ from pettingzoo.test.seed_test import (
     parallel_seed_test,
 )
 from pettingzoo.utils.conversions import aec_to_parallel, parallel_to_aec
+from pettingzoo.utils.wrappers import BaseWrapper
 
 
 def test_generated_agents_aec():
@@ -64,6 +69,52 @@ def test_dict_obs_space_no_spurious_api_warnings():
         and "probably should be gymnasium.spaces.box or gymnasium.spaces.discrete" in m
         for m in msgs
     )
+
+
+class FixedObservationWrapper(BaseWrapper):
+    def __init__(self, observation_space, observation):
+        super().__init__(generated_agents_env_v0.env())
+        self.fixed_space = observation_space
+        self.fixed_observation = observation
+
+    def observation_space(self, agent):
+        return self.fixed_space
+
+    def observe(self, agent):
+        return self.fixed_observation
+
+
+def test_api_accepts_python_int_observation():
+    space = spaces.Discrete(3)
+    api_test(FixedObservationWrapper(space, 1), num_cycles=8)
+
+
+@pytest.mark.parametrize("position", [(1, 2), [1, 2]], ids=["tuple", "list"])
+def test_api_accepts_nested_tuple_observation(position):
+    position_space = spaces.Tuple((spaces.Discrete(3), spaces.Discrete(4)))
+    space = spaces.Dict({"observation": spaces.Dict({"position": position_space})})
+    observation = {"observation": {"position": position}}
+    assert space.contains(observation)
+    api_test(FixedObservationWrapper(space, observation), num_cycles=8)
+
+
+@pytest.mark.parametrize("in_tuple", [False, True], ids=["dict", "tuple"])
+def test_api_rejects_observation_array_dtype_mismatch(in_tuple):
+    value_space = spaces.Box(0, 1, shape=(1,), dtype=np.float64)
+    value = np.array([0.5], dtype=np.float32)
+    if in_tuple:
+        value_space = spaces.Tuple((value_space,))
+        value = [value]
+    space = spaces.Dict({"observation": spaces.Dict({"value": value_space})})
+    observation = {"observation": {"value": value}}
+    assert space.contains(observation)
+    with pytest.raises(AssertionError, match=r"dtype for observation .* is float32"):
+        api_test(FixedObservationWrapper(space, observation), num_cycles=8)
+
+
+def test_api_rejects_out_of_bounds_python_int():
+    with pytest.raises(AssertionError, match="Out of bounds observation"):
+        api_test(FixedObservationWrapper(spaces.Discrete(3), 3), num_cycles=8)
 
 
 def test_double_conversion_equals():

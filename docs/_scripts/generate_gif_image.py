@@ -24,7 +24,7 @@ def generate_data(nameline, module):
             elif isinstance(obs, dict) and "action_mask" in obs:
                 action = random.choice(np.flatnonzero(obs["action_mask"]))
             else:
-                action = env.action_spaces[agent].sample()
+                action = env.action_space(agent).sample()
             env.step(action)
 
         if env.terminations[agent] or env.truncations[agent]:

@@ -14,16 +14,16 @@ pytest.importorskip("sb3_contrib")
 
 # These environments do better than random even after the minimum number of timesteps
 EASY_ENVS = [
-    "classic/texas_holdem_no_limit-v6",  # texas holdem human rendered game ends instantly, but with random actions it works fine
-    "classic/tictactoe-v3",
-    "classic/leduc_holdem-v4",
+    "classic/texas_holdem_no_limit",  # texas holdem human rendered game ends instantly, but with random actions it works fine
+    "classic/tictactoe",
+    "classic/leduc_holdem",
 ]
 
 # More difficult environments which will likely take more training time
 MEDIUM_ENVS = [
     "classic/hanabi-v5",  # even with 10x as many steps, total score seems to always be tied between the two agents
-    "classic/texas_holdem-v4",  # this performs poorly with updates to SB3 wrapper
-    "classic/chess-v6",  # difficult to train because games take so long, performance varies heavily
+    "classic/texas_holdem",  # this performs poorly with updates to SB3 wrapper
+    "classic/chess-v7",  # difficult to train because games take so long, performance varies heavily
 ]
 
 if find_spec("pyspiel") is None:  # Hanabi needs open_spiel (Python >= 3.11)
@@ -32,7 +32,7 @@ if find_spec("pyspiel") is None:  # Hanabi needs open_spiel (Python >= 3.11)
 # Most difficult environments to train agents for (and longest games
 # TODO: test board_size to see if smaller go board is more easily solvable
 HARD_ENVS = [
-    "classic/go-v5",  # difficult to train because games take so long, may be another issue causing poor performance
+    "classic/go-v6",  # difficult to train because games take so long, may be another issue causing poor performance
 ]
 
 

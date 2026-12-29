@@ -15,7 +15,7 @@ jobs:
             - uses: actions/checkout@v7
             - uses: actions/setup-python@v7
               with:
-                  python-version: '3.12'
+                  python-version: '3.13'
             - name: Install dependencies
               run: pip install -r docs/requirements.txt
             - name: Install PettingZoo
@@ -26,6 +26,10 @@ jobs:
               run: python docs/_scripts/gen_envs_display.py
             - name: Build
               run: sphinx-build -b dirhtml -v docs _build
+            - name: Build Markdown
+              run: |
+                sphinx-build -b markdown -d _build/.doctrees docs _build_md
+                rsync -a --include='*/' --include='*.md' --exclude='*' --prune-empty-dirs _build_md/ _build/
             - name: Move 404
               run: mv _build/404/index.html _build/404.html
             - name: Update 404 links

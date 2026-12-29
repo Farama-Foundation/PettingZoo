@@ -1,6 +1,6 @@
-from pettingzoo.sisl import multiwalker_v9, pursuit_v6
+from pettingzoo.sisl import multiwalker_v11, pursuit_v6
 
 sisl_environments = {
-    "sisl/multiwalker_v9": multiwalker_v9,
+    "sisl/multiwalker_v11": multiwalker_v11,
     "sisl/pursuit_v6": pursuit_v6,
 }

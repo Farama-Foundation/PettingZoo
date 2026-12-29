@@ -8,7 +8,7 @@ r"""
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/go-v5")`         |
+| Creation           | `make("aec", "classic/go-v6")`         |
 |--------------------|----------------------------------------|
 | Actions            | Discrete                               |
 | Parallel API       | Yes                                    |
@@ -17,7 +17,7 @@ This environment is part of the <a href='..'>classic environments</a>. Please re
 | Agents             | 2                                      |
 | Action Shape       | Discrete(362)                          |
 | Action Values      | Discrete(362)                          |
-| Observation Shape  | (19, 19, 3)                            |
+| Observation Shape  | (19, 19, 17)                           |
 | Observation Values | [0, 1]                                 |
 
 
@@ -33,7 +33,7 @@ Go takes two optional arguments that define the board size (int) and komi compen
 ```python
 from pettingzoo import make
 
-make("aec", "classic/go-v5", board_size=19, komi=7.5)
+make("aec", "classic/go-v6", board_size=19, komi=7.5)
 ```
 
 `board_size`: The length of each size of the board.
@@ -45,8 +45,9 @@ make("aec", "classic/go-v5", board_size=19, komi=7.5)
 The observation is a dictionary which contains an `'observation'` element which is the usual RL observation described below, and an  `'action_mask'` which holds the legal moves, described in the Legal Actions Mask section.
 
 
-The main observation shape is a function of the board size _N_ and has a shape of (N, N, 3). The first plane, (:, :, 0), represent the stones on the board for the current player while the second plane, (:, :, 1), encodes the stones of the opponent. The third plane, (:, :, 2), is all 1 if the
-current player is `black_0` or all 0 if the player is `white_0`. The state of the board is represented with the top left corner as (0, 0). For example, a (9, 9) board is
+The main observation shape is a function of the board size _N_ and has a shape of (N, N, 17). The first 16 planes hold the last 8 board positions, newest first, two planes per position: the stones of the player who made the move that produced the position, then the stones of
+their opponent. For the agent about to move, planes 0 and 1 are therefore its opponent's stones and its own stones, planes 2 and 3 its own stones and its opponent's, and so on. Planes for positions before the start of the game are all 0. The last plane, (:, :, 16), is all 0 if the observing
+agent is `black_0` or all 1 if it is `white_0`. The state of the board is represented with the top left corner as (0, 0). For example, a (9, 9) board is
 ```
    0 1 2 3 4 5 6 7 8
  0 . . . . . . . . .  0
@@ -61,13 +62,14 @@ current player is `black_0` or all 0 if the player is `white_0`. The state of th
    0 1 2 3 4 5 6 7 8
 ```
 
-|  Plane  | Description                                               |
-|:-------:|-----------------------------------------------------------|
-|    0    | Current Player's stones<br>_'`0`: no stone, `1`: stone_   |
-|    1    | Opponent Player's stones<br>_'`0`: no stone, `1`: stone_  |
-|    2    | Player<br>_'`0`: white, `1`: black_                       |
+|  Plane   | Description                                                                          |
+|:--------:|--------------------------------------------------------------------------------------|
+|    0     | Stones of the player who made the most recent move<br>_'`0`: no stone, `1`: stone_   |
+|    1     | Stones of that player's opponent<br>_'`0`: no stone, `1`: stone_                     |
+| 2 ... 15 | The same two planes for each of the 7 earlier positions, newest first                |
+|    16    | Observing agent<br>_'`0`: `black_0`, `1`: `white_0`_                                 |
 
-While rendering, the board coordinate system is [GTP](http://www.lysator.liu.se/~gunnar/gtp/).
+While rendering, the board coordinate system is [GTP](https://www.gnu.org/software/gnugo/gnugo_19.html).
 
 
 #### Legal Actions Mask
@@ -88,17 +90,18 @@ Similar to the observation space, the action space is dependent on the board siz
 | $(N^2-N) \ldots (N^2-1)$ | Place a stone on the Nth row of the board.<br>_`N^2-N`: (N-1,0), `N^2-N+1`: (N-1,1), ..., `N^2-1`: (N-1,N-1)_ |
 | $N^2$ | Pass                                                         |
 
-For example, you would use action `4` to place a stone on the board at the (0,3) location or action `N^2` to pass. You can transform a non-pass action `a` back into its 2D (x,y) coordinate by computing `(a//N, a%N)`. The total action space is
+For example, you would use action `4` to place a stone on the board at the (0,4) location or action `N^2` to pass. You can transform a non-pass action `a` back into its 2D (x,y) coordinate by computing `(a//N, a%N)`. The total action space is
 $N^2+1$.
 
 ### Rewards
 
-| Winner | Loser |
-| :----: | :---: |
-| +1     | -1    |
+| Winner | Loser | Draw |
+| :----: | :---: | :--: |
+| +1     | -1    | 0    |
 
 ### Version History
 
+* v6: Fixed rewards for drawn games
 * v5: Changed observation space to proper AlphaZero style frame stacking (1.11.0)
 * v4: Fixed bug in how black and white pieces were saved in observation space (1.10.0)
 * v3: Fixed bug in arbitrary calls to observe() (1.8.0)
@@ -145,7 +148,7 @@ def env(**kwargs):
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "go_v5",
+        "name": "go_v6",
         "is_parallelizable": False,
         "render_fps": 2,
     }
@@ -266,7 +269,7 @@ class raw_env(AECEnv, EzPickle):
         return np.where(actions == 1)[0]
 
     def _encode_rewards(self, result):
-        return [1, -1] if result == 1 else [-1, 1]
+        return [result, -result]
 
     def observe(self, agent):
         current_agent_plane, opponent_agent_plane = self._encode_board_planes(agent)
@@ -352,72 +355,39 @@ class raw_env(AECEnv, EzPickle):
 
         size = go_base.N
 
-        # Load and scale all of the necessary images
-        tile_size = self.screen_width / size
+        # Compose at the artwork's native resolution so adjacent tiles share
+        # the same grid even when the window size isn't a multiple of the board.
+        spacing = 8
+        board = get_image(os.path.join("img", "GoBoard.png"))
+        if size != 19:
+            # Recreate the border and margins of the supplied 19x19 board.
+            side = spacing * size + 5
+            background = pygame.Surface((side, side))
+            background.fill(board.get_at((1, 1)))
+            pygame.draw.rect(background, board.get_at((0, 0)), background.get_rect(), 1)
+            tiles = [
+                get_image(os.path.join("img", f"GO_Tile{i}.png")) for i in range(9)
+            ]
+            tile_ids = ((5, 2, 6), (1, 0, 3), (8, 4, 7))
+            edges = [0] + [1] * (size - 2) + [2] if size > 1 else [1]
+            for y, row in enumerate(edges):
+                for x, col in enumerate(edges):
+                    tile = tiles[tile_ids[row][col]]
+                    background.blit(tile, (3 + x * spacing, 3 + y * spacing))
+            board = background
 
-        black_stone = get_image(os.path.join("img", "GoBlackPiece.png"))
-        black_stone = pygame.transform.scale(
-            black_stone, (int(tile_size * (5 / 6)), int(tile_size * (5 / 6)))
-        )
+        stones = {
+            go_base.BLACK: get_image(os.path.join("img", "GoBlackPiece.png")),
+            go_base.WHITE: get_image(os.path.join("img", "GoWhitePiece.png")),
+        }
+        # The first intersection is at (6, 6) on both boards.
+        for (x, y), color in np.ndenumerate(self._go.board):
+            if color in stones:
+                stone = stones[color]
+                center = (6 + x * spacing, 6 + y * spacing)
+                board.blit(stone, stone.get_rect(center=center))
 
-        white_stone = get_image(os.path.join("img", "GoWhitePiece.png"))
-        white_stone = pygame.transform.scale(
-            white_stone, (int(tile_size * (5 / 6)), int(tile_size * (5 / 6)))
-        )
-
-        tile_img = get_image(os.path.join("img", "GO_Tile0.png"))
-        tile_img = pygame.transform.scale(
-            tile_img, ((int(tile_size * (7 / 6))), int(tile_size * (7 / 6)))
-        )
-
-        # blit board tiles
-        for i in range(1, size - 1):
-            for j in range(1, size - 1):
-                self.screen.blit(tile_img, ((i * (tile_size)), int(j) * (tile_size)))
-
-        for i in range(1, 9):
-            tile_img = get_image(os.path.join("img", "GO_Tile" + str(i) + ".png"))
-            tile_img = pygame.transform.scale(
-                tile_img, ((int(tile_size * (7 / 6))), int(tile_size * (7 / 6)))
-            )
-            for j in range(1, size - 1):
-                if i == 1:
-                    self.screen.blit(tile_img, (0, int(j) * (tile_size)))
-                elif i == 2:
-                    self.screen.blit(tile_img, ((int(j) * (tile_size)), 0))
-                elif i == 3:
-                    self.screen.blit(
-                        tile_img, ((size - 1) * (tile_size), int(j) * (tile_size))
-                    )
-                elif i == 4:
-                    self.screen.blit(
-                        tile_img, ((int(j) * (tile_size)), (size - 1) * (tile_size))
-                    )
-            if i == 5:
-                self.screen.blit(tile_img, (0, 0))
-            elif i == 6:
-                self.screen.blit(tile_img, ((size - 1) * (tile_size), 0))
-            elif i == 7:
-                self.screen.blit(
-                    tile_img, ((size - 1) * (tile_size), (size - 1) * (tile_size))
-                )
-            elif i == 8:
-                self.screen.blit(tile_img, (0, (size - 1) * (tile_size)))
-
-        offset = tile_size * (1 / 6)
-        # Blit the necessary chips and their positions
-        for i in range(size):
-            for j in range(size):
-                if self._go.board[i][j] == go_base.BLACK:
-                    self.screen.blit(
-                        black_stone,
-                        ((i * (tile_size) + offset), int(j) * (tile_size) + offset),
-                    )
-                elif self._go.board[i][j] == go_base.WHITE:
-                    self.screen.blit(
-                        white_stone,
-                        ((i * (tile_size) + offset), int(j) * (tile_size) + offset),
-                    )
+        self.screen.blit(pygame.transform.scale(board, self.screen.get_size()), (0, 0))
 
         if self.render_mode == "human":
             pygame.display.update()

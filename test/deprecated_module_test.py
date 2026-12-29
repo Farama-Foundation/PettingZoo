@@ -13,7 +13,7 @@ def test_removed_env_raises_with_guidance():
 def test_unknown_env_raises_attribute_error():
     """An env that never existed under this module is a plain AttributeError."""
     with pytest.raises(AttributeError, match="cannot import name"):
-        _ = classic.knights_archers_zombies_v11
+        _ = classic.knights_archers_zombies_v12
 
 
 def test_getattr_default_still_works():
@@ -21,7 +21,19 @@ def test_getattr_default_still_works():
     assert getattr(classic, "not_an_env", "default") == "default"
 
 
-def test_outdated_version_still_deprecated():
+@pytest.mark.parametrize(
+    "name, old_version, new_version",
+    [
+        ("tictactoe", 2, 4),
+        ("tictactoe", 3, 4),
+        ("connect_four", 3, 4),
+        ("go", 5, 6),
+        ("leduc_holdem", 4, 5),
+        ("texas_holdem", 4, 5),
+        ("texas_holdem_no_limit", 6, 7),
+    ],
+)
+def test_outdated_version_still_deprecated(name, old_version, new_version):
     """Superseded versions keep their existing 'use the newer one' behavior."""
-    with pytest.raises(DeprecatedEnv, match="use tictactoe_v3 instead"):
-        classic.tictactoe_v2.env()
+    with pytest.raises(DeprecatedEnv, match=f"use {name}_v{new_version} instead"):
+        getattr(classic, f"{name}_v{old_version}").env()

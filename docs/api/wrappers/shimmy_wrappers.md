@@ -8,10 +8,10 @@ The [Shimmy](https://shimmy.farama.org/) package (`pip install shimmy`) allows c
 
 ## Supported multi-agent environments:
 
-### [OpenSpiel](https://shimmy.farama.org/contents/open_spiel/)
+### [OpenSpiel](https://shimmy.farama.org/environments/open_spiel/)
 * 70+ implementations of various board games
 
-### [DeepMind Control Soccer](https://shimmy.farama.org/contents/dm_multi/)
+### [DeepMind Control Soccer](https://shimmy.farama.org/environments/dm_multi/)
 * Multi-agent robotics environment where teams of agents compete in soccer.
 
 ### [DeepMind Melting Pot](https://github.com/deepmind/meltingpot)
@@ -39,10 +39,10 @@ while env.agents:
 ```
 
 
-To load an OpenSpiel game of [backgammon](https://github.com/deepmind/open_spiel/blob/master/docs/games.md#backgammon), wrapped with [TerminateIllegalWrapper](https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.utils.wrappers.TerminateIllegalWrapper):
+To load an OpenSpiel game of [backgammon](https://github.com/deepmind/open_spiel/blob/master/docs/games.md#backgammon), wrapped with [TerminateIllegalWrapper](https://pettingzoo.farama.org/api/wrappers/pz_wrappers/#pettingzoo.wrappers.TerminateIllegalWrapper):
 ```python notest
 from shimmy import OpenSpielCompatibilityV0
-from pettingzoo.utils import TerminateIllegalWrapper
+from pettingzoo.wrappers import TerminateIllegalWrapper
 
 env = OpenSpielCompatibilityV0(game_name="chess", render_mode=None)
 env = TerminateIllegalWrapper(env, illegal_reward=-1)
@@ -59,7 +59,7 @@ for agent in env.agent_iter():
 ```
 
 
-To load a Melting Pot [prisoner's dilemma in the matrix](https://github.com/deepmind/meltingpot/blob/main/docs/substrate_scenario_details.md#prisoners-dilemma-in-the-matrix) substrate:
+To load a Melting Pot [prisoner's dilemma in the matrix](https://github.com/google-deepmind/meltingpot/blob/main/meltingpot/configs/substrates/prisoners_dilemma_in_the_matrix__arena.py) substrate:
 
 ```python notest
 from shimmy import MeltingPotCompatibilityV0

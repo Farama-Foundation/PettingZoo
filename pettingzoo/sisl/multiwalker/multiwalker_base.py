@@ -317,7 +317,7 @@ class MultiWalkerEnv:
         terminate_reward: reward applied for each fallen walker in environment
         terminate_on_fall: toggles whether agent is done if it falls down
         terrain_length: length of terrain in number of steps
-        max_cycles: after max_cycles steps all agents will return done
+        max_cycles: after max_cycles joint steps, active agents are truncated
         """
         self.n_walkers = n_walkers
         self.position_noise = position_noise
@@ -487,11 +487,14 @@ class MultiWalkerEnv:
         done = [False] * self.n_walkers
         for i, (fallen, walker) in enumerate(zip(self.fallen_walkers, self.walkers)):
             if fallen:
-                rewards[i] += self.fall_reward
+                # fallen_walkers is only cleared on reset, so the penalties are
+                # applied on the step the walker falls and not on later ones
+                if not self.last_dones[i]:
+                    rewards[i] += self.fall_reward
+                    if not self.terminate_on_fall:
+                        rewards[i] += self.terminate_reward
                 if self.remove_on_fall:
                     walker._destroy()
-                if not self.terminate_on_fall:
-                    rewards[i] += self.terminate_reward
                 done[i] = True
         if (
             (self.terminate_on_fall and np.sum(self.fallen_walkers) > 0)
@@ -544,7 +547,11 @@ class MultiWalkerEnv:
         return dict(
             zip(
                 list(range(self.n_walkers)),
-                [walker.get_observation() for walker in self.walkers],
+                [
+                    # Removed walkers have no body to observe.
+                    [0.0] * 24 if walker.hull is None else walker.get_observation()
+                    for walker in self.walkers
+                ],
             )
         )
 

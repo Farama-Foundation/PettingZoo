@@ -12,7 +12,7 @@ class ManualPolicy:
 
         # action mappings for all agents are the same
         if True:
-            self.default_action = 0
+            self.default_action = 4  # stay
             self.action_mapping = {}
             self.action_mapping[pygame.K_UP] = 3  # right
             self.action_mapping[pygame.K_DOWN] = 2  # down
@@ -54,8 +54,9 @@ if __name__ == "__main__":
 
     clock = pygame.time.Clock()
 
-    env = pursuit_v6.env()
+    env = pursuit_v6.env(render_mode="human")
     env.reset()
+    env.render()  # open the window, ManualPolicy reads its key events
 
     manual_policy = pursuit_v6.ManualPolicy(env)
 
@@ -64,14 +65,15 @@ if __name__ == "__main__":
 
         observation, reward, termination, truncation, info = env.last()
 
-        if agent == manual_policy.agent:
+        if termination or truncation:
+            action = None
+        elif agent == manual_policy.agent:
             action = manual_policy(observation, agent)
         else:
             action = env.action_space(agent).sample()
 
         env.step(action)
 
-        env.render()
-
-        if termination or truncation:
+        # start a new game once every agent is done
+        if not env.agents:
             env.reset()
