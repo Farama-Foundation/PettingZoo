@@ -1,13 +1,13 @@
 import numpy as np
 import pytest
 
-from pettingzoo.sisl import pursuit_v6
+from pettingzoo.sisl import pursuit_v7
 from pettingzoo.sisl.pursuit.utils import two_d_maps
 
 
 def test_state_matches_model_state():
     # use a non-square map so axis ordering mistakes are caught
-    env = pursuit_v6.env(x_size=8, y_size=19, max_cycles=40)
+    env = pursuit_v7.env(x_size=8, y_size=19, max_cycles=40)
     env.reset(seed=42)
     base_env = env.unwrapped.env
     for agent in env.agent_iter(env.num_agents * 4):
@@ -24,7 +24,7 @@ def test_state_matches_model_state():
 
 
 def test_observations_are_crops_of_state():
-    env = pursuit_v6.env(max_cycles=40)
+    env = pursuit_v7.env(max_cycles=40)
     env.reset(seed=0)
     base_env = env.unwrapped.env
     for agent in env.agent_iter(env.num_agents * 4):
@@ -42,7 +42,7 @@ def test_observations_are_crops_of_state():
 
 
 def test_parallel_state():
-    par_env = pursuit_v6.parallel_env(max_cycles=40)
+    par_env = pursuit_v7.parallel_env(max_cycles=40)
     par_env.reset(seed=42)
     state = par_env.state()
     assert par_env.state_space.contains(state)
@@ -50,7 +50,7 @@ def test_parallel_state():
 
 @pytest.mark.parametrize("constraint_window", [0.0, 0.05, 0.1, 0.3, 0.5, 0.7, 1.0])
 def test_constraint_window_spawn(constraint_window):
-    env = pursuit_v6.env(constraint_window=constraint_window)
+    env = pursuit_v7.env(constraint_window=constraint_window)
     base_env = env.unwrapped.env
     for seed in range(10):
         env.reset(seed=seed)
@@ -69,11 +69,11 @@ def test_constraint_window_spawn(constraint_window):
 @pytest.mark.parametrize("constraint_window", [-0.1, 1.5])
 def test_invalid_constraint_window(constraint_window):
     with pytest.raises(ValueError):
-        pursuit_v6.env(constraint_window=constraint_window)
+        pursuit_v7.env(constraint_window=constraint_window)
 
 
 def test_center_box_size():
-    env = pursuit_v6.env(
+    env = pursuit_v7.env(
         x_size=8,
         y_size=10,
         n_evaders=1,
@@ -86,7 +86,7 @@ def test_center_box_size():
 
 
 def test_zero_center_box_size_removes_obstacle():
-    env = pursuit_v6.env(
+    env = pursuit_v7.env(
         x_size=8,
         y_size=10,
         n_evaders=1,
@@ -97,7 +97,7 @@ def test_zero_center_box_size_removes_obstacle():
 
 
 def test_default_center_box_size_is_unchanged():
-    env = pursuit_v6.env(n_evaders=1, n_pursuers=1)
+    env = pursuit_v7.env(n_evaders=1, n_pursuers=1)
     assert np.array_equal(
         env.unwrapped.env.map_matrix,
         two_d_maps.rectangle_map(env.unwrapped.env.x_size, env.unwrapped.env.y_size),
@@ -117,7 +117,7 @@ def test_default_center_box_size_is_unchanged():
 )
 def test_invalid_center_box_size(center_box_size, error):
     with pytest.raises(error):
-        pursuit_v6.env(
+        pursuit_v7.env(
             x_size=8,
             y_size=10,
             n_evaders=1,
@@ -140,7 +140,7 @@ def test_invalid_center_box_size(center_box_size, error):
     ],
 )
 def test_surround_next_to_obstacle(center_box_size, evader, pursuers):
-    env = pursuit_v6.env(
+    env = pursuit_v7.env(
         x_size=8,
         y_size=8,
         n_evaders=1,
@@ -163,3 +163,43 @@ def test_surround_next_to_obstacle(center_box_size, evader, pursuers):
         env.step(4)  # stay
     assert base_env.evader_layer.n_agents() == 0
     assert all(env.terminations.values())
+
+
+@pytest.mark.parametrize(
+    ("pursuer", "evader", "touching"),
+    [
+        # evader in the same cell as the pursuer: center, edges and corners
+        ((3, 1), (3, 1), False),
+        ((0, 3), (0, 3), False),
+        ((3, 9), (3, 9), False),
+        ((0, 0), (0, 0), False),
+        ((7, 9), (7, 9), False),
+        # evader in a neighboring cell
+        ((3, 1), (4, 1), True),
+        ((0, 3), (1, 3), True),
+        ((0, 3), (0, 4), True),
+        ((7, 9), (7, 8), True),
+        # evader on the opposite side of the map
+        ((0, 3), (7, 3), False),
+        ((3, 0), (3, 9), False),
+    ],
+)
+def test_tag_reward_at_map_edges(pursuer, evader, touching):
+    env = pursuit_v7.env(
+        x_size=8,
+        y_size=10,
+        n_evaders=1,
+        n_pursuers=1,
+        freeze_evaders=True,
+        shared_reward=False,
+        tag_reward=1.0,
+        catch_reward=0.0,
+        urgency_reward=0.0,
+    )
+    env.reset(seed=0)
+    base_env = env.unwrapped.env
+    base_env.pursuer_layer.set_position(0, *pursuer)
+    base_env.evader_layer.set_position(0, *evader)
+
+    env.step(4)  # stay
+    assert env.rewards["pursuer_0"] == float(touching)

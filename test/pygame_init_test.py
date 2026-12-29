@@ -18,7 +18,7 @@ from pettingzoo.classic import (
     texas_holdem_v5,
     tictactoe_v4,
 )
-from pettingzoo.sisl import multiwalker_v11, pursuit_v6
+from pettingzoo.sisl import multiwalker_v11, pursuit_v7
 
 pygame_envs = [
     cooperative_pong_v7,
@@ -32,7 +32,7 @@ pygame_envs = [
     texas_holdem_v5,
     tictactoe_v4,
     multiwalker_v11,
-    pursuit_v6,
+    pursuit_v7,
 ]
 
 

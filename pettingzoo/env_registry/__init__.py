@@ -111,7 +111,7 @@ for _id, _module in _classic_envs:
 
 _sisl_envs = [
     ("multiwalker_v11", "multiwalker"),
-    ("pursuit_v6", "pursuit"),
+    ("pursuit_v7", "pursuit"),
 ]
 
 for _id, _base in _sisl_envs:

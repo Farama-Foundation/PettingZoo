@@ -50,15 +50,15 @@ class ManualPolicy:
 
 
 if __name__ == "__main__":
-    from pettingzoo.sisl import pursuit_v6
+    from pettingzoo.sisl import pursuit_v7
 
     clock = pygame.time.Clock()
 
-    env = pursuit_v6.env(render_mode="human")
+    env = pursuit_v7.env(render_mode="human")
     env.reset()
     env.render()  # open the window, ManualPolicy reads its key events
 
-    manual_policy = pursuit_v6.ManualPolicy(env)
+    manual_policy = pursuit_v7.ManualPolicy(env)
 
     for agent in env.agent_iter():
         clock.tick(env.metadata["render_fps"])
