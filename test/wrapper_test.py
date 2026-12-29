@@ -88,6 +88,38 @@ def test_multi_episode_parallel_env_wrapper(num_episodes) -> None:
     )
 
 
+def test_multi_episode_env_marks_every_agent_truncated_at_episode_limit() -> None:
+    """Once num_episodes elapses, every possible agent should be truncations=True.
+
+    self.env.agents is already empty by the time the wrapper reacts to the
+    final episode ending, so the dict it builds has to come from
+    possible_agents, not agents, or every agent is silently left
+    truncations=False.
+    """
+    env = texas_holdem_no_limit_v7.env(num_players=3)
+    possible_agents = list(env.possible_agents)
+    env = MultiEpisodeEnv(env, num_episodes=1)
+    env.reset(seed=42)
+
+    for agent in env.agent_iter():
+        obs, rew, term, trunc, info = env.last()
+        if term or trunc:
+            action = None
+        else:
+            action_space = env.action_space(agent)
+            action_space.seed(0)
+            action = action_space.sample(mask=obs["action_mask"])
+        env.step(action)
+
+    env.close()
+
+    truncations = env.unwrapped.truncations
+    assert set(truncations) == set(possible_agents)
+    assert all(truncations.values()), (
+        f"expected every agent truncated at the episode limit, got {truncations}"
+    )
+
+
 @pytest.mark.parametrize("num_episodes", [0, -1, -100])
 def test_multi_episode_env_rejects_non_positive_num_episodes(num_episodes: int) -> None:
     """A wrapper asked for zero or fewer episodes still runs exactly one.
