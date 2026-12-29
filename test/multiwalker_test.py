@@ -136,3 +136,33 @@ def test_fall_penalty_is_applied_once_with_shared_reward(remove_on_fall):
             assert all(abs(reward) < 1.0 for reward in rewards.values())
     finally:
         env.close()
+
+
+def test_camera_follows_the_remaining_walkers():
+    env = make(
+        "parallel", "sisl/multiwalker", terminate_on_fall=False, remove_on_fall=True
+    )
+    try:
+        env.reset(seed=0)
+        base = env.unwrapped.env
+
+        def camera_offset(walkers):
+            return base.scroll - np.mean([w.hull.position.x for w in walkers])
+
+        expected = camera_offset(base.walkers)
+        for index in [2, 1]:
+            # The hull contact listener sets this flag when a walker falls.
+            base.fallen_walkers[index] = True
+            # The first step removes the walker, the second one runs without it.
+            for _ in range(2):
+                step_world(env, "parallel")
+            assert camera_offset(base.walkers[:index]) == pytest.approx(expected)
+
+        # Nothing is left to follow after the last walker is removed.
+        base.fallen_walkers[0] = True
+        step_world(env, "parallel")
+        last_scroll = base.scroll
+        base.scroll_subroutine()
+        assert base.scroll == last_scroll
+    finally:
+        env.close()
