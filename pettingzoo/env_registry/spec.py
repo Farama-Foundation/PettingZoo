@@ -3,6 +3,7 @@
 import importlib
 import re
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -43,13 +44,35 @@ class EnvSpec:
         force_setattr(self, "name", name)
         force_setattr(self, "version", ver)
 
-    def make(self, **kwargs: Any) -> _AECEnv | _ParallelEnv:
-        """Create an environment instance from this spec."""
-        merged_kwargs = {**self.kwargs, **kwargs}
-        if self.max_cycles is not None and "max_cycles" not in merged_kwargs:
-            merged_kwargs["max_cycles"] = self.max_cycles
+    def make(
+        self, *, max_cycles: int | None = None, **kwargs: Any
+    ) -> _AECEnv | _ParallelEnv:
+        """Create an environment instance from this spec.
+
+        Args:
+            max_cycles: Maximum number of cycles before truncation. Overrides the
+                value stored in this spec. Pass ``-1`` to use the env's own default.
+            **kwargs: Additional keyword arguments passed to the entry point
+                (overrides defaults in this spec).
+        """
         creator = _load_env_creator(self.entry_point)
-        return creator(**merged_kwargs)
+        return creator(**self._merge_kwargs(max_cycles, kwargs))
+
+    def _merge_kwargs(
+        self, max_cycles: int | None, kwargs: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Combine the defaults in this spec with the arguments of a make call."""
+        # Copied so that environments cannot change the defaults of the spec
+        merged_kwargs = deepcopy(self.kwargs)
+        merged_kwargs.update(kwargs)
+
+        # Resolve max_cycles: explicit arg > spec default; -1 means don't pass it
+        if max_cycles is not None:
+            merged_kwargs.pop("max_cycles", None)
+        effective_max_cycles = max_cycles if max_cycles is not None else self.max_cycles
+        if effective_max_cycles is not None and effective_max_cycles != -1:
+            merged_kwargs.setdefault("max_cycles", effective_max_cycles)
+        return merged_kwargs
 
 
 @lru_cache
