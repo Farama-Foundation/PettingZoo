@@ -33,7 +33,7 @@ To convert an AEC environment into a parallel environment:
 from pettingzoo import make
 from pettingzoo.utils.conversions import aec_to_parallel
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 env = aec_to_parallel(env)
 ```
 
@@ -52,7 +52,7 @@ To convert a parallel environment into an AEC environment:
 from pettingzoo import make
 from pettingzoo.utils import parallel_to_aec
 
-env = make("parallel", "butterfly/pistonball-v6")
+env = make("parallel", "butterfly/pistonball-v7")
 env = parallel_to_aec(env)
 ```
 
@@ -68,7 +68,7 @@ To wrap an AEC environment:
 from pettingzoo import make
 from pettingzoo.wrappers import TerminateIllegalWrapper
 
-env = make("aec", "classic/tictactoe-v3")
+env = make("aec", "classic/tictactoe-v4")
 env = TerminateIllegalWrapper(env, illegal_reward=-1)
 
 env.reset()
@@ -88,7 +88,7 @@ To wrap a Parallel environment.
 from pettingzoo import make
 from pettingzoo.wrappers import BaseParallelWrapper
 
-parallel_env = make("parallel", "butterfly/pistonball-v6", render_mode="human")
+parallel_env = make("parallel", "butterfly/pistonball-v7", render_mode="human")
 parallel_env = BaseParallelWrapper(parallel_env)
 
 observations, infos = parallel_env.reset()
@@ -139,7 +139,7 @@ from pettingzoo import make
 from pettingzoo.wrappers import NanNoopParallelV1
 
 env = NanNoopParallelV1(
-    make("parallel", "butterfly/pistonball-v6", continuous=False),
+    make("parallel", "butterfly/pistonball-v7", continuous=False),
     no_op_action=1,
 )
 observations, infos = env.reset(seed=42)
@@ -164,7 +164,7 @@ import numpy as np
 from pettingzoo import make
 from pettingzoo.wrappers import NanRandomV1
 
-env = NanRandomV1(make("aec", "classic/connect_four-v3"))
+env = NanRandomV1(make("aec", "classic/connect_four-v4"))
 env.reset(seed=42)
 for agent in env.agent_iter():
     observation, reward, termination, truncation, info = env.last()
@@ -183,7 +183,7 @@ from pettingzoo import make
 from pettingzoo.wrappers import FrameSkipParallelV1
 
 env = FrameSkipParallelV1(
-    make("parallel", "butterfly/pistonball-v6", continuous=False), num_frames=4
+    make("parallel", "butterfly/pistonball-v7", continuous=False), num_frames=4
 )
 observations, infos = env.reset(seed=42)
 while env.agents:
@@ -203,13 +203,13 @@ These classes replace SuperSuit's `frame_skip_v0` for the respective PettingZoo 
 `DelayObservationV1` (AEC) and `DelayObservationParallelV1` (Parallel) delay each
 agent's observations by a non-negative integer number of observation updates.
 Each agent has an independent history, which is cleared on reset. Repeated AEC
-`observe()` calls do not advance that history. Initial observations use a valid
-zero-like value from the agent's space; dictionary observations containing
-`observation` and `action_mask` use an all-ones initial action mask.
+`observe()` calls do not advance that history. With `delay=0`, observations are
+passed through without copying, even before an AEC agent's first turn.
 
-For positive delays, observations are deep-copied into the history so that
-environments can reuse observation buffers without overwriting past observations.
-With `delay=0`, observations are passed through without copying.
+For positive delays, initial observations use a valid zero-like value from the
+agent's space; dictionary observations containing `observation` and `action_mask`
+use an all-ones initial action mask. Observations are deep-copied into the history
+so that environments can reuse buffers without overwriting past observations.
 
 These classes replace SuperSuit's `delay_observations_v0`. Import them from
 `pettingzoo.wrappers` and wrap the corresponding environment with
@@ -224,6 +224,9 @@ each agent's observation using Gymnasium's `flatten` function and advertise the
 corresponding `flatten_space`. Box observations become one-dimensional arrays;
 Discrete observations become one-hot arrays, and Dict and Tuple components are
 combined in their space order. Each agent keeps its own observation space.
+If the environment replaces an agent's observation space, the wrapper refreshes
+that agent's flattened space on the next lookup. Unchanged spaces retain their
+identity and seeded sampling sequence across resets.
 
 These classes replace SuperSuit's `flatten_v0`. Import them from
 `pettingzoo.wrappers` and wrap the environment for the corresponding API.

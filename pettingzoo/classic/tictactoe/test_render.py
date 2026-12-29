@@ -8,7 +8,7 @@ from pettingzoo import make
 def test_actions_update_their_rendered_cells():
     """Action indices increase down each column of the board."""
     env = make(
-        "aec", "classic/tictactoe-v3", render_mode="rgb_array", screen_height=150
+        "aec", "classic/tictactoe-v4", render_mode="rgb_array", screen_height=150
     )
     env.reset()
     previous = env.render()

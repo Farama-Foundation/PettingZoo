@@ -24,7 +24,7 @@ Parallel environments can be interacted with as follows:
 ```python
 from pettingzoo import make
 
-parallel_env = make("parallel", "butterfly/pistonball-v6", render_mode="human")
+parallel_env = make("parallel", "butterfly/pistonball-v7", render_mode="human")
 observations, infos = parallel_env.reset(seed=42)
 
 while parallel_env.agents:
@@ -93,6 +93,10 @@ shows a working environment that supplies masks in dictionary observations.
         Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
         :type: Dict[AgentID, gym.spaces.Space]
+
+    .. py:attribute:: state_space
+
+        The Gymnasium space describing the global state, if the environment implements ``state()``. This can be a structured space such as ``Dict`` or ``Tuple``.
 
     .. automethod:: step
     .. automethod:: reset
