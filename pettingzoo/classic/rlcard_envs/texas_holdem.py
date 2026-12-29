@@ -11,7 +11,7 @@ This environment is part of the <a href='..'>classic environments</a>. Please re
 | Creation           | `make("aec", "classic/texas_holdem-v5")`         |
 |--------------------|--------------------------------------------------|
 | Actions            | Discrete                                         |
-| Parallel API       | Yes                                              |
+| Parallel API       | No                                               |
 | Manual Control     | No                                               |
 | Agents             | `agents= ['player_0', 'player_1']`               |
 | Agents             | 2                                                |

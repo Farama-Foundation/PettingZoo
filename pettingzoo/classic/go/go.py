@@ -11,7 +11,7 @@ This environment is part of the <a href='..'>classic environments</a>. Please re
 | Creation           | `make("aec", "classic/go-v6")`         |
 |--------------------|----------------------------------------|
 | Actions            | Discrete                               |
-| Parallel API       | Yes                                    |
+| Parallel API       | No                                     |
 | Manual Control     | No                                     |
 | Agents             | `agents= ['black_0', 'white_0']`       |
 | Agents             | 2                                      |
