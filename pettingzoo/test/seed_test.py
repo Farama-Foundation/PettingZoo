@@ -121,11 +121,9 @@ def check_environment_deterministic_parallel(env1, env2, num_cycles):
         assert data_equivalence(truncations1, truncations2), "Incorrect truncations"
         assert data_equivalence(infos1, infos2), "Incorrect infos"
 
-        if (
-            iter >= max_env_iters
-            or any(terminations1.values())
-            or any(truncations1.values())
-        ):
+        # A single agent can leave while the others keep playing.
+        assert set(env1.agents) == set(env2.agents), "Incorrect active agents"
+        if iter >= max_env_iters:
             break
 
     env1.close()

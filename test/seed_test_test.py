@@ -126,3 +126,36 @@ def test_parallel_seed_test_runs_more_than_one_step():
         assert env.num_steps >= NUM_CYCLES, (
             f"seed test only ran {env.num_steps} steps for num_cycles={NUM_CYCLES}"
         )
+
+
+@pytest.mark.parametrize("exit_type", ["termination", "truncation"])
+def test_parallel_seed_test_checks_surviving_agents(exit_type):
+    """One agent leaving must not hide a later difference in rewards."""
+    rewards = iter((0, 1))
+
+    class PartialExitEnv(DivergingParallelEnv):
+        def step(self, actions):
+            obs, rew, terminated, truncated, infos = super().step(actions)
+            if self.num_steps == 1:
+                flags = terminated if exit_type == "termination" else truncated
+                flags[self.agents.pop()] = True
+            elif self.num_steps == 2:
+                rew[self.agents[0]] = next(rewards)
+            return obs, rew, terminated, truncated, infos
+
+    with pytest.raises(AssertionError, match="Incorrect values for rewards"):
+        parallel_seed_test(PartialExitEnv, num_cycles=NUM_CYCLES)
+
+
+def test_parallel_seed_test_detects_different_active_agents():
+    """Identical step outputs can hide a mismatch in who acts next."""
+    survivors = iter(([], ["player_0"]))
+
+    class DifferentSurvivorsEnv(DivergingParallelEnv):
+        def step(self, actions):
+            result = super().step(actions)
+            self.agents = next(survivors)
+            return result
+
+    with pytest.raises(AssertionError, match="Incorrect active agents"):
+        parallel_seed_test(DifferentSurvivorsEnv, num_cycles=NUM_CYCLES)
