@@ -471,6 +471,11 @@
 <span class="n">parallel_api_test</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">num_cycles</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>The test checks that each current agent’s observation returned by <code class="docutils literal notranslate"><span class="pre">reset()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">step()</span></code> is contained in that agent’s <code class="docutils literal notranslate"><span class="pre">observation_space(agent)</span></code>. This uses the
+space’s <code class="docutils literal notranslate"><span class="pre">contains()</span></code> method, including checks of nested <code class="docutils literal notranslate"><span class="pre">Dict</span></code> observations such
+as those containing an action mask. An invalid observation raises an assertion
+identifying the agent and whether it came from <code class="docutils literal notranslate"><span class="pre">reset()</span></code> or <code class="docutils literal notranslate"><span class="pre">step()</span></code>.</p>
 </section>
 <section id="seed-test">
 <h2>Seed Test<a class="headerlink" href="#seed-test" title="Link to this heading">¶</a></h2>

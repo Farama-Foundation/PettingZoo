@@ -33,6 +33,12 @@ env = make("parallel", "butterfly/pistonball-v7")
 parallel_api_test(env, num_cycles=1000)
 ```
 
+The test checks that each current agent’s observation returned by `reset()` and
+`step()` is contained in that agent’s `observation_space(agent)`. This uses the
+space’s `contains()` method, including checks of nested `Dict` observations such
+as those containing an action mask. An invalid observation raises an assertion
+identifying the agent and whether it came from `reset()` or `step()`.
+
 ## Seed Test
 
 Pass an environment constructor to `seed_test` for AEC environments or `parallel_seed_test` for Parallel environments. Each test creates two instances, calls `reset(seed=42)` on both, and checks that the same actions produce the same results.
