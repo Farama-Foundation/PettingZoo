@@ -562,7 +562,7 @@ environment’s reset and step return values.</p>
     <span class="n">observations</span><span class="p">,</span> <span class="n">rewards</span><span class="p">,</span> <span class="n">terminations</span><span class="p">,</span> <span class="n">truncations</span><span class="p">,</span> <span class="n">infos</span> <span class="o">=</span> <span class="n">parallel_env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>BlackDeathParallelV4 keeps the agents present at reset visible until the underlying episode finishes. After an agent leaves, later steps use a zero observation, zero reward, and empty info for that agent, and actions for it are ignored. Early termination/truncation flags are held back while the wrapped agent set remains active; on the final step, each agent’s original termination versus truncation cause is reported. Environments that add new agents after reset are not supported.</p>
+<p>BlackDeathParallelV4 keeps the agents present at reset visible until the underlying episode finishes. After an agent leaves, later steps use a zero observation, zero reward, and empty info for that agent, and actions for it are ignored. The advertised Box bounds are extended to include zero, without changing observations from active agents or the wrapped environment’s spaces. Early termination/truncation flags are held back while the wrapped agent set remains active; on the final step, each agent’s original termination versus truncation cause is reported. Environments that add new agents after reset are not supported.</p>
 <section id="replacing-nan-actions-with-a-no-op">
 <h3>Replacing NaN actions with a no-op<a class="headerlink" href="#replacing-nan-actions-with-a-no-op" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">NanNoopV1</span></code> (AEC) and <code class="docutils literal notranslate"><span class="pre">NanNoopParallelV1</span></code> (Parallel) replace numeric actions containing a NaN with a caller-supplied no-op and emit a warning. They use the same no-op value for every agent, so choose a value that belongs to each affected agent’s action space. The wrapper checks known agents when constructed and checks the affected agent again before replacing an action. Incompatible no-ops raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>; replacements are copied so mutable arrays are not shared between agents or steps.</p>
@@ -682,6 +682,9 @@ a zero-valued observation with the same shape and dtype as that agent’s Box
 observation space, zero reward, and an empty info dictionary. Actions for
 departed agents are ignored and only actions for currently active wrapped
 agents are forwarded.</p>
+<p>The advertised Box bounds include zero so these placeholder observations
+remain valid, even when the wrapped space excludes zero. Observations from
+active agents and the wrapped environment’s spaces are unchanged.</p>
 <p>To keep the public agent set stable, an early departure is reported as
 terminated=False and truncated=False until the underlying episode ends.
 The wrapper remembers the original cause of each departure and reports those
