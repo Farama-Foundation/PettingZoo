@@ -7,6 +7,11 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo.test import api_test, parallel_api_test
+from pettingzoo.test.example_envs import (
+    generated_agents_env_v0,
+    generated_agents_parallel_v0,
+)
+from pettingzoo.utils.env import AECEnv
 from pettingzoo.utils.wrappers import RescaleObservationParallelV1, RescaleObservationV1
 
 from . import dummy_envs
@@ -320,3 +325,84 @@ def test_wide_float64_bounds(api, low, high, obs, min_obs, max_obs, expected):
     assert np.all(np.isfinite(got))
     np.testing.assert_allclose(got, expected, rtol=1e-14, atol=0.0)
     assert env.observation_space("agent_0").contains(got)
+
+
+@pytest.mark.parametrize(
+    "min_obs, max_obs",
+    [(0.0, np.inf), (-np.inf, 1.0), (-np.inf, np.inf), (np.nan, 1.0), (0.0, np.nan)],
+)
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(RescaleObservationV1, DummyAEC), (RescaleObservationParallelV1, DummyParallel)],
+)
+def test_rejects_nonfinite_target_range(wrapper, inner, min_obs, max_obs):
+    with pytest.raises(AssertionError, match="finite"):
+        wrapper(inner(), min_obs, max_obs)
+
+
+@pytest.mark.parametrize("api", ["aec", "parallel"])
+def test_generated_agents_resolve_current_spaces_after_reset(api):
+    if api == "aec":
+        inner = generated_agents_env_v0.env()
+        env = RescaleObservationV1(inner, -2.0, 4.0)
+    else:
+        inner = generated_agents_parallel_v0.parallel_env()
+        env = RescaleObservationParallelV1(inner, -2.0, 4.0)
+
+    for seed in (0, 1):
+        env.reset(seed=seed)
+        for _ in range(100):
+            if api == "aec":
+                agent = env.agent_selection
+                observation = env.observe(agent)
+                space = env.observation_space(agent)
+                assert space.shape == inner.observation_space(agent).shape
+                assert space.contains(observation)
+                dead = env.terminations[agent] or env.truncations[agent]
+                env.step(None if dead else env.action_space(agent).sample())
+            else:
+                observations, *_ = env.step(
+                    {agent: env.action_space(agent).sample() for agent in env.agents}
+                )
+                for agent, observation in observations.items():
+                    space = env.observation_space(agent)
+                    assert space.shape == inner.observation_space(agent).shape
+                    assert space.contains(observation)
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(RescaleObservationV1, DummyAEC), (RescaleObservationParallelV1, DummyParallel)],
+)
+def test_rescale_keeps_seeded_space_across_resets(wrapper, inner):
+    env = wrapper(inner())
+    space = env.observation_space("agent_0")
+    space.seed(43)
+    reference = Box(space.low, space.high, dtype=space.dtype, seed=43)
+    for seed in (1, 3):
+        env.reset(seed=seed)
+        assert env.observation_space("agent_0") is space
+        np.testing.assert_array_equal(space.sample(), reference.sample())
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(RescaleObservationV1, DummyAEC), (RescaleObservationParallelV1, DummyParallel)],
+)
+def test_rescale_rechecks_replaced_bounds_only_for_changed_agent(
+    wrapper, inner, monkeypatch
+):
+    base = inner()
+    spaces = SPACES.copy()
+    monkeypatch.setattr(base, "observation_space", spaces.__getitem__)
+    env = wrapper(base)
+    previous = env.observation_space("agent_0")
+    unchanged = env.observation_space("agent_1")
+
+    # Same shape, different bounds. The values must use the new source range.
+    spaces["agent_0"] = Box(-3.0, 1.0, shape=(2,), dtype=np.float32)
+    result = env.reset(seed=5)
+    obs = env.observe("agent_0") if isinstance(base, AECEnv) else result[0]["agent_0"]
+    np.testing.assert_allclose(obs, [1.0, 0.5])
+    assert env.observation_space("agent_0") is not previous
+    assert env.observation_space("agent_1") is unchanged
