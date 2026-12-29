@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pickle
+
 import numpy as np
 import pytest
 from gymnasium.spaces import Box
@@ -149,3 +151,21 @@ def test_positive_bounds_parallel_api():
         BlackDeathParallelV4(BoundedDeparture(Box(1, 3, shape=(2,), dtype=np.float32))),
         num_cycles=3,
     )
+
+
+@pytest.mark.parametrize("reset_first", [True, False])
+def test_checkpoint_without_space_cache(reset_first):
+    """A 1.28.0 checkpoint has no advertised-space cache."""
+    env = BlackDeathParallelV4(BoundedDeparture(Box(1, 3, (2,), dtype=np.float32)))
+    env.reset()
+    env.__dict__.pop("_observation_spaces", None)
+    restored = pickle.loads(pickle.dumps(env))
+
+    if reset_first:
+        restored.reset()
+    space = restored.observation_space(AGENTS[0])
+    assert space.contains(np.zeros(2, dtype=np.float32))
+    restored.step(dict.fromkeys(AGENTS, 0))
+    observations, *_ = restored.step(dict.fromkeys(AGENTS, 0))
+    assert space.contains(observations[AGENTS[0]])
+    assert restored.observation_space(AGENTS[0]) is space

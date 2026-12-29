@@ -64,7 +64,9 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
     @override
     def observation_space(self, agent: AgentID) -> Box:
         space = _box_observation_space(self.env.observation_space(agent), agent)
-        cached = self._observation_spaces.get(agent)
+        # Checkpoints saved before the bounds fix have no space cache.
+        spaces = self.__dict__.setdefault("_observation_spaces", {})
+        cached = spaces.get(agent)
         if cached is None or cached[0] is not space:
             if np.all(space.low <= 0) and np.all(space.high >= 0):
                 advertised = space
@@ -75,8 +77,8 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
                     shape=space.shape,
                     dtype=space.dtype,
                 )
-            self._observation_spaces[agent] = (space, advertised)
-        return self._observation_spaces[agent][1]
+            spaces[agent] = (space, advertised)
+        return spaces[agent][1]
 
     @override
     def reset(
@@ -90,10 +92,11 @@ class BlackDeathParallelV4(BaseParallelWrapper[AgentID, Any, ActionType]):
         self._stored_truncations = dict.fromkeys(self._episode_agents, False)
         self._zero_observations = {}
         # Keep stable spaces (and their RNG state), but release previous agents.
+        previous = self.__dict__.get("_observation_spaces", {})
         self._observation_spaces = {
-            agent: self._observation_spaces[agent]
+            agent: previous[agent]
             for agent in self._episode_agents
-            if agent in self._observation_spaces
+            if agent in previous
         }
 
         for agent in self._episode_agents:
