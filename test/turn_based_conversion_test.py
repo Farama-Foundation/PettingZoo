@@ -6,7 +6,12 @@ import pytest
 
 from pettingzoo import AECEnv
 from pettingzoo.classic import rps_v2, tictactoe_v4
-from pettingzoo.utils.conversions import turn_based_aec_to_parallel
+from pettingzoo.test.example_envs import generated_agents_parallel_v0
+from pettingzoo.utils.conversions import (
+    parallel_to_aec,
+    parallel_to_aec_wrapper,
+    turn_based_aec_to_parallel,
+)
 
 
 class EmptyAECEnv(AECEnv):
@@ -113,3 +118,10 @@ def test_turn_based_reset_reports_active_agent_without_touching_aec_infos():
         assert all("active_agent" not in info for info in aec_env.infos.values())
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("to_aec", [parallel_to_aec, parallel_to_aec_wrapper])
+def test_converted_parallel_env_is_unwrapped(to_aec):
+    """The original env comes back, so that all agents still act in every step."""
+    parallel_env = generated_agents_parallel_v0.parallel_env()
+    assert turn_based_aec_to_parallel(to_aec(parallel_env)) is parallel_env
