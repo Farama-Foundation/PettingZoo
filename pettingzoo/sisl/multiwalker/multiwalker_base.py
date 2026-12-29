@@ -436,7 +436,7 @@ class MultiWalkerEnv:
         return self.observe(0)
 
     def scroll_subroutine(self):
-        xpos = np.zeros(self.n_walkers)
+        xpos = []
         obs = []
         done = False
         rewards = np.zeros(self.n_walkers)
@@ -447,7 +447,7 @@ class MultiWalkerEnv:
                 continue
             pos = self.walkers[i].hull.position
             x, y = pos.x, pos.y
-            xpos[i] = x
+            xpos.append(x)
 
             walker_obs = self.walkers[i].get_observation()
             neighbor_obs = []
@@ -478,11 +478,13 @@ class MultiWalkerEnv:
         rewards += package_shaping - self.prev_package_shaping
         self.prev_package_shaping = package_shaping
 
-        self.scroll = (
-            xpos.mean()
-            - VIEWPORT_W / SCALE / 5
-            - (self.n_walkers - 1) * WALKER_SEPERATION * TERRAIN_STEP
-        )
+        # The view follows the remaining walkers and stays in place without any
+        if xpos:
+            self.scroll = (
+                np.mean(xpos)
+                - VIEWPORT_W / SCALE / 5
+                - (self.n_walkers - 1) * WALKER_SEPERATION * TERRAIN_STEP
+            )
 
         done = [False] * self.n_walkers
         for i, (fallen, walker) in enumerate(zip(self.fallen_walkers, self.walkers)):
