@@ -10,7 +10,7 @@ def pytest_markdown_docs_globals():
         "gymnasium": gymnasium,
         "shimmy": shimmy,
     }
-    # Format: {"go_v6": <module ' pettingzoo.classic.go_v6'>, ...}
+    # Format: {"go_v7": <module ' pettingzoo.classic.go_v7'>, ...}
     envs = {name.split("/")[1]: module for name, module in all_environments.items()}
     libs.update(envs)
     return libs

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from pettingzoo.classic import connect_four_v4, rps_v2, tictactoe_v4
+from pettingzoo.classic import connect_four_v4, go_v7, rps_v2, tictactoe_v4
 
 
 @pytest.mark.parametrize(
@@ -105,8 +105,10 @@ def test_connect_four_user_mischeck_timing():
     [
         (connect_four_v4.env, [0, 1, 0, 1, 0, 1, 0]),
         (tictactoe_v4.env, [0, 3, 1, 4, 2]),
+        # Both players pass on the default 19x19 board
+        (go_v7.env, [361, 361]),
     ],
-    ids=["connect_four", "tictactoe"],
+    ids=["connect_four", "tictactoe", "go"],
 )
 def test_action_masks_after_win(env_fn, moves):
     env = env_fn()
