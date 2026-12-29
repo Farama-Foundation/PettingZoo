@@ -125,3 +125,22 @@ def test_converted_parallel_env_is_unwrapped(to_aec):
     """The original env comes back, so that all agents still act in every step."""
     parallel_env = generated_agents_parallel_v0.parallel_env()
     assert turn_based_aec_to_parallel(to_aec(parallel_env)) is parallel_env
+
+
+def test_turn_based_agents_is_a_copy_after_step():
+    aec_env = tictactoe_v4.env()
+    env = turn_based_aec_to_parallel(aec_env)
+    try:
+        env.reset(seed=42)
+        env.step({aec_env.agent_selection: 0})
+        agents_after_first_step = env.agents
+        snapshot = agents_after_first_step[:]
+        assert env.agents is not aec_env.agents
+
+        for action in [3, 1, 4, 2]:
+            env.step({aec_env.agent_selection: action})
+        assert aec_env.agents == []
+        assert agents_after_first_step == snapshot
+        assert env.agents is not aec_env.agents
+    finally:
+        env.close()

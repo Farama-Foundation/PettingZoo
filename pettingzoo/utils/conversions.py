@@ -264,7 +264,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         ):
             self.aec_env.step(None)
 
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override
@@ -416,7 +416,8 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             self.terminations[self.agent_selection]
             or self.truncations[self.agent_selection]
         ):
-            del self._actions[self.agent_selection]
+            # An agent that joined in the step that ended it has no action yet.
+            self._actions.pop(self.agent_selection, None)
             assert action is None
             self._was_dead_step(action)
             return
@@ -597,7 +598,7 @@ class turn_based_aec_to_parallel_wrapper(
 
         for agent in self.aec_env.agents:
             infos[agent]["active_agent"] = self.aec_env.agent_selection
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override
