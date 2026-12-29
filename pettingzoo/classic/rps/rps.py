@@ -411,7 +411,8 @@ class raw_env(AECEnv, EzPickle):
 
     def close(self):
         if self.screen is not None:
-            pygame.quit()
+            if self.render_mode == "human":
+                pygame.display.quit()
             self.screen = None
 
     def reset(self, seed=None, options=None):

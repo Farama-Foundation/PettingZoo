@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from importlib.util import find_spec
+
 import numpy as np
 import pygame
 import pytest
@@ -13,6 +15,7 @@ from pettingzoo.classic import (
     chess_v7,
     connect_four_v4,
     go_v6,
+    hanabi_v5,
     leduc_holdem_v5,
     rps_v2,
     texas_holdem_v5,
@@ -34,6 +37,9 @@ pygame_envs = [
     multiwalker_v11,
     pursuit_v6,
 ]
+
+if find_spec("pyspiel") is not None:  # open_spiel (Hanabi) needs Python >= 3.11
+    pygame_envs.append(hanabi_v5)
 
 
 @pytest.mark.parametrize("env_module", pygame_envs)
@@ -71,3 +77,46 @@ def test_rgb_array_render_does_not_init_audio(env_module):
     assert isinstance(frame, np.ndarray) and frame.size > 0
     assert pygame.mixer.get_init() is None
     env.close()
+
+
+@pytest.mark.parametrize("env_module", pygame_envs)
+def test_rgb_array_render_leaves_other_environments_alone(env_module, monkeypatch):
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pygame.quit()
+    pygame.display.init()
+    window = pygame.display.set_mode((10, 10))
+    env = env_module.env(render_mode="rgb_array")
+    other = env_module.env(render_mode="rgb_array")
+    env.reset(seed=42)
+    other.reset(seed=42)
+    frame = env.render()
+    other.render()
+    other.close()
+    assert env.render().shape == frame.shape
+    env.close()
+    # Opening another window resizes this one instead of replacing it.
+    assert pygame.display.get_surface() is window
+    assert window.get_size() == (10, 10)
+    pygame.quit()
+
+
+@pytest.mark.parametrize("env_module", pygame_envs)
+def test_close_only_closes_the_window(env_module, monkeypatch):
+    # Other environments may still need the font subsystem.
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pygame.quit()
+    pygame.font.init()
+    env = env_module.env(render_mode="human")
+    env.reset(seed=42)
+    env.render()
+    assert pygame.display.get_surface() is not None
+    env.close()
+    assert pygame.display.get_init() is False
+    assert pygame.mixer.get_init() is None
+    assert pygame.font.get_init() is True
+
+    # Closing it again must not close a window opened by something else.
+    window = pygame.display.set_mode((10, 10))
+    env.close()
+    assert pygame.display.get_surface() is window
+    pygame.quit()

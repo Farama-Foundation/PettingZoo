@@ -527,7 +527,6 @@ class raw_env(AECEnv, EzPickle):
             )
         if self.screen is None:
             if self.render_mode == "human":
-                pygame.init()
                 pygame.display.init()
                 pygame.display.set_caption("Hanabi")
                 self.screen = pygame.display.set_mode(
@@ -557,7 +556,7 @@ class raw_env(AECEnv, EzPickle):
         if self.screen is not None:
             import pygame
 
-            pygame.display.quit()
-            pygame.quit()
+            if self.render_mode == "human":
+                pygame.display.quit()
             self.screen = None
             self._renderer = None

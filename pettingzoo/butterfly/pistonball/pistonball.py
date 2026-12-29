@@ -314,9 +314,10 @@ class raw_env(AECEnv, EzPickle):
         self.draw()
 
     def close(self):
-        if self.screen is not None:
-            pygame.quit()
-            self.screen = None
+        if self.renderOn:
+            pygame.display.quit()
+            self.renderOn = False
+        self.screen = None
 
     def add_walls(self):
         top_left = (self.wall_width, self.wall_width)

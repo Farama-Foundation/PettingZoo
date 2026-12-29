@@ -2,6 +2,7 @@ import copy
 import math
 
 import Box2D
+import gymnasium
 import numpy as np
 import pygame
 from Box2D.b2 import (
@@ -401,7 +402,8 @@ class MultiWalkerEnv:
 
     def close(self):
         if self.screen is not None:
-            pygame.quit()
+            if self.render_mode == "human":
+                pygame.display.quit()
             self.screen = None
 
     def reset(self):
@@ -579,12 +581,21 @@ class MultiWalkerEnv:
             self.close()
             return None
 
+        if self.render_mode is None:
+            gymnasium.logger.warn(
+                "You are calling render method without specifying any render mode."
+            )
+            return None
+
         offset = 200  # compensates for the negative coordinates
         render_scale = SCALE / self.package_scale / 0.75
         if self.screen is None:
-            pygame.display.init()
-            self.screen = pygame.display.set_mode((VIEWPORT_W, VIEWPORT_H))
-            pygame.display.set_caption("Multiwalker")
+            if self.render_mode == "human":
+                pygame.display.init()
+                self.screen = pygame.display.set_mode((VIEWPORT_W, VIEWPORT_H))
+                pygame.display.set_caption("Multiwalker")
+            else:
+                self.screen = pygame.Surface((VIEWPORT_W, VIEWPORT_H))
 
         self.surf = pygame.Surface(
             (VIEWPORT_W + self.scroll * render_scale + offset, VIEWPORT_H)

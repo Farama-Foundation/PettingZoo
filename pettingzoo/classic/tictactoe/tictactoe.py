@@ -250,7 +250,10 @@ class raw_env(AECEnv):
         self._initialize_rendering(force=True)
 
     def close(self):
-        pass
+        if self.screen is not None:
+            if self.render_mode == "human":
+                pygame.display.quit()
+            self.screen = None
 
     def render(self):
         if self.render_mode is None:
