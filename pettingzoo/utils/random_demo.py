@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-import random
 from typing import Any
-
-import numpy as np
 
 from pettingzoo.utils.env import AECEnv
 
@@ -21,14 +18,14 @@ def random_demo(
             if render:
                 env.render()
 
-            obs, reward, termination, truncation, _ = env.last()
+            obs, reward, termination, truncation, info = env.last()
             total_reward += reward
             if termination or truncation:
                 action = None
             elif isinstance(obs, dict) and "action_mask" in obs:
-                actions = np.flatnonzero(obs["action_mask"]).tolist()
-                assert not isinstance(actions, int)
-                action = random.choice(actions)
+                action = env.action_space(agent).sample(obs["action_mask"])
+            elif "action_mask" in info:
+                action = env.action_space(agent).sample(info["action_mask"])
             else:
                 action = env.action_space(agent).sample()
             env.step(action)
