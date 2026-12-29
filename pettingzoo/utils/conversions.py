@@ -106,8 +106,15 @@ def parallel_to_aec(
 def turn_based_aec_to_parallel(
     aec_env: AECEnv[AgentID, ObsType, ActionType | None],
 ) -> ParallelEnv[AgentID, ObsType, ActionType | None]:
-    if isinstance(aec_env, parallel_to_aec_wrapper):
-        return cast("ParallelEnv[AgentID, ObsType, ActionType | None]", aec_env.env)
+    """Converts a turn-based AEC environment to a Parallel environment.
+
+    In the case of an existing Parallel environment converted with `parallel_to_aec`, this function will return the original Parallel environment.
+    Otherwise, it will apply the `turn_based_aec_to_parallel_wrapper` to convert the environment.
+    """
+    # parallel_to_aec puts an OrderEnforcingWrapper around its wrapper
+    inner_env = aec_env.env if isinstance(aec_env, OrderEnforcingWrapper) else aec_env
+    if isinstance(inner_env, parallel_to_aec_wrapper):
+        return cast("ParallelEnv[AgentID, ObsType, ActionType | None]", inner_env.env)
     par_env = turn_based_aec_to_parallel_wrapper(aec_env)
     return par_env
 
