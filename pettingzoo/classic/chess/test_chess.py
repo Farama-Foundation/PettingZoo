@@ -150,3 +150,36 @@ def test_observation_move_clock_channel(halfmove_clock, turn):
     for agent in env.possible_agents:
         move_clock = env.observe(agent)["observation"][:, :, 5].flatten()
         assert np.flatnonzero(move_clock).tolist() == [halfmove_clock // 2]
+
+
+@pytest.mark.parametrize(
+    "fen, moves",
+    [
+        # Threefold repetition can be claimed
+        (chess.STARTING_FEN, ["g1f3", "g8f6", "f3g1", "f6g8"] * 2),
+        # 50-move rule can be claimed
+        ("4k3/8/8/8/8/8/8/R3K3 w - - 99 80", ["a1a2"]),
+        # Insufficient material after the king takes the last pawn
+        ("4k3/8/8/8/8/8/4p3/4K3 w - - 0 1", ["e1e2"]),
+        # Fool's mate
+        (chess.STARTING_FEN, ["f2f3", "e7e5", "g2g4", "d8h4"]),
+    ],
+)
+def test_action_mask_after_game_over(fen, moves):
+    """No action is legal after the game ends, even if the board allows more moves."""
+    env = raw_env()
+    env.reset()
+    env.board = chess.Board(fen)
+    for move in moves:
+        assert env.observe(env.agent_selection)["action_mask"].any()
+        step_uci(env, move)
+        if any(env.terminations.values()):
+            break
+    assert all(env.terminations.values())
+
+    while env.agents:
+        for agent in env.possible_agents:
+            assert not env.observe(agent)["action_mask"].any()
+        env.step(None)
+    for agent in env.possible_agents:
+        assert not env.observe(agent)["action_mask"].any()

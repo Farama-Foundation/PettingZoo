@@ -52,7 +52,7 @@ Nevertheless, we have incorporated a convenient feature, the env.observe('player
 #### Legal Actions Mask
 
 The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+whose turn it is. After the game ends, both agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 ### Action Space
 
@@ -92,7 +92,7 @@ Note: the coordinates (6, 0, 12) correspond to column 6, row 0, plane 12. In che
 
 ### Version History
 
-* v7: Fixed the observation: added the start position to the board history, made the move clock channel the same for both players, and fixed the order of the castling channels (unreleased)
+* v7: Fixed the observation: added the start position to the board history, made the move clock channel the same for both players, and fixed the order of the castling channels. Return an all-zero action mask after the game ends (unreleased)
 * v6: Fixed wrong player starting first, check for insufficient material/50-turn rule/three fold repetition (1.23.2)
 * v5: Changed python-chess version to version 1.7 (1.13.1)
 * v4: Changed observation space to proper AlphaZero style frame stacking (1.11.0)
@@ -224,13 +224,17 @@ class raw_env(AECEnv, EzPickle):
                     ..., 13 * i : 13 * i + 6
                 ]
                 observation[..., 13 * i : 13 * i + 6] = tmp
-        legal_moves = (
-            chess_utils.legal_moves(self.board) if agent == self.agent_selection else []
-        )
 
         action_mask = np.zeros(4672, "int8")
-        for i in legal_moves:
-            action_mask[i] = 1
+        # The board can still have legal moves after a draw ends the game.
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
+            for i in chess_utils.legal_moves(self.board):
+                action_mask[i] = 1
 
         return {"observation": observation, "action_mask": action_mask}
 
