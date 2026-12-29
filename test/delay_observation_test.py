@@ -240,93 +240,93 @@ def test_parallel_delay_timeline(delay) -> None:
     assert timeline == expected
 
 
-@pytest.fixture
-def reuse_observation_buffers(monkeypatch):
-    """Make the deterministic environments reuse arrays across observation updates."""
-
-    def install(env):
-        method_name = "observe" if isinstance(env, AECEnv) else "_observe"
-        original_observe = getattr(env, method_name)
-        buffers = {}
-
-        def observe(agent):
-            observation = original_observe(agent)
-            if isinstance(observation, dict):
-                observation["action_mask"][1] = observation["observation"][0] % 2
-            if agent not in buffers:
-                buffers[agent] = observation
-            elif isinstance(observation, dict):
-                for key, value in observation.items():
-                    np.copyto(buffers[agent][key], value)
-            else:
-                np.copyto(buffers[agent], observation)
-            return buffers[agent]
-
-        monkeypatch.setattr(env, method_name, observe)
-        return buffers
-
-    return install
-
-
-@pytest.mark.parametrize("aec", [False, True], ids=["parallel", "aec"])
-@pytest.mark.parametrize("masked", [False, True], ids=["array", "dict"])
-@pytest.mark.parametrize("delay", [1, 2])
-def test_delayed_observations_snapshot_reused_buffers(
-    reuse_observation_buffers, aec, masked, delay
+@pytest.mark.parametrize("wrapper", [DelayObservationV1, DelayObservationParallelV1])
+@pytest.mark.parametrize("masked", [False, True], ids=["box", "dict"])
+@pytest.mark.parametrize("delay", [0, 1, 3])
+@pytest.mark.parametrize("reuse_buffer", [False, True], ids=["fresh", "reused"])
+def test_delay_preserves_observation_snapshots(
+    wrapper, masked, delay, reuse_buffer, monkeypatch
 ) -> None:
-    """Later writes to an environment buffer must not change a delayed frame or mask."""
-    base = DeterministicAECEnv(masked) if aec else DeterministicParallelEnv(masked)
-    buffers = reuse_observation_buffers(base)
-    if aec:
-        env = DelayObservationV1(base, delay=delay)
-        env.reset()
-        for _ in range(2 * delay):
-            env.step(0)
-        observation = env.observe(AGENTS[0])
-    else:
-        env = DelayObservationParallelV1(base, delay=delay)
-        env.reset()
-        for _ in range(delay):
-            observations, *_ = env.step(dict.fromkeys(env.agents, 0))
-        observation = observations[AGENTS[0]]
+    is_aec = wrapper is DelayObservationV1
+    base_env = (
+        DeterministicAECEnv(masked=masked)
+        if is_aec
+        else DeterministicParallelEnv(masked=masked)
+    )
+    method = "observe" if is_aec else "_observe"
+    observe = getattr(base_env, method)
+    buffers = {}
 
-    if masked:
-        np.testing.assert_array_equal(observation["observation"], [10])
-        np.testing.assert_array_equal(observation["action_mask"], [1, 0, 1])
-    else:
-        np.testing.assert_array_equal(observation, [10])
-    assert observation is not buffers[AGENTS[0]]
+    def observe_buffer(agent):
+        observation = observe(agent)
+        if masked:
+            observation["action_mask"][1] = observation["observation"][0] % 2
+        if not reuse_buffer or agent not in buffers:
+            buffers[agent] = observation
+        elif masked:
+            for key in observation:
+                np.copyto(buffers[agent][key], observation[key])
+        else:
+            np.copyto(buffers[agent], observation)
+        return buffers[agent]
 
-    if aec:
-        env.step(0)
-        env.step(0)
-    else:
-        env.step(dict.fromkeys(env.agents, 0))
-    if masked:
-        np.testing.assert_array_equal(observation["observation"], [10])
-        np.testing.assert_array_equal(observation["action_mask"], [1, 0, 1])
-    else:
-        np.testing.assert_array_equal(observation, [10])
+    monkeypatch.setattr(base_env, method, observe_buffer)
+    env = wrapper(base_env, delay=delay)
 
+    for _ in range(2):
+        if is_aec:
+            env.reset()
+            observations = {env.agent_selection: env.observe(env.agent_selection)}
+        else:
+            observations, infos = env.reset()
+            assert infos == {agent: {"reset": True} for agent in AGENTS}
+        updates = dict.fromkeys(AGENTS, 0)
+        previous = {}
 
-@pytest.mark.parametrize("aec", [False, True], ids=["parallel", "aec"])
-@pytest.mark.parametrize("masked", [False, True], ids=["array", "dict"])
-def test_zero_delay_preserves_observation_identity(
-    reuse_observation_buffers, aec, masked
-):
-    """Zero delay keeps the original observation without an unnecessary copy."""
-    base = DeterministicAECEnv(masked) if aec else DeterministicParallelEnv(masked)
-    buffers = reuse_observation_buffers(base)
-    if aec:
-        env = DelayObservationV1(base, delay=0)
-        env.reset()
-        observation = env.observe(AGENTS[0])
-    else:
-        env = DelayObservationParallelV1(base, delay=0)
-        observations, _ = env.reset()
-        observation = observations[AGENTS[0]]
+        for _ in range(12 if is_aec else 6):
+            for agent, observation in observations.items():
+                initial = updates[agent] < delay
+                start = 10 * (AGENTS.index(agent) + 1)
+                if is_aec and agent == "agent_1":
+                    start += 1
+                value = 0 if initial else start + updates[agent] - delay
+                expected = np.array([value], dtype=np.int64)
+                if masked:
+                    expected = {
+                        "observation": expected,
+                        "action_mask": np.array(
+                            [1, 1 if initial else value % 2, 1], dtype=np.int8
+                        ),
+                    }
+                np.testing.assert_equal(observation, expected)
+                assert env.observation_space(agent) is base_env.observation_space(agent)
+                assert env.observation_space(agent).contains(observation)
+                if delay == 0:
+                    assert observation is buffers[agent]
+                else:
+                    # The next turn must not overwrite a previously returned frame or mask.
+                    if agent in previous:
+                        old_observation, old_expected = previous[agent]
+                        np.testing.assert_equal(old_observation, old_expected)
+                    previous[agent] = (observation, expected)
+                if is_aec:
+                    np.testing.assert_equal(env.observe(agent), expected)
+                    np.testing.assert_equal(env.last()[0], expected)
+                updates[agent] += 1
 
-    assert observation is buffers[AGENTS[0]]
+            if is_aec:
+                env.step(0)
+                observations = {env.agent_selection: env.observe(env.agent_selection)}
+            else:
+                observations, rewards, terminations, truncations, infos = env.step(
+                    dict.fromkeys(env.agents, 0)
+                )
+                assert rewards == {"agent_0": 0.0, "agent_1": 1.0}
+                assert terminations == dict.fromkeys(AGENTS, False)
+                assert truncations == dict.fromkeys(AGENTS, False)
+                assert infos == {
+                    agent: {"step": base_env._step_count} for agent in AGENTS
+                }
 
 
 def test_aec_reset_clears_delay_history() -> None:
@@ -348,6 +348,18 @@ def test_parallel_reset_clears_delay_history() -> None:
 
     observations, _ = env.reset()
     np.testing.assert_array_equal(observations["agent_0"], [0])
+
+
+@pytest.mark.parametrize("masked", [False, True], ids=["box", "dict"])
+def test_aec_zero_delay_before_first_turn(masked: bool) -> None:
+    base_env = DeterministicAECEnv(masked=masked)
+    env = DelayObservationV1(base_env, delay=0)
+
+    for _ in range(2):
+        env.reset()
+        assert env.agent_selection == "agent_0"
+        for _ in range(2):
+            np.testing.assert_equal(env.observe("agent_1"), base_env.observe("agent_1"))
 
 
 def test_aec_unselected_agent_observation_does_not_start_history() -> None:

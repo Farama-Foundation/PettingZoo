@@ -1,2 +1,2 @@
-numpy>=1.21.0
+numpy>=2.0
 pettingzoo>=1.27.0

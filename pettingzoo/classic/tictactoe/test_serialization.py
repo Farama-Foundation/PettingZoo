@@ -8,7 +8,7 @@ import pickle
 import numpy as np
 import pytest
 
-from pettingzoo.classic import tictactoe_v3
+from pettingzoo.classic import tictactoe_v4
 
 
 def _pickle_round_trip(env):
@@ -22,7 +22,7 @@ def _pickle_round_trip(env):
 )
 def test_copy_preserves_running_environment_state(copy_env) -> None:
     """Copying a running game preserves its state without sharing mutations."""
-    env = tictactoe_v3.env(render_mode="rgb_array")
+    env = tictactoe_v4.env(render_mode="rgb_array")
     env.reset(seed=7)
     env.step(0)
     env.step(4)
@@ -64,7 +64,7 @@ def test_copy_preserves_running_environment_state(copy_env) -> None:
 )
 def test_copy_preserves_terminal_rewards(copy_env) -> None:
     """Copying a finished game preserves rewards and termination state."""
-    env = tictactoe_v3.env()
+    env = tictactoe_v4.env()
     env.reset(seed=7)
     for action in [0, 3, 1, 4, 2]:
         env.step(action)

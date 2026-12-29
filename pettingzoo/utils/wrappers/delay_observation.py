@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import copy
 from collections import deque
-from copy import deepcopy
 from typing import Any, Final, cast
 
 import numpy as np
@@ -55,8 +55,10 @@ class DelayObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
     Observation histories advance only when the environment progresses to an
     agent. Calling :meth:`observe` repeatedly does not advance the delay.
     Histories are cleared whenever the environment is reset.
-    Observations stored for a positive delay are copied so that an environment
-    reusing its observation buffers cannot overwrite the history.
+    With ``delay=0``, :meth:`observe` passes through the current observation
+    even before the agent's first turn.
+    For positive delays, observations are deep-copied into the history so that
+    later updates to reused observation buffers do not alter past observations.
 
     Args:
         env: The AEC environment to wrap.
@@ -73,14 +75,14 @@ class DelayObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
 
     def _delay_observation(self, agent: AgentID, observation: ObsType) -> ObsType:
         observation_queue = self._observation_queues.setdefault(agent, deque())
-        observation_queue.append(deepcopy(observation) if self.delay else observation)
+        observation_queue.append(copy.deepcopy(observation))
 
         if len(observation_queue) > self.delay:
             return observation_queue.popleft()
         return _create_initial_observation(self.observation_space(agent))
 
     def _update_selected_agent_observation(self) -> None:
-        if not self.agents:
+        if self.delay == 0 or not self.agents:
             return
 
         agent = self.agent_selection
@@ -110,7 +112,9 @@ class DelayObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
 
     @override
     def observe(self, agent: AgentID) -> ObsType | None:
-        """Return an agent's cached delayed observation without advancing it."""
+        """Return the current or delayed observation without advancing history."""
+        if self.delay == 0:
+            return super().observe(agent)
         if agent in self._delayed_observations:
             return self._delayed_observations[agent]
         observation = super().observe(agent)
@@ -128,8 +132,8 @@ class DelayObservationParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionTyp
     dictionaries containing ``"observation"`` and ``"action_mask"``, the
     initial action mask contains ones so that it does not mark every action as
     illegal. Histories are cleared whenever the environment is reset.
-    Observations stored for a positive delay are copied so that an environment
-    reusing its observation buffers cannot overwrite the history.
+    For positive delays, observations are deep-copied into the history so that
+    later updates to reused observation buffers do not alter past observations.
 
     Args:
         env: The Parallel environment to wrap.
@@ -144,8 +148,11 @@ class DelayObservationParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionTyp
         self._observation_queues: dict[AgentID, deque[ObsType]] = {}
 
     def _delay_observation(self, agent: AgentID, observation: ObsType) -> ObsType:
+        if self.delay == 0:
+            return observation
+
         observation_queue = self._observation_queues.setdefault(agent, deque())
-        observation_queue.append(deepcopy(observation) if self.delay else observation)
+        observation_queue.append(copy.deepcopy(observation))
 
         if len(observation_queue) > self.delay:
             return observation_queue.popleft()

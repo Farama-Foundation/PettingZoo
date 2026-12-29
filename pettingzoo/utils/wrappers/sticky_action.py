@@ -120,6 +120,9 @@ class StickyActionParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
     a later episode repeated. The remembered action is a deep copy, so reusing an
     action buffer between steps does not defeat the wrapper.
 
+    Repeat decisions follow the environment's agent order, so changing the
+    insertion order of the action dictionary does not reassign random draws.
+
     Seeding follows the usual PettingZoo pattern: :meth:`reset` reseeds from the
     seed it is given, which means ``reset(seed=None)`` starts a fresh unseeded
     stream. Pass a seed on every reset if you want a whole multi-episode run to
@@ -172,11 +175,19 @@ class StickyActionParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
         dict[AgentID, bool],
         dict[AgentID, dict[str, Any]],
     ]:
-        actions = {
-            agent: self._sticky_action(agent, action)
-            for agent, action in actions.items()
+        # Keep the same order in the forwarded dict in case the environment
+        # uses it to build its next list of agents.
+        sticky_actions = {
+            agent: self._sticky_action(agent, actions[agent])
+            for agent in getattr(self.env, "agents", ())
+            if agent in actions
         }
-        observations, rewards, terminations, truncations, infos = self.env.step(actions)
+        # Let the environment handle unexpected keys and steps before reset.
+        for agent, action in actions.items():
+            sticky_actions.setdefault(agent, action)
+        observations, rewards, terminations, truncations, infos = self.env.step(
+            sticky_actions
+        )
         for agent in list(self._prev_actions):
             if terminations.get(agent, False) or truncations.get(agent, False):
                 del self._prev_actions[agent]

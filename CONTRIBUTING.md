@@ -52,7 +52,7 @@ Tutorials are a crucial way to help people learn how to use PettingZoo and we gr
 - Tutorials should be written in single .py scripts with clear comments explaining the code and thought process with a naive user in mind.
 - Tutorials should be within their own directory within `/tutorials/`, with the directory name being the tutorial theme.
 - Tutorials should come with their own **fully versioned** `requirements.txt` file that minimally lists all required dependencies needed to run all .py scripts within the directory.
-- The `requirements.txt` file should include `pettingzoo`, fixed to the current release (eg. `pettingzoo==1.22.0`).
+- Include `pettingzoo>=1.27` in `requirements.txt` for the environment registry. Use a higher minimum if the tutorial requires newer APIs or environment versions.
 
 ### Adding your tutorials to the docs
 - Create the directory `/docs/tutorials/<TUTORIAL_THEME>`.
