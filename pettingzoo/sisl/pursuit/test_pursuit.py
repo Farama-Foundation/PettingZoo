@@ -163,3 +163,30 @@ def test_surround_next_to_obstacle(center_box_size, evader, pursuers):
         env.step(4)  # stay
     assert base_env.evader_layer.n_agents() == 0
     assert all(env.terminations.values())
+
+
+@pytest.mark.parametrize(
+    "n_catch, max_cycles, terminated, truncated",
+    [
+        pytest.param(1, 2, True, False, id="caught_before_time_limit"),
+        pytest.param(1, 1, True, True, id="caught_in_last_cycle"),
+        pytest.param(2, 1, False, True, id="not_caught"),
+    ],
+)
+def test_end_of_episode(n_catch, max_cycles, terminated, truncated):
+    """Catching the last evader terminates, reaching max_cycles truncates."""
+    # A constraint window of 0 puts the pursuer on top of the evader
+    env = pursuit_v6.parallel_env(
+        n_evaders=1,
+        n_pursuers=1,
+        n_catch=n_catch,
+        surround=False,
+        constraint_window=0,
+        max_cycles=max_cycles,
+    )
+    env.reset(seed=0)
+    stay = {"pursuer_0": 4}
+    _, _, terminations, truncations, _ = env.step(stay)
+    assert terminations == {"pursuer_0": terminated}
+    assert truncations == {"pursuer_0": truncated}
+    assert not env.agents
