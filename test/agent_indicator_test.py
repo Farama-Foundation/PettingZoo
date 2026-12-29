@@ -80,6 +80,27 @@ def test_aec_discrete_agent_indicators() -> None:
         assert env.observation_space(agent).contains(observation)
 
 
+@pytest.mark.parametrize("aec", [False, True], ids=["parallel", "aec"])
+def test_accepts_distinct_equivalent_discrete_spaces(aec) -> None:
+    """Separate equivalent spaces preserve the nonzero-start indicator mapping."""
+    spaces = {agent: gymnasium.spaces.Discrete(4, start=2) for agent in AGENTS}
+    assert len({id(space) for space in spaces.values()}) == len(AGENTS)
+    env = IndicatorEnv(spaces[AGENTS[0]], np.array(4))
+    env.observation_space = lambda agent: spaces[agent]
+
+    if aec:
+        indicated = AgentIndicatorV1(parallel_to_aec(env))
+        indicated.reset()
+        observations = {agent: indicated.observe(agent) for agent in AGENTS}
+    else:
+        indicated = AgentIndicatorParallelV1(env)
+        observations, _ = indicated.reset()
+
+    for index, agent in enumerate(AGENTS):
+        assert observations[agent] == 2 * len(AGENTS) + index
+        assert indicated.observation_space(agent).contains(observations[agent])
+
+
 @pytest.mark.parametrize("dtype", [np.int64, np.uint64, np.int32, np.uint32])
 @pytest.mark.parametrize("aec", [False, True])
 @pytest.mark.skipif(

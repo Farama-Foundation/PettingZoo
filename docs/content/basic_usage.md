@@ -20,7 +20,7 @@ Using environments in PettingZoo is very similar to using them in Gymnasium. You
 ```python
 from pettingzoo import make
 
-env = make("aec", "butterfly/pistonball-v6")
+env = make("aec", "butterfly/pistonball-v7")
 ```
 
 Use `"aec"` for the [Agent Environment Cycle](../api/aec.md) API and `"parallel"` for the [Parallel](../api/parallel.md) API:
@@ -28,7 +28,7 @@ Use `"aec"` for the [Agent Environment Cycle](../api/aec.md) API and `"parallel"
 ```python
 from pettingzoo import make
 
-penv = make("parallel", "butterfly/pistonball-v6")
+penv = make("parallel", "butterfly/pistonball-v7")
 ```
 
 Not every environment provides a parallel version. Check whether an ID is available with `parallel_registry`:
@@ -37,7 +37,7 @@ Not every environment provides a parallel version. Check whether an ID is availa
 from pettingzoo import parallel_registry
 
 "classic/chess-v7" in parallel_registry  # False — chess is AEC-only
-"butterfly/pistonball-v6" in parallel_registry  # True
+"butterfly/pistonball-v7" in parallel_registry  # True
 ```
 
 Third-party environments can be added with `pettingzoo.register`:
@@ -152,9 +152,9 @@ While not required by the base API, most downstream wrappers and utilities depen
 
 `action_spaces`: Legacy dictionary of action spaces keyed by agent. Use `action_space(agent)` to read the current space, including any wrapper transformations.
 
-`state()`: Returns a global observation of the current state of the environment. Not all environments will support this feature.
+`state()` returns a global view of the environment for centralized training. Environments that support this optional method can return any value described by a Gymnasium space, including a dictionary or tuple.
 
-`state_space`: The space of a global observation of the environment. Not all environments will support this feature. The value returned by `state()` must belong to this space. Structured spaces such as `Dict` and `Tuple` are supported.
+`state_space` is the Gymnasium space that describes the values returned by `state()`. For example, use `Dict` for named fields or `Tuple` for ordered components. After reset and after each step, `env.state_space.contains(env.state())` must be true.
 
 The following example shows how a custom environment can expose a structured global state.
 
@@ -178,6 +178,10 @@ class StructuredStateEnv:
 
     def state(self):
         return {"positions": self.positions.copy(), "phase": self.phase}
+
+
+env = StructuredStateEnv()
+assert env.state_space.contains(env.state())
 ```
 
 ## Notable Idioms

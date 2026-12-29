@@ -4,10 +4,18 @@ import numpy as np
 import pytest
 from gymnasium import spaces
 
-from pettingzoo import AECEnv
-from pettingzoo.butterfly import pistonball_v6
-from pettingzoo.classic import texas_holdem_no_limit_v6, tictactoe_v4
+from pettingzoo import AECEnv, ParallelEnv
+from pettingzoo.butterfly import pistonball_v7
+from pettingzoo.classic import texas_holdem_no_limit_v7, tictactoe_v4
 from pettingzoo.test import api_test
+from pettingzoo.utils.conversions import (
+    aec_to_parallel,
+    aec_to_parallel_wrapper,
+    parallel_to_aec,
+    parallel_to_aec_wrapper,
+    turn_based_aec_to_parallel,
+    turn_based_aec_to_parallel_wrapper,
+)
 from pettingzoo.utils.wrappers import (
     BaseParallelWrapper,
     BaseWrapper,
@@ -27,7 +35,7 @@ def test_multi_episode_env_wrapper(num_episodes: int) -> None:
     Args:
         num_episodes: number of episodes to run the MultiEpisodeEnv
     """
-    env = texas_holdem_no_limit_v6.env(num_players=3)
+    env = texas_holdem_no_limit_v7.env(num_players=3)
     env = MultiEpisodeEnv(env, num_episodes=num_episodes)
     env.reset(seed=42)
 
@@ -61,7 +69,7 @@ def test_multi_episode_parallel_env_wrapper(num_episodes) -> None:
     Args:
         num_episodes: number of episodes to run the MultiEpisodeEnv
     """
-    env = pistonball_v6.parallel_env()
+    env = pistonball_v7.parallel_env()
     env = MultiEpisodeParallelEnv(env, num_episodes=num_episodes)
     _ = env.reset(seed=42)
 
@@ -95,7 +103,7 @@ def test_multi_episode_env_rejects_non_positive_num_episodes(num_episodes: int) 
         MultiEpisodeEnv(tictactoe_v4.env(), num_episodes=num_episodes)
 
     with pytest.raises(ValueError, match="must be at least 1"):
-        MultiEpisodeParallelEnv(pistonball_v6.parallel_env(), num_episodes=num_episodes)
+        MultiEpisodeParallelEnv(pistonball_v7.parallel_env(), num_episodes=num_episodes)
 
 
 def _do_game(env: TerminateIllegalWrapper, seed: int) -> None:
@@ -315,7 +323,7 @@ def test_multi_episode_env_wrapper_seeds_every_episode(seed: int) -> None:
     Args:
         seed: seed passed to the first reset
     """
-    inner = _RecordSeeds(texas_holdem_no_limit_v6.env(num_players=3))
+    inner = _RecordSeeds(texas_holdem_no_limit_v7.env(num_players=3))
     env = MultiEpisodeEnv(inner, num_episodes=3)
     env.reset(seed=seed)
 
@@ -343,7 +351,7 @@ def test_multi_episode_parallel_env_wrapper_seeds_every_episode(seed: int) -> No
     Args:
         seed: seed passed to the first reset
     """
-    inner = _RecordSeedsParallel(pistonball_v6.parallel_env())
+    inner = _RecordSeedsParallel(pistonball_v7.parallel_env())
     env = MultiEpisodeParallelEnv(inner, num_episodes=3)
     _ = env.reset(seed=seed)
 
@@ -354,3 +362,75 @@ def test_multi_episode_parallel_env_wrapper_seeds_every_episode(seed: int) -> No
     env.close()
 
     assert inner.seeds == [seed, seed + 1, seed + 2]
+
+
+class AECAttributeWrapper(BaseWrapper):
+    """Wrapper that adds an attribute, a method and a private attribute."""
+
+    custom_attribute = 1
+    _private_attribute = 2
+
+    def custom_method(self):
+        return self.custom_attribute + 1
+
+
+class ParallelAttributeWrapper(BaseParallelWrapper):
+    """Wrapper that adds an attribute, a method and a private attribute."""
+
+    custom_attribute = 1
+    _private_attribute = 2
+
+    def custom_method(self):
+        return self.custom_attribute + 1
+
+
+@pytest.mark.parametrize(
+    "make_env",
+    [
+        lambda: aec_to_parallel(AECAttributeWrapper(pistonball_v7.env())),
+        lambda: parallel_to_aec(ParallelAttributeWrapper(pistonball_v7.parallel_env())),
+        lambda: turn_based_aec_to_parallel(AECAttributeWrapper(tictactoe_v4.env())),
+    ],
+    ids=["aec_to_parallel", "parallel_to_aec", "turn_based_aec_to_parallel"],
+)
+def test_conversion_wrappers_forward_attributes(make_env):
+    env = make_env()
+    try:
+        assert env.custom_attribute == 1
+        assert env.custom_method() == 2
+        assert not hasattr(env, "_private_attribute")
+        assert not hasattr(env, "missing_attribute")
+    finally:
+        env.close()
+
+
+class AECEnvWithoutPossibleAgents(AECEnv):
+    metadata = {"is_parallelizable": True}
+    render_mode = None
+
+
+class ParallelEnvWithoutPossibleAgents(ParallelEnv):
+    metadata = {}
+    render_mode = None
+
+
+@pytest.mark.parametrize("name", ["observation_spaces", "action_spaces"])
+@pytest.mark.parametrize(
+    "make_env",
+    [
+        lambda: aec_to_parallel_wrapper(AECEnvWithoutPossibleAgents()),
+        lambda: parallel_to_aec_wrapper(ParallelEnvWithoutPossibleAgents()),
+        lambda: turn_based_aec_to_parallel_wrapper(AECEnvWithoutPossibleAgents()),
+    ],
+    ids=["aec_to_parallel", "parallel_to_aec", "turn_based_aec_to_parallel"],
+)
+def test_conversion_wrappers_keep_the_hint_for_missing_spaces(make_env, name):
+    env = make_env()
+    with (
+        pytest.warns(UserWarning) as record,
+        pytest.raises(AttributeError, match=f"does not have an `{name}` dict"),
+    ):
+        getattr(env, name)
+    assert [str(w.message).split(".")[0] for w in record] == [
+        f"The `{name}` dictionary is deprecated"
+    ]

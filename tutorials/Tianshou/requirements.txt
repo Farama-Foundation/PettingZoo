@@ -1,4 +1,4 @@
-numpy<2.0.0
+numpy>=2.0
 pettingzoo>=1.27.0
 pygame-ce>=2.3.0
 packaging>=21.3

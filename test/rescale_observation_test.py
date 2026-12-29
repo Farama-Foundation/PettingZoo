@@ -7,10 +7,15 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo.test import api_test, parallel_api_test
-from pettingzoo.utils.env import AECEnv, ParallelEnv
+from pettingzoo.test.example_envs import (
+    generated_agents_env_v0,
+    generated_agents_parallel_v0,
+)
+from pettingzoo.utils.env import AECEnv
 from pettingzoo.utils.wrappers import RescaleObservationParallelV1, RescaleObservationV1
 
-AGENTS = ["agent_0", "agent_1"]
+from . import dummy_envs
+from .dummy_envs import AGENTS
 
 # (0.0, 1.0) is the one range where the float32 arithmetic happens to be exact.
 RANGES = [(0.0, 1.0), (0.1, 0.7), (-2.0, 4.0)]
@@ -42,93 +47,20 @@ def obs_space(agent):
     return SPACES[agent]
 
 
-class DummyAEC(AECEnv):
-    metadata = {"render_modes": [], "name": "dummy_aec"}
-
-    def __init__(self):
-        super().__init__()
-        self.possible_agents = list(AGENTS)
-
+class DummyAEC(dummy_envs.DummyAEC):
     def observation_space(self, agent):
         return obs_space(agent)
-
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        self._cumulative_rewards = dict.fromkeys(self.agents, 0.0)
-        self.terminations = dict.fromkeys(self.agents, False)
-        self.truncations = dict.fromkeys(self.agents, False)
-        self.infos = {a: {} for a in self.agents}
-        self._idx = 0
-        self._step_count = 0
-        self.agent_selection = self.agents[0]
 
     def observe(self, agent):
         return FIXED_OBS[agent]
 
-    def step(self, action):
-        if (
-            self.terminations[self.agent_selection]
-            or self.truncations[self.agent_selection]
-        ):
-            self._was_dead_step(action)
-            return
-        self._step_count += 1
-        self._cumulative_rewards[self.agent_selection] = 0.0
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        if self._step_count >= 8:
-            self.terminations = dict.fromkeys(self.agents, True)
-        self._idx = (self._idx + 1) % len(self.agents)
-        self.agent_selection = self.agents[self._idx]
-        self._accumulate_rewards()
 
-    def render(self):
-        return None
-
-    def close(self):
-        pass
-
-
-class DummyParallel(ParallelEnv):
-    metadata = {"render_modes": [], "name": "dummy_parallel"}
-
-    def __init__(self):
-        super().__init__()
-        self.possible_agents = list(AGENTS)
-
+class DummyParallel(dummy_envs.DummyParallel):
     def observation_space(self, agent):
         return obs_space(agent)
 
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self._step_count = 0
-        return dict(FIXED_OBS), {a: {} for a in self.agents}
-
-    def step(self, actions):
-        self._step_count += 1
-        done = self._step_count >= 8
-        obs = dict(FIXED_OBS)
-        rewards = dict.fromkeys(self.agents, 0.0)
-        terminations = dict.fromkeys(self.agents, done)
-        truncations = dict.fromkeys(self.agents, False)
-        infos = {a: {} for a in self.agents}
-        if done:
-            self.agents = []
-        return obs, rewards, terminations, truncations, infos
-
-    def render(self):
-        return None
-
-    def close(self):
-        pass
+    def observe(self, agent):
+        return FIXED_OBS[agent]
 
 
 def aec_with_space(space, obs=None):
@@ -406,3 +338,71 @@ def test_wide_float64_bounds(api, low, high, obs, min_obs, max_obs, expected):
 def test_rejects_nonfinite_target_range(wrapper, inner, min_obs, max_obs):
     with pytest.raises(AssertionError, match="finite"):
         wrapper(inner(), min_obs, max_obs)
+
+
+@pytest.mark.parametrize("api", ["aec", "parallel"])
+def test_generated_agents_resolve_current_spaces_after_reset(api):
+    if api == "aec":
+        inner = generated_agents_env_v0.env()
+        env = RescaleObservationV1(inner, -2.0, 4.0)
+    else:
+        inner = generated_agents_parallel_v0.parallel_env()
+        env = RescaleObservationParallelV1(inner, -2.0, 4.0)
+
+    for seed in (0, 1):
+        env.reset(seed=seed)
+        for _ in range(100):
+            if api == "aec":
+                agent = env.agent_selection
+                observation = env.observe(agent)
+                space = env.observation_space(agent)
+                assert space.shape == inner.observation_space(agent).shape
+                assert space.contains(observation)
+                dead = env.terminations[agent] or env.truncations[agent]
+                env.step(None if dead else env.action_space(agent).sample())
+            else:
+                observations, *_ = env.step(
+                    {agent: env.action_space(agent).sample() for agent in env.agents}
+                )
+                for agent, observation in observations.items():
+                    space = env.observation_space(agent)
+                    assert space.shape == inner.observation_space(agent).shape
+                    assert space.contains(observation)
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(RescaleObservationV1, DummyAEC), (RescaleObservationParallelV1, DummyParallel)],
+)
+def test_rescale_keeps_seeded_space_across_resets(wrapper, inner):
+    env = wrapper(inner())
+    space = env.observation_space("agent_0")
+    space.seed(43)
+    reference = Box(space.low, space.high, dtype=space.dtype, seed=43)
+    for seed in (1, 3):
+        env.reset(seed=seed)
+        assert env.observation_space("agent_0") is space
+        np.testing.assert_array_equal(space.sample(), reference.sample())
+
+
+@pytest.mark.parametrize(
+    "wrapper, inner",
+    [(RescaleObservationV1, DummyAEC), (RescaleObservationParallelV1, DummyParallel)],
+)
+def test_rescale_rechecks_replaced_bounds_only_for_changed_agent(
+    wrapper, inner, monkeypatch
+):
+    base = inner()
+    spaces = SPACES.copy()
+    monkeypatch.setattr(base, "observation_space", spaces.__getitem__)
+    env = wrapper(base)
+    previous = env.observation_space("agent_0")
+    unchanged = env.observation_space("agent_1")
+
+    # Same shape, different bounds. The values must use the new source range.
+    spaces["agent_0"] = Box(-3.0, 1.0, shape=(2,), dtype=np.float32)
+    result = env.reset(seed=5)
+    obs = env.observe("agent_0") if isinstance(base, AECEnv) else result[0]["agent_0"]
+    np.testing.assert_allclose(obs, [1.0, 0.5])
+    assert env.observation_space("agent_0") is not previous
+    assert env.observation_space("agent_1") is unchanged

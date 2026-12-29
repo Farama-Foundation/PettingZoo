@@ -36,28 +36,6 @@ except ModuleNotFoundError:
     pass
 
 
-env_pos_inf_state = [
-    "simple_adversary_v3",
-    "simple_reference_v3",
-    "simple_spread_v3",
-    "simple_tag_v3",
-    "simple_world_comm_v3",
-    "simple_crypto_v3",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-    "simple_v3",
-]
-env_neg_inf_state = [
-    "simple_adversary_v3",
-    "simple_reference_v3",
-    "simple_spread_v3",
-    "simple_tag_v3",
-    "simple_world_comm_v3",
-    "simple_crypto_v3",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-    "simple_v3",
-]
 graphical_envs = ["knights_archers_zombies_v12"]
 
 
@@ -67,18 +45,12 @@ def test_state_space(env):
     )
 
     if isinstance(env.state_space, gymnasium.spaces.Box):
-        if (
-            np.any(np.equal(env.state_space.low, -np.inf))
-            and str(env.unwrapped) not in env_neg_inf_state
-        ):
+        if np.any(np.equal(env.state_space.low, -np.inf)):
             warnings.warn(
                 "Environment's minimum state space value is -infinity. "
                 "This is probably too low."
             )
-        if (
-            np.any(np.equal(env.state_space.high, np.inf))
-            and str(env.unwrapped) not in env_pos_inf_state
-        ):
+        if np.any(np.equal(env.state_space.high, np.inf)):
             warnings.warn(
                 "Environment's maximum state space value is infinity. "
                 "This is probably too high"
