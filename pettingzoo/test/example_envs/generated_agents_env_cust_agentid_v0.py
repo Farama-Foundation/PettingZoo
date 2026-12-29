@@ -32,6 +32,7 @@ class raw_env(AECEnv[tuple[str, int], np.ndarray, int | None]):
         self.types = []
         self._agent_counters = {}
         self.max_cycles = max_cycles
+        self.rng_seed = None
         self._seed()
         self.render_mode = render_mode
         for _i in range(3):
@@ -55,6 +56,9 @@ class raw_env(AECEnv[tuple[str, int], np.ndarray, int | None]):
         obs_size = self.np_random.integers(10, 50)
         obs_space = gymnasium.spaces.Box(low=0, high=1, shape=(obs_size,))
         act_space = gymnasium.spaces.Discrete(num_actions)
+        # Types can first appear after reset, when other agents have left.
+        obs_space.seed(self.rng_seed)
+        act_space.seed(self.rng_seed)
         new_type = f"type{type_id}"
         self.types.append(new_type)
         self._obs_spaces[new_type] = obs_space
@@ -75,6 +79,7 @@ class raw_env(AECEnv[tuple[str, int], np.ndarray, int | None]):
         return agent
 
     def reset(self, seed=None, options=None):
+        self.rng_seed = seed
         if seed is not None:
             self._seed(seed=seed)
         self.agents = []
@@ -99,12 +104,6 @@ class raw_env(AECEnv[tuple[str, int], np.ndarray, int | None]):
 
         self._agent_selector = AgentSelector(self.agents)
         self.agent_selection = self._agent_selector.reset()
-
-        # seed observation and action spaces
-        for _i, agent in enumerate(self.agents):
-            self.observation_space(agent).seed(seed)
-        for _i, agent in enumerate(self.agents):
-            self.action_space(agent).seed(seed)
 
     def _seed(self, seed=None):
         self.np_random, _ = gymnasium.utils.seeding.np_random(seed)

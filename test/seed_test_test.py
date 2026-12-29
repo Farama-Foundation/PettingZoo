@@ -9,11 +9,39 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo import ParallelEnv
-from pettingzoo.test import parallel_seed_test
+from pettingzoo.test import parallel_seed_test, seed_test
+
+from .dummy_envs import DummyAEC
 
 NUM_AGENTS = 2
 NUM_CYCLES = 10
 MAX_STEPS = 100
+
+
+@pytest.mark.parametrize("exit_flag", ["terminations", "truncations"])
+def test_seed_test_checks_remaining_agent(exit_flag):
+    """A dead AEC turn must not hide a later reward mismatch."""
+    rewards = iter((0, 1))
+
+    class EarlyExitEnv(DummyAEC):
+        max_steps = 2
+
+        def observation_space(self, agent):
+            return self.action_space(agent)
+
+        def observe(self, agent):
+            return 0
+
+        def step(self, action):
+            super().step(action)
+            if action is not None and self._step_count == 1:
+                getattr(self, exit_flag)[self.agents[0]] = True
+                self._deads_step_first()
+                # Only the second player's action earns a different reward.
+                self.reward = next(rewards)
+
+    with pytest.raises(AssertionError, match="Incorrect reward"):
+        seed_test(EarlyExitEnv, num_cycles=3)
 
 
 class DivergingParallelEnv(ParallelEnv):
