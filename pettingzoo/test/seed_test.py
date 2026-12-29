@@ -29,10 +29,11 @@ def check_environment_deterministic(env1, env2, num_cycles):
     seed_observation_spaces(env1)
     seed_observation_spaces(env2)
 
-    iter = 0
     max_env_iters = num_cycles * len(env1.agents)
 
-    for agent1, agent2 in zip(env1.agent_iter(), env2.agent_iter()):
+    for agent1, agent2 in zip(
+        env1.agent_iter(max_env_iters), env2.agent_iter(max_env_iters), strict=True
+    ):
         assert data_equivalence(agent1, agent2), f"Incorrect agent: {agent1} {agent2}"
 
         obs1, reward1, termination1, truncation1, info1 = env1.last()
@@ -45,7 +46,10 @@ def check_environment_deterministic(env1, env2, num_cycles):
         assert data_equivalence(info1, info2), "Incorrect info."
 
         if termination1 or truncation1:
-            break
+            # Retire this agent and keep checking the remaining turns.
+            env1.step(None)
+            env2.step(None)
+            continue
 
         mask1 = (
             obs1.get("action_mask")
@@ -69,11 +73,6 @@ def check_environment_deterministic(env1, env2, num_cycles):
 
         env1.step(action1)
         env2.step(action2)
-
-        iter += 1
-
-        if iter >= max_env_iters:
-            break
 
     env1.close()
     env2.close()
