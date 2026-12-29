@@ -187,6 +187,7 @@ class RLCardBase(AECEnv):
         return pygame.surfarray.array3d(self.screen).transpose(1, 0, 2)
 
     def close(self):
-        if self.render_mode == "human" and self.screen is not None:
+        # close only this window, other environments may still use pygame
+        if self.screen is not None and self.screen is pygame.display.get_surface():
             pygame.display.quit()
         self.screen = None
