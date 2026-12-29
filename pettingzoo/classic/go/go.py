@@ -8,7 +8,7 @@ r"""
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/go-v6")`         |
+| Creation           | `make("aec", "classic/go-v7")`         |
 |--------------------|----------------------------------------|
 | Actions            | Discrete                               |
 | Parallel API       | Yes                                    |
@@ -33,7 +33,7 @@ Go takes two optional arguments that define the board size (int) and komi compen
 ```python
 from pettingzoo import make
 
-make("aec", "classic/go-v6", board_size=19, komi=7.5)
+make("aec", "classic/go-v7", board_size=19, komi=7.5)
 ```
 
 `board_size`: The length of each size of the board.
@@ -75,7 +75,7 @@ While rendering, the board coordinate system is [GTP](https://www.gnu.org/softwa
 #### Legal Actions Mask
 
 The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+whose turn it is. After the game ends, both agents have an all-zero mask and must step with `None`. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 
 ### Action Space
@@ -101,6 +101,7 @@ $N^2+1$.
 
 ### Version History
 
+* v7: Return an all-zero action mask after the game ends.
 * v6: Fixed rewards for drawn games
 * v5: Changed observation space to proper AlphaZero style frame stacking (1.11.0)
 * v4: Fixed bug in how black and white pieces were saved in observation space (1.10.0)
@@ -148,7 +149,7 @@ def env(**kwargs):
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "go_v6",
+        "name": "go_v7",
         "is_parallelizable": False,
         "render_fps": 2,
     }
@@ -277,10 +278,15 @@ class raw_env(AECEnv, EzPickle):
 
         observation = np.dstack((self.board_history, player_plane))
 
-        legal_moves = self.next_legal_moves if agent == self.agent_selection else []
         action_mask = np.zeros((self._N * self._N) + 1, "int8")
-        for i in legal_moves:
-            action_mask[i] = 1
+        if (
+            agent == self.agent_selection
+            and agent in self.agents
+            and not self.terminations[agent]
+            and not self.truncations[agent]
+        ):
+            for i in self.next_legal_moves:
+                action_mask[i] = 1
 
         return {"observation": observation, "action_mask": action_mask}
 
@@ -306,7 +312,7 @@ class raw_env(AECEnv, EzPickle):
             self.rewards = self._convert_to_dict(
                 self._encode_rewards(self._go.result())
             )
-            self.next_legal_moves = [self._N * self._N]
+            self.next_legal_moves = []
         else:
             self.next_legal_moves = self._encode_legal_actions(
                 self._go.all_legal_moves()
