@@ -54,7 +54,9 @@ class DelayObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
 
     Observation histories advance only when the environment progresses to an
     agent. Calling :meth:`observe` repeatedly does not advance the delay.
-    Histories are cleared whenever the environment is reset.
+    Histories are cleared whenever the environment is reset, and an agent's
+    history is dropped when it leaves ``agents`` so a returning agent starts
+    fresh.
     With ``delay=0``, :meth:`observe` passes through the current observation
     even before the agent's first turn.
     For positive delays, observations are deep-copied into the history so that
@@ -108,6 +110,19 @@ class DelayObservationV1(BaseWrapper[AgentID, ObsType, ActionType]):
     def step(self, action: ActionType) -> None:
         """Step the environment and update the newly selected agent's history."""
         super().step(action)
+        if self.delay == 0:
+            return
+        active_agents = set(self.agents)
+        self._observation_queues = {
+            agent: queue
+            for agent, queue in self._observation_queues.items()
+            if agent in active_agents
+        }
+        self._delayed_observations = {
+            agent: observation
+            for agent, observation in self._delayed_observations.items()
+            if agent in active_agents
+        }
         self._update_selected_agent_observation()
 
     @override
@@ -131,7 +146,9 @@ class DelayObservationParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionTyp
     zero-like observation from that agent's observation space. For observation
     dictionaries containing ``"observation"`` and ``"action_mask"``, the
     initial action mask contains ones so that it does not mark every action as
-    illegal. Histories are cleared whenever the environment is reset.
+    illegal. Histories are cleared whenever the environment is reset, and an
+    agent's history is dropped when it leaves ``agents`` so a returning agent
+    starts fresh.
     For positive delays, observations are deep-copied into the history so that
     later updates to reused observation buffers do not alter past observations.
 
@@ -187,4 +204,11 @@ class DelayObservationParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionTyp
             agent: self._delay_observation(agent, observation)
             for agent, observation in observations.items()
         }
+        if self.delay != 0:
+            active_agents = set(self.agents)
+            self._observation_queues = {
+                agent: queue
+                for agent, queue in self._observation_queues.items()
+                if agent in active_agents
+            }
         return delayed_observations, rewards, terminations, truncations, infos

@@ -202,7 +202,8 @@ These classes replace SuperSuit's `frame_skip_v0` for the respective PettingZoo 
 
 `DelayObservationV1` (AEC) and `DelayObservationParallelV1` (Parallel) delay each
 agent's observations by a non-negative integer number of observation updates.
-Each agent has an independent history, which is cleared on reset. Repeated AEC
+Each agent has an independent history, which is cleared on reset and dropped
+when the agent leaves `agents`, so returning agents start fresh. Repeated AEC
 `observe()` calls do not advance that history. With `delay=0`, observations are
 passed through without copying, even before an AEC agent's first turn.
 
