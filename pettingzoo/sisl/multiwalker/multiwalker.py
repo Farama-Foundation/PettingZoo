@@ -109,7 +109,7 @@ terminate_on_fall=True, remove_on_fall=True, terrain_length=200, max_cycles=500)
 
 
 ### Version History
-* v11: Apply `fall_reward` and `terminate_reward` for a fallen walker only once when `terminate_on_fall=False`, instead of on every later step. Draw the initial push of each walker separately and anew on every `reset()` (unreleased)
+* v11: Apply `fall_reward` and `terminate_reward` for a fallen walker only once when `terminate_on_fall=False`, instead of on every later step. Draw the initial push of each walker separately and anew on every `reset()`, which also changes the terrain for a given seed from the second `reset()` on (unreleased)
 * v10: Report max_cycles as truncation, preserving natural terminations (unreleased)
 * v9: Fixed reward sharing and termination logic, refactored rendering to use pygame (1.18.0)
 * v8: Replaced local_ratio, fixed rewards, terrain length as an argument and documentation (1.15.0)
