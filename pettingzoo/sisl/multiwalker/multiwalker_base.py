@@ -94,18 +94,18 @@ class BipedalWalker(Agent):
     def __init__(
         self,
         world,
+        np_random,
         init_x=TERRAIN_STEP * TERRAIN_STARTPAD / 2,
         init_y=TERRAIN_HEIGHT + 2 * LEG_H,
         n_walkers=2,
-        seed=None,
     ):
         self.world = world
+        self.np_random = np_random
         self._n_walkers = n_walkers
         self.hull = None
         self.init_x = init_x
         self.init_y = init_y
         self.walker_id = -int(self.init_x)
-        self._seed(seed)
 
     def _destroy(self):
         if not self.hull:
@@ -116,10 +116,6 @@ class BipedalWalker(Agent):
             self.world.DestroyBody(leg)
         self.legs = []
         self.joints = []
-
-    def _seed(self, seed=None):
-        self.np_random, seed = seeding.np_random(seed)
-        return [seed]
 
     def _reset(self):
         self._destroy()
@@ -329,7 +325,6 @@ class MultiWalkerEnv:
         self.local_ratio = 1 - shared_reward
         self.remove_on_fall = remove_on_fall
         self.terrain_length = terrain_length
-        self.seed_val = None
         self._seed()
         self.setup()
         self.screen = None
@@ -355,7 +350,7 @@ class MultiWalkerEnv:
             init_x + WALKER_SEPERATION * i * TERRAIN_STEP for i in range(self.n_walkers)
         ]
         self.walkers = [
-            BipedalWalker(self.world, init_x=sx, init_y=init_y, seed=self.seed_val)
+            BipedalWalker(self.world, self.np_random, init_x=sx, init_y=init_y)
             for sx in self.start_x
         ]
         self.observation_space = [agent.observation_space for agent in self.walkers]
@@ -381,9 +376,6 @@ class MultiWalkerEnv:
 
     def _seed(self, seed=None):
         self.np_random, seed_ = seeding.np_random(seed)
-        self.seed_val = seed_
-        for walker in getattr(self, "walkers", []):
-            walker._seed(seed_)
         return [seed_]
 
     def _destroy(self):

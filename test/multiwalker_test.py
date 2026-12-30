@@ -136,3 +136,27 @@ def test_fall_penalty_is_applied_once_with_shared_reward(remove_on_fall):
             assert all(abs(reward) < 1.0 for reward in rewards.values())
     finally:
         env.close()
+
+
+def test_initial_push_varies_between_walkers_and_resets():
+    env = make("parallel", "sisl/multiwalker", n_walkers=3)
+
+    def initial_velocities(seed=None):
+        env.reset(seed=seed)
+        # the push given in reset() moves the hulls during the first step
+        observations, _, _, _, _ = env.step(
+            {agent: np.zeros(4, dtype=np.float32) for agent in env.agents}
+        )
+        return [float(observation[2]) for observation in observations.values()]
+
+    try:
+        first = initial_velocities(seed=0)
+        second = initial_velocities()
+        assert len(set(first)) == 3
+        assert len(set(second)) == 3
+        assert first != second
+        # both the seeded and the following unseeded reset are reproducible
+        assert initial_velocities(seed=0) == first
+        assert initial_velocities() == second
+    finally:
+        env.close()
