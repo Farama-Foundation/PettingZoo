@@ -457,3 +457,127 @@ def test_parallel_api() -> None:
         ),
         num_cycles=10,
     )
+
+
+def test_aec_departed_agent_history_is_pruned_and_rejoin_starts_fresh() -> None:
+    class RejoinAECEnv(DeterministicAECEnv):
+        @override
+        def reset(
+            self, seed: int | None = None, options: dict[str, Any] | None = None
+        ) -> None:
+            super().reset(seed=seed, options=options)
+            self._phase = 0
+            self._obs = {"agent_0": np.array([10]), "agent_1": np.array([20])}
+
+        @override
+        def observe(self, agent: str):
+            return self._obs.get(agent)
+
+        @override
+        def step(self, action: int | None) -> None:
+            if (
+                self.terminations[self.agent_selection]
+                or self.truncations[self.agent_selection]
+            ):
+                self._obs.pop(self.agent_selection, None)
+                self._was_dead_step(action)
+                self.agent_selection = "agent_1"
+                return
+            self._phase += 1
+            if self._phase == 1:
+                self._obs["agent_0"] = np.array([99])
+                self.terminations["agent_0"] = True
+                self.agent_selection = "agent_0"
+            elif self._phase == 2:
+                self.agents.append("agent_0")
+                self.terminations["agent_0"] = False
+                self.truncations["agent_0"] = False
+                self.rewards["agent_0"] = 0.0
+                self._cumulative_rewards["agent_0"] = 0.0
+                self.infos["agent_0"] = {}
+                self._obs["agent_0"] = np.array([50])
+                self.agent_selection = "agent_0"
+            else:
+                self._obs["agent_0"] = np.array([51])
+
+    env = DelayObservationV1(RejoinAECEnv(), delay=1)
+    env.reset()
+    np.testing.assert_array_equal(env.observe("agent_0"), [0])
+
+    # agent_0 terminates while remaining in agents so its final delayed obs is readable.
+    env.step(0)
+    np.testing.assert_array_equal(env.observe("agent_0"), [10])
+    assert "agent_0" in env._observation_queues
+
+    # Dead step removes agent_0 from agents and must release its cached history.
+    env.step(None)
+    assert "agent_0" not in env.agents
+    assert "agent_0" not in env._observation_queues
+    assert "agent_0" not in env._delayed_observations
+    assert env.observe("agent_0") is None
+
+    # Returning agent_0 starts from a fresh placeholder and then its new observation.
+    env.step(0)
+    np.testing.assert_array_equal(env.observe("agent_0"), [0])
+    env.step(0)
+    np.testing.assert_array_equal(env.observe("agent_0"), [50])
+
+
+def test_parallel_departed_agent_history_is_pruned_and_rejoin_starts_fresh() -> None:
+    class RejoinParallelEnv(DeterministicParallelEnv):
+        @override
+        def reset(self, seed: int | None = None, options: dict[str, Any] | None = None):
+            super().reset(seed=seed, options=options)
+            self._step_count = 0
+            return (
+                {"agent_0": np.array([10]), "agent_1": np.array([20])},
+                {"agent_0": {}, "agent_1": {}},
+            )
+
+        @override
+        def step(self, actions: dict[str, int]):
+            self._step_count += 1
+            if self._step_count == 1:
+                self.agents = ["agent_1"]
+                return (
+                    {"agent_0": np.array([99]), "agent_1": np.array([21])},
+                    {"agent_0": 0.0, "agent_1": 0.0},
+                    {"agent_0": True, "agent_1": False},
+                    {"agent_0": False, "agent_1": False},
+                    {"agent_0": {}, "agent_1": {}},
+                )
+            if self._step_count == 2:
+                self.agents = ["agent_0", "agent_1"]
+                return (
+                    {"agent_0": np.array([50]), "agent_1": np.array([22])},
+                    {"agent_0": 0.0, "agent_1": 0.0},
+                    {"agent_0": False, "agent_1": False},
+                    {"agent_0": False, "agent_1": False},
+                    {"agent_0": {}, "agent_1": {}},
+                )
+            self.agents = []
+            return (
+                {"agent_0": np.array([51]), "agent_1": np.array([23])},
+                {"agent_0": 0.0, "agent_1": 0.0},
+                {"agent_0": True, "agent_1": True},
+                {"agent_0": False, "agent_1": False},
+                {"agent_0": {}, "agent_1": {}},
+            )
+
+    env = DelayObservationParallelV1(RejoinParallelEnv(), delay=1)
+    obs, _ = env.reset()
+    np.testing.assert_array_equal(obs["agent_0"], [0])
+
+    # Final delayed obs is returned on departure, then history is pruned immediately.
+    obs, *_ = env.step({"agent_0": 0, "agent_1": 0})
+    np.testing.assert_array_equal(obs["agent_0"], [10])
+    assert "agent_0" not in env._observation_queues
+
+    # Immediate rejoin starts fresh instead of emitting the departed frame [99].
+    obs, *_ = env.step({"agent_1": 0})
+    np.testing.assert_array_equal(obs["agent_0"], [0])
+
+    # Final step returns delayed observations and clears all queues once agents is empty.
+    obs, *_ = env.step({"agent_0": 0, "agent_1": 0})
+    np.testing.assert_array_equal(obs["agent_0"], [50])
+    assert env._observation_queues == {}
