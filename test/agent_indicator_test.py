@@ -9,7 +9,14 @@ import pytest
 
 from pettingzoo.utils.conversions import parallel_to_aec
 from pettingzoo.utils.env import ParallelEnv
-from pettingzoo.utils.wrappers import AgentIndicatorParallelV1, AgentIndicatorV1
+from pettingzoo.utils.wrappers import (
+    AgentIndicatorParallelV1,
+    AgentIndicatorV1,
+    RescaleObservationParallelV1,
+    RescaleObservationV1,
+)
+
+from .dummy_envs import DummyParallel
 
 AGENTS = ["predator_0", "predator_1", "prey_0"]
 
@@ -122,6 +129,34 @@ def test_discrete_agent_indicators_with_integer_dtypes(dtype, aec) -> None:
         assert env.observation_space(agent).n == 4 * len(AGENTS)
         assert observation == 2 * len(AGENTS) + index
         assert env.observation_space(agent).contains(observation)
+
+
+@pytest.mark.parametrize("aec", [False, True], ids=["parallel", "aec"])
+def test_agent_indicators_after_rescaling_to_zero_high(aec) -> None:
+    class IdenticalObservations(DummyParallel):
+        render_mode = None
+
+        def observation_space(self, agent):
+            return gymnasium.spaces.Box(0.0, 1.0, shape=(1,))
+
+        def observe(self, agent):
+            return np.array([0.5], dtype=np.float32)
+
+    env = IdenticalObservations()
+    if aec:
+        indicated = AgentIndicatorV1(RescaleObservationV1(parallel_to_aec(env), -1, 0))
+        indicated.reset()
+        observations = {agent: indicated.observe(agent) for agent in env.agents}
+    else:
+        indicated = AgentIndicatorParallelV1(RescaleObservationParallelV1(env, -1, 0))
+        observations, _ = indicated.reset()
+
+    for index, agent in enumerate(env.agents):
+        space = indicated.observation_space(agent)
+        np.testing.assert_array_equal(observations[agent], [-0.5, 1 - index, index])
+        np.testing.assert_array_equal(space.low, [-1, 0, 0])
+        np.testing.assert_array_equal(space.high, [0, 1, 1])
+        assert space.contains(observations[agent])
 
 
 def test_unbounded_box_uses_finite_indicators() -> None:
