@@ -238,7 +238,9 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         truncations = {}
         infos = {}
         observations = {}
-        for agent in self.aec_env.agents:
+        # Step only the agents seen by the caller. The AEC environment may
+        # append new agents in place when the last agent finishes this cycle.
+        for agent in self.agents:
             if agent != self.aec_env.agent_selection:
                 if self.aec_env.terminations[agent] or self.aec_env.truncations[agent]:
                     raise AssertionError(

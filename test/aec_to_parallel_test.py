@@ -12,9 +12,10 @@ class TwoAgentAECEnv(AECEnv):
     metadata = {"name": "two_agent_test", "is_parallelizable": True}
     render_mode = None
 
-    def __init__(self, agents, truncated):
+    def __init__(self, agents, truncated, *, delayed_entry=False):
         self.possible_agents = list(agents)
         self.truncated = truncated
+        self.delayed_entry = delayed_entry
         self._space = Discrete(3)
 
     def observation_space(self, agent):
@@ -24,7 +25,9 @@ class TwoAgentAECEnv(AECEnv):
         return self._space
 
     def reset(self, seed=None, options=None):
-        self.agents = self.possible_agents[:]
+        self.agents = (
+            self.possible_agents[:1] if self.delayed_entry else self.possible_agents[:]
+        )
         self.terminations = dict.fromkeys(self.agents, False)
         self.truncations = dict.fromkeys(self.agents, False)
         self.rewards = dict.fromkeys(self.agents, 0)
@@ -48,6 +51,12 @@ class TwoAgentAECEnv(AECEnv):
         self._clear_rewards()
         if self._agent_selector.is_last():
             self.cycles += 1
+            if self.delayed_entry and self.cycles == 1:
+                new_agent = self.possible_agents[1]
+                self.agents.append(new_agent)
+                self.terminations[new_agent] = self.truncations[new_agent] = False
+                self._cumulative_rewards[new_agent] = 0
+                self._agent_selector.reinit(self.agents)
             self.rewards = {
                 agent: self.cycles * (index + 1)
                 for index, agent in enumerate(self.agents)
@@ -104,6 +113,28 @@ def test_aec_to_parallel_preserves_agent_ids(agents, truncated):
                     assert env.agents == aec_env.agents == []
                     assert aec_env.terminations == aec_env.truncations == {}
                     assert aec_env.infos == {}
+    finally:
+        env.close()
+
+
+def test_agent_added_at_cycle_end_first_acts_on_next_parallel_step():
+    env = aec_to_parallel(
+        TwoAgentAECEnv(("a", "b"), truncated=False, delayed_entry=True)
+    )
+    try:
+        observations, _ = env.reset(seed=42)
+        assert observations == {"a": 0}
+
+        observations, rewards, terminations, _, _ = env.step({"a": 0})
+        assert env.agents == ["a", "b"]
+        assert observations == {"a": 1, "b": 1}
+        assert rewards == {"a": 1, "b": 2}
+        assert terminations == {"a": False, "b": False}
+
+        _, rewards, terminations, _, _ = env.step({"a": 0, "b": 1})
+        assert rewards == {"a": 2, "b": 4}
+        assert terminations == {"a": True, "b": True}
+        assert env.agents == []
     finally:
         env.close()
 

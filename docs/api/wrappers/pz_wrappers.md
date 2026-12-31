@@ -26,6 +26,8 @@ An environment can be converted from an AEC environment to a parallel environmen
 1. The environment steps in a cycle, i.e. it steps through every live agent in order.
 2. The environment does not update the observations of the agents except at the end of a cycle.
 
+If an agent joins at the end of a cycle, the parallel step returns its first observation. Supply its first action on the next call to `step()`.
+
 Most parallel environments in PettingZoo only allocate rewards at the end of a cycle. In these environments, the reward scheme of the AEC API an the parallel API is equivalent.  If an AEC environment does allocate rewards within a cycle, then the rewards will be allocated at different timesteps in the AEC environment an the Parallel environment. In particular, the AEC environment will allocate all rewards from one time the agent steps to the next time, while the Parallel environment will allocate all rewards from when the first agent stepped to the last agent stepped.
 
 To convert an AEC environment into a parallel environment:
