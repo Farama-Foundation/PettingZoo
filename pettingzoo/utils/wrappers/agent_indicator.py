@@ -58,7 +58,11 @@ def _validate_observation_spaces(
 
 
 def _indicator_value(space: gymnasium.spaces.Box) -> Any:
-    return 1.0 if np.isinf(space.high).any() else np.max(space.high)
+    if np.isinf(space.high).any():
+        return 1.0
+    value = np.max(space.high)
+    # A zero active channel would make every agent indistinguishable.
+    return 1.0 if value == 0 else value
 
 
 def _change_observation_space(
