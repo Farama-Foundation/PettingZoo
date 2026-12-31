@@ -1,10 +1,11 @@
 import numpy as np
+import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo import ParallelEnv, make
 from pettingzoo.test import api_test, parallel_api_test
 from pettingzoo.utils.conversions import parallel_to_aec
-from pettingzoo.utils.wrappers import BaseParallelWrapper
+from pettingzoo.utils.wrappers import BaseParallelWrapper, TerminateIllegalWrapper
 
 
 def test_parallel_to_aec_keeps_action_masks_with_shared_infos():
@@ -132,3 +133,64 @@ def test_agent_that_joins_in_the_last_step():
         ("agent_3", 0.0, True),
     ]
     api_test(parallel_to_aec(SpawningEnv(max_cycles=3)))
+
+
+class LastActionIllegal(BaseParallelWrapper):
+    """Masks out the last action of every agent."""
+
+    def _add_masks(self, infos):
+        for agent in self.agents:
+            mask = np.ones(self.action_space(agent).n, dtype=np.int8)
+            mask[-1] = 0
+            infos[agent]["action_mask"] = mask
+        return infos
+
+    def reset(self, seed=None, options=None):
+        observations, infos = super().reset(seed=seed, options=options)
+        return observations, self._add_masks(infos)
+
+    def step(self, actions):
+        *results, infos = super().step(actions)
+        return *results, self._add_masks(infos)
+
+
+@pytest.mark.parametrize(
+    "make_game, actions, final_rewards",
+    [
+        # unwraps to a Parallel env. agent_1 is illegal after agent_0 has acted
+        # and received the reward of the first cycle.
+        (
+            lambda: SpawningEnv(max_cycles=3),
+            [0, 0, 1],
+            {"agent_0": 0, "agent_1": -5},
+        ),
+        # unwraps to an AEC env. player_0 is illegal before player_1 has received
+        # the reward for winning the first cycle.
+        (
+            lambda: make("parallel", "classic/rps-v2"),
+            [0, 1, 2],
+            {"player_0": -5, "player_1": 1},
+        ),
+    ],
+    ids=["parallel_env", "aec_env"],
+)
+def test_illegal_move_ends_a_converted_game(make_game, actions, final_rewards):
+    env = parallel_to_aec(LastActionIllegal(make_game()))
+    env = TerminateIllegalWrapper(env, illegal_reward=-5)
+    try:
+        # The second game checks that reset() starts over after an illegal move.
+        for _ in range(2):
+            env.reset()
+            for action in actions:
+                assert not any(env.terminations.values())
+                env.step(action)
+
+            rewards = {}
+            for agent in env.agent_iter():
+                _, rewards[agent], termination, truncation, _ = env.last()
+                assert termination and not truncation
+                env.step(None)
+            assert rewards == final_rewards
+            assert env.agents == []
+    finally:
+        env.close()

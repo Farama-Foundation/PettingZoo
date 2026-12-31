@@ -9,6 +9,17 @@ from pettingzoo.utils.env_logger import EnvLogger
 from pettingzoo.utils.wrappers.base import BaseWrapper
 
 
+def _base_aec_env(env: AECEnv[Any, Any, Any]) -> AECEnv[Any, Any, Any]:
+    """Returns the innermost AEC environment, which holds the game's state.
+
+    ``env.unwrapped`` is not enough for games converted with ``parallel_to_aec``,
+    where it returns the environment inside the conversion.
+    """
+    while isinstance(env, BaseWrapper):
+        env = env.env
+    return env
+
+
 class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
     """This wrapper terminates the game with the current player losing in case of illegal values.
 
@@ -65,20 +76,21 @@ class TerminateIllegalWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
             self.terminations[self.agent_selection]
             or self.truncations[self.agent_selection]
         ):
-            self.env.unwrapped._was_dead_step(action)
+            _base_aec_env(self.env)._was_dead_step(action)
         elif (
             not self.terminations[self.agent_selection]
             and not self.truncations[self.agent_selection]
             and not _prev_action_mask[action]
         ):
             EnvLogger.warn_on_illegal_move()
-            self.env.unwrapped._cumulative_rewards[self.agent_selection] = 0
-            self.env.unwrapped.terminations = dict.fromkeys(self.agents, True)
-            self.env.unwrapped.truncations = dict.fromkeys(self.agents, False)
-            self.env.unwrapped.rewards = dict.fromkeys(self.truncations, 0)
-            self.env.unwrapped.rewards[current_agent] = float(self._illegal_value)
-            self.env.unwrapped._accumulate_rewards()
-            self.env.unwrapped._deads_step_first()
+            base_env = _base_aec_env(self.env)
+            base_env._cumulative_rewards[self.agent_selection] = 0
+            base_env.terminations = dict.fromkeys(self.agents, True)
+            base_env.truncations = dict.fromkeys(self.agents, False)
+            base_env.rewards = dict.fromkeys(self.truncations, 0)
+            base_env.rewards[current_agent] = float(self._illegal_value)
+            base_env._accumulate_rewards()
+            base_env._deads_step_first()
             self._terminated = True
         else:
             super().step(action)

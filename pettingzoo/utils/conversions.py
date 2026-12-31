@@ -455,6 +455,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             # The caller may reuse a buffer, even inside a Dict or Tuple action,
             # before the last agent triggers the parallel step.
             self._actions[self.agent_selection] = copy.deepcopy(action)
+            self._cumulative_rewards[self.agent_selection] = 0
             if self._agent_selector.is_first():
                 self._clear_rewards()
 
