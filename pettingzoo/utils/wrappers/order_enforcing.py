@@ -21,6 +21,7 @@ class OrderEnforcingWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
     """Checks if function calls or attribute access are in a disallowed order.
 
     The following are raised:
+
     * AttributeError if any of the following are accessed before reset():
       rewards, terminations, truncations, infos, agent_selection,
       num_agents, agents.
@@ -80,7 +81,7 @@ class OrderEnforcingWrapper(BaseWrapper[AgentID, ObsType, ActionType]):
         return super().observe(agent)
 
     @override
-    def state(self) -> np.ndarray:
+    def state(self) -> Any:
         if not self._has_reset:
             EnvLogger.error_state_before_reset()
         return super().state()

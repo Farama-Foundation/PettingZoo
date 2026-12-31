@@ -5,8 +5,13 @@ from unittest.mock import patch
 import pytest
 
 from pettingzoo import AECEnv
-from pettingzoo.classic import rps_v2, tictactoe_v3
-from pettingzoo.utils.conversions import turn_based_aec_to_parallel
+from pettingzoo.classic import rps_v2, tictactoe_v4
+from pettingzoo.test.example_envs import generated_agents_parallel_v0
+from pettingzoo.utils.conversions import (
+    parallel_to_aec,
+    parallel_to_aec_wrapper,
+    turn_based_aec_to_parallel,
+)
 
 
 class EmptyAECEnv(AECEnv):
@@ -40,7 +45,7 @@ def test_turn_based_step_with_no_initial_agents():
 @pytest.mark.parametrize(
     ("env_fn", "kwargs", "actions", "final_rewards", "terminated"),
     [
-        (tictactoe_v3.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
+        (tictactoe_v4.env, {}, [0, 3, 1, 4, 2], [1, -1], True),
         (rps_v2.env, {"max_cycles": 1}, [0, 1], [-1, 1], False),
     ],
     ids=["termination", "truncation"],
@@ -95,7 +100,7 @@ def test_turn_based_step_after_dead_agents(
 
 
 def test_turn_based_reset_reports_active_agent_without_touching_aec_infos():
-    aec_env = tictactoe_v3.env()
+    aec_env = tictactoe_v4.env()
     env = turn_based_aec_to_parallel(aec_env)
     try:
         _, infos = env.reset(seed=42)
@@ -111,5 +116,31 @@ def test_turn_based_reset_reports_active_agent_without_touching_aec_infos():
             info["active_agent"] == aec_env.agent_selection for info in infos.values()
         )
         assert all("active_agent" not in info for info in aec_env.infos.values())
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("to_aec", [parallel_to_aec, parallel_to_aec_wrapper])
+def test_converted_parallel_env_is_unwrapped(to_aec):
+    """The original env comes back, so that all agents still act in every step."""
+    parallel_env = generated_agents_parallel_v0.parallel_env()
+    assert turn_based_aec_to_parallel(to_aec(parallel_env)) is parallel_env
+
+
+def test_turn_based_agents_is_a_copy_after_step():
+    aec_env = tictactoe_v4.env()
+    env = turn_based_aec_to_parallel(aec_env)
+    try:
+        env.reset(seed=42)
+        env.step({aec_env.agent_selection: 0})
+        agents_after_first_step = env.agents
+        snapshot = agents_after_first_step[:]
+        assert env.agents is not aec_env.agents
+
+        for action in [3, 1, 4, 2]:
+            env.step({aec_env.agent_selection: action})
+        assert aec_env.agents == []
+        assert agents_after_first_step == snapshot
+        assert env.agents is not aec_env.agents
     finally:
         env.close()

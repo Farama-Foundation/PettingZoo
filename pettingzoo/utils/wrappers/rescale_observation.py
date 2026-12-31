@@ -12,6 +12,10 @@ from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
 
 
 def _check_range(min_obs: float, max_obs: float) -> None:
+    assert np.isfinite(min_obs) and np.isfinite(max_obs), (
+        "min_obs and max_obs must be finite, "
+        f"got min_obs={min_obs} and max_obs={max_obs}."
+    )
     assert max_obs > min_obs, (
         f"max_obs must be greater than min_obs, got min_obs={min_obs} and max_obs={max_obs}."
     )
@@ -79,16 +83,21 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
     ``[min_obs, max_obs]``, and the result is clipped so it always sits inside the
     advertised space. The wrapped space has to be a float Box whose elements all
     have finite ``low`` and ``high`` with ``high > low``, since anything else
-    gives nothing to scale from. Every space in ``possible_agents`` is checked
-    when the wrapper is built. Finite float32 and float64 bounds are supported
-    even when their difference overflows the observation dtype.
+    gives nothing to scale from. If ``possible_agents`` is available, its spaces
+    are checked when the wrapper is built. Generated agents are checked when
+    their spaces are first used. Replacing an agent's source Box refreshes its
+    rescaling bounds. Unchanged spaces keep their seeded state across resets.
+    Finite float32 and float64 bounds are supported even when their difference
+    overflows the observation dtype.
 
     Ported from SuperSuit's normalize_obs_v0; the version suffix continues that numbering.
 
     :param env: The AEC environment to wrap.
-    :param min_obs: Lower bound of the rescaled observations.
-    :param max_obs: Upper bound of the rescaled observations.
+    :param min_obs: Finite lower bound of the rescaled observations.
+    :param max_obs: Finite upper bound of the rescaled observations.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,
@@ -105,15 +114,16 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         self.min_obs = min_obs
         self.max_obs = max_obs
         self._spaces: dict[AgentID, tuple[Box, Box]] = {}
-        for agent in self.env.possible_agents:
+        for agent in getattr(self.env, "possible_agents", []):
             self._spaces_for(agent)
 
     def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
-        if agent not in self._spaces:
-            self._spaces[agent] = _rescaled_space(
-                self.env.observation_space(agent), self.min_obs, self.max_obs
-            )
-        return self._spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._spaces.get(agent)
+        if cached is None or cached[0] is not source:
+            cached = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = cached
+        return cached
 
     @override
     def observation_space(self, agent: AgentID) -> Box:
@@ -139,16 +149,21 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     ``[min_obs, max_obs]``, and the result is clipped so it always sits inside the
     advertised space. The wrapped space has to be a float Box whose elements all
     have finite ``low`` and ``high`` with ``high > low``, since anything else
-    gives nothing to scale from. Every space in ``possible_agents`` is checked
-    when the wrapper is built. Finite float32 and float64 bounds are supported
-    even when their difference overflows the observation dtype.
+    gives nothing to scale from. If ``possible_agents`` is available, its spaces
+    are checked when the wrapper is built. Generated agents are checked when
+    their spaces are first used. Replacing an agent's source Box refreshes its
+    rescaling bounds. Unchanged spaces keep their seeded state across resets.
+    Finite float32 and float64 bounds are supported even when their difference
+    overflows the observation dtype.
 
     Ported from SuperSuit's normalize_obs_v0; the version suffix continues that numbering.
 
     :param env: The parallel environment to wrap.
-    :param min_obs: Lower bound of the rescaled observations.
-    :param max_obs: Upper bound of the rescaled observations.
+    :param min_obs: Finite lower bound of the rescaled observations.
+    :param max_obs: Finite upper bound of the rescaled observations.
     """
+
+    _transforms_observations = True
 
     def __init__(
         self,
@@ -161,15 +176,16 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
         self.min_obs = min_obs
         self.max_obs = max_obs
         self._spaces: dict[AgentID, tuple[Box, Box]] = {}
-        for agent in self.env.possible_agents:
+        for agent in getattr(self.env, "possible_agents", []):
             self._spaces_for(agent)
 
     def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
-        if agent not in self._spaces:
-            self._spaces[agent] = _rescaled_space(
-                self.env.observation_space(agent), self.min_obs, self.max_obs
-            )
-        return self._spaces[agent]
+        source = self.env.observation_space(agent)
+        cached = self._spaces.get(agent)
+        if cached is None or cached[0] is not source:
+            cached = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = cached
+        return cached
 
     @override
     def observation_space(self, agent: AgentID) -> Box:

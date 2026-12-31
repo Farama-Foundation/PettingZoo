@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-import functools
+import pickle
 
 import numpy as np
 import pytest
 from gymnasium.spaces import Box, Discrete
 
 from pettingzoo.test import api_test, parallel_api_test
-from pettingzoo.utils.env import AECEnv, ParallelEnv
 from pettingzoo.utils.wrappers import (
     ColorReductionObservationParallelV1,
     ColorReductionObservationV1,
 )
 
-AGENTS = ["agent_0", "agent_1"]
+from . import dummy_envs
+from .dummy_envs import AGENTS
 
 DEFAULT_SPACE = Box(low=0, high=255, shape=(2, 2, 3), dtype=np.uint8)
 
@@ -44,101 +44,88 @@ FLOAT_SPACE = Box(low=0.0, high=1.0, shape=(2, 2, 3), dtype=np.float32)
 FLOAT_OBS = (np.arange(12, dtype=np.float32) / 11.0).reshape(2, 2, 3)
 
 
-class DummyAEC(AECEnv):
-    metadata = {"render_modes": [], "name": "dummy_aec"}
-
+class DummyAEC(dummy_envs.DummyAEC):
     def __init__(self, space=None, obs=None):
         super().__init__()
-        self.possible_agents = list(AGENTS)
         self._space = DEFAULT_SPACE if space is None else space
         self._obs = FIXED_OBS if obs is None else obs
 
     def observation_space(self, agent):
         return self._space
-
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        self._cumulative_rewards = dict.fromkeys(self.agents, 0.0)
-        self.terminations = dict.fromkeys(self.agents, False)
-        self.truncations = dict.fromkeys(self.agents, False)
-        self.infos = {a: {} for a in self.agents}
-        self._idx = 0
-        self._step_count = 0
-        self.agent_selection = self.agents[0]
 
     def observe(self, agent):
         return self._obs[agent]
 
-    def step(self, action):
-        if (
-            self.terminations[self.agent_selection]
-            or self.truncations[self.agent_selection]
-        ):
-            self._was_dead_step(action)
-            return
-        self._step_count += 1
-        self._cumulative_rewards[self.agent_selection] = 0.0
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        if self._step_count >= 8:
-            self.terminations = dict.fromkeys(self.agents, True)
-        self._idx = (self._idx + 1) % len(self.agents)
-        self.agent_selection = self.agents[self._idx]
-        self._accumulate_rewards()
 
-    def render(self):
-        return None
-
-    def close(self):
-        pass
-
-
-class DummyParallel(ParallelEnv):
-    metadata = {"render_modes": [], "name": "dummy_parallel"}
-
+class DummyParallel(dummy_envs.DummyParallel):
     def __init__(self, space=None, obs=None):
         super().__init__()
-        self.possible_agents = list(AGENTS)
         self._space = DEFAULT_SPACE if space is None else space
         self._obs = FIXED_OBS if obs is None else obs
 
     def observation_space(self, agent):
         return self._space
 
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self._step_count = 0
-        return dict(self._obs), {a: {} for a in self.agents}
-
-    def step(self, actions):
-        self._step_count += 1
-        done = self._step_count >= 8
-        obs = dict(self._obs)
-        rewards = dict.fromkeys(self.agents, 0.0)
-        terminations = dict.fromkeys(self.agents, done)
-        truncations = dict.fromkeys(self.agents, False)
-        infos = {a: {} for a in self.agents}
-        if done:
-            self.agents = []
-        return obs, rewards, terminations, truncations, infos
-
-    def render(self):
-        return None
-
-    def close(self):
-        pass
+    def observe(self, agent):
+        return self._obs[agent]
 
 
 def float_obs():
     return dict.fromkeys(AGENTS, FLOAT_OBS)
+
+
+@pytest.mark.parametrize(
+    ("wrapper", "base"),
+    [
+        (ColorReductionObservationV1, DummyAEC),
+        (ColorReductionObservationParallelV1, DummyParallel),
+    ],
+)
+def test_restore_legacy_observation_spaces(wrapper, base):
+    """A 1.28.0 pickle can contain stale reduced Boxes without their sources."""
+    inner = base()
+    env = wrapper(inner)
+    env._obs_spaces = {agent: env.observation_space(agent) for agent in AGENTS}
+    inner._space = Box(0, 100, shape=(3, 4, 3), dtype=np.uint8)
+    inner._obs = dict.fromkeys(AGENTS, inner._space.low)
+
+    restored = pickle.loads(pickle.dumps(env))
+    result = restored.reset()
+    for agent in AGENTS:
+        obs = restored.observe(agent) if result is None else result[0][agent]
+        space = restored.observation_space(agent)
+        assert space.contains(obs)
+        assert restored.observation_space(agent) is space
+
+
+@pytest.mark.parametrize("mode", ["full", "B"])
+@pytest.mark.parametrize("parallel", [False, True])
+def test_replaced_observation_space(mode, parallel):
+    """A generated agent can reuse a name with a different image space."""
+    if parallel:
+        base = DummyParallel()
+        env = ColorReductionObservationParallelV1(base, mode)
+    else:
+        base = DummyAEC()
+        env = ColorReductionObservationV1(base, mode)
+
+    env.reset()
+    old = env.observation_space(AGENTS[0])
+    assert env.observation_space(AGENTS[0]) is old
+
+    base._space = Box(0, 100, shape=(3, 4, 3), dtype=np.uint8)
+    base._obs = {a: base._space.sample() for a in AGENTS}
+    if parallel:
+        observations, _ = env.reset()
+        obs = observations[AGENTS[0]]
+    else:
+        env.reset()
+        obs = env.observe(AGENTS[0])
+
+    current = env.observation_space(AGENTS[0])
+    assert current is not old
+    assert current.contains(obs)
+    assert env.observation_space(AGENTS[0]) is current
 
 
 @pytest.mark.parametrize("mode", ["full", "R", "G", "B"])
@@ -243,6 +230,36 @@ def test_full_mode_returns_uint8_for_a_float_space():
     obs = env.observe("agent_0")
     assert obs.dtype == np.uint8
     assert np.array_equal(obs, np.zeros((2, 2), dtype=np.uint8))
+
+
+def test_full_mode_clips_after_weighting_rgb():
+    high = np.array([[[256, 256, 256], [300, 0, 0]]], dtype=np.uint16)
+    space = Box(low=0, high=high, dtype=np.uint16)
+    env = ColorReductionObservationV1(
+        DummyAEC(space=space, obs=dict.fromkeys(AGENTS, high))
+    )
+    env.reset(seed=0)
+
+    reduced = env.observation_space("agent_0")
+    obs = env.observe("agent_0")
+    assert np.array_equal(reduced.high, [[255, 89]])
+    assert np.array_equal(obs, [[255, 89]])
+    assert reduced.contains(obs)
+
+
+def test_parallel_full_mode_handles_negative_float_bounds():
+    image = np.array([[[-1, -1, -1], [1, 1, 1]]], dtype=np.float32)
+    space = Box(low=-1.0, high=1.0, shape=image.shape, dtype=np.float32)
+    env = ColorReductionObservationParallelV1(
+        DummyParallel(space=space, obs=dict.fromkeys(AGENTS, image))
+    )
+    obs, _ = env.reset(seed=0)
+
+    reduced = env.observation_space("agent_0")
+    assert np.all(reduced.low == 0)
+    assert np.all(reduced.high == 1)
+    assert np.array_equal(obs["agent_0"], [[0, 1]])
+    assert reduced.contains(obs["agent_0"])
 
 
 def test_observation_does_not_alias_the_env_buffer():

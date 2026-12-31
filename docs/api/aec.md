@@ -48,7 +48,7 @@ To sample actions using action masking:
 ```python
 from pettingzoo import make
 
-env = make("aec", "classic/chess-v6", render_mode="human")
+env = make("aec", "classic/chess-v7", render_mode="human")
 env.reset(seed=42)
 
 for agent in env.agent_iter():
@@ -181,15 +181,19 @@ Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 
 .. autoattribute:: AECEnv.observation_spaces
 
-    A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+    Legacy dictionary of observation spaces keyed by agent. Use ``observation_space(agent)`` to read the current space, including any wrapper transformations.
 
     :type: Dict[AgentID, gymnasium.spaces.Space]
 
 .. autoattribute:: AECEnv.action_spaces
 
-    A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+    Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
     :type: Dict[AgentID, gymnasium.spaces.Space]
+
+.. autoattribute:: AECEnv.state_space
+
+    The Gymnasium space describing the global state, if the environment implements ``state()``. This can be a structured space such as ``Dict`` or ``Tuple``.
 ```
 
 ## Methods
@@ -198,6 +202,7 @@ Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 .. automethod:: AECEnv.step
 .. automethod:: AECEnv.reset
 .. automethod:: AECEnv.observe
+.. automethod:: AECEnv.state
 .. automethod:: AECEnv.render
 .. automethod:: AECEnv.close
 .. automethod:: AECEnv._was_dead_step
