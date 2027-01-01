@@ -407,3 +407,45 @@ def test_aec_api():
 
 def test_parallel_api():
     parallel_api_test(PadObservationsParallelV1(DummyParallel()), num_cycles=5)
+
+
+@pytest.mark.parametrize(
+    "wrapper,dummy",
+    [(PadObservationsV1, DummyAEC), (PadObservationsParallelV1, DummyParallel)],
+)
+@pytest.mark.parametrize("dtype", [np.float32, np.int16])
+def test_scalar_box_observations(wrapper, dummy, dtype):
+    spaces = {
+        "agent_0": Box(2, 5, shape=(), dtype=dtype),
+        "agent_1": Box(-3, 1, shape=(), dtype=dtype),
+    }
+    obs = {
+        "agent_0": np.array(3, dtype=dtype),
+        "agent_1": np.array(-1, dtype=dtype),
+    }
+    env = wrapper(dummy(spaces, obs))
+    try:
+        shared = env.observation_space("agent_0")
+        assert shared is env.observation_space("agent_1")
+        assert shared.shape == ()
+        assert shared.dtype == dtype
+        assert np.array_equal(shared.low, np.array(-3, dtype=dtype))
+        assert np.array_equal(shared.high, np.array(5, dtype=dtype))
+
+        if isinstance(env, PadObservationsV1):
+            env.reset(seed=0)
+            observations = {agent: env.observe(agent) for agent in AGENTS}
+            env.step(0)
+            stepped = {agent: env.observe(agent) for agent in AGENTS}
+        else:
+            observations, _ = env.reset(seed=0)
+            stepped, _, _, _, _ = env.step(dict.fromkeys(AGENTS, 0))
+
+        for result in (observations, stepped):
+            for agent in AGENTS:
+                np.testing.assert_array_equal(result[agent], obs[agent])
+                assert result[agent].shape == ()
+                assert result[agent].dtype == dtype
+                assert shared.low <= result[agent] <= shared.high
+    finally:
+        env.close()

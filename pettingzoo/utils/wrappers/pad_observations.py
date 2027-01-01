@@ -70,7 +70,10 @@ def _padded_space(spaces: list[Space[Any]]) -> Space[Any]:
     )
     # every space has the same dtype, and padding keeps it
     return Box(
-        low=np.min(lows, axis=0), high=np.max(highs, axis=0), dtype=lows.dtype.type
+        low=np.min(lows, axis=0),
+        high=np.max(highs, axis=0),
+        shape=shape,
+        dtype=lows.dtype.type,
     )
 
 
