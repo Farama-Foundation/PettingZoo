@@ -72,7 +72,10 @@ class FrameSkipV1(BaseWrapper[AgentID, ObsType, ActionType]):
         self._cumulative_rewards = dict.fromkeys(self.env.agents, 0.0)
 
     def _is_dead(self, agent: AgentID) -> bool:
-        return self.env.terminations[agent] or self.env.truncations[agent]
+        return bool(
+            self.env.terminations.get(agent, True)
+            or self.env.truncations.get(agent, True)
+        )
 
     def _inner_step(self, agent: AgentID) -> None:
         action = copy.deepcopy(self._actions[agent])
@@ -86,10 +89,16 @@ class FrameSkipV1(BaseWrapper[AgentID, ObsType, ActionType]):
 
     @override
     def step(self, action: ActionType) -> None:
-        agent = self.env.agent_selection
+        # Read agent_selection defensively: it is missing before reset, and after
+        # the last dead step it names an agent already dropped from terminations.
+        agent = getattr(self.env, "agent_selection", None)
+        if agent is None:
+            self.env.step(action)
+            return
         self._clear_rewards()
         if self._is_dead(agent):
-            # The caller's step(None) for a dead agent; the wrapped env retires it.
+            # The caller's step(None) for a dead agent, or a step after every
+            # agent is done: let the wrapped env emit its error or warning.
             self.env.step(action)
         else:
             self._cumulative_rewards[agent] = 0.0
