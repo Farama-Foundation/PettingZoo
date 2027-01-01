@@ -963,3 +963,44 @@ def test_mixed_done_and_live_slots_require_padding(runner_cls):
             vec.step(np.zeros(2, dtype=int))
     finally:
         vec.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+def test_numpy_integer_and_sequence_seeds(runner_cls):
+    env_fns = [lambda w=w: CounterStateParallelEnv(world_tag=w) for w in range(3)]
+    vec = _make_runner(runner_cls, env_fns)
+    try:
+        vec.reset(seed=np.int64(100))
+        seeds = vec.get_attr("last_seed")
+        assert seeds == [100, 101, 102]
+        assert all(type(s) is int for s in seeds)
+
+        vec.reset(seed=np.int32(-5))
+        assert vec.get_attr("last_seed") == [-5, -4, -3]
+
+        vec.reset(seed=[np.int64(11), np.int32(22), None])
+        seeds = vec.get_attr("last_seed")
+        assert seeds == [11, 22, None]
+        assert type(seeds[0]) is int
+        assert type(seeds[1]) is int
+
+        big = 2**62
+        vec.reset(seed=np.int64(big))
+        assert vec.get_attr("last_seed") == [big, big + 1, big + 2]
+    finally:
+        vec.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+@pytest.mark.parametrize(
+    "bad_seed",
+    [True, False, "abc", b"abc", [1, True, 3], [1.5, 2, 3]],
+)
+def test_invalid_seed_types_rejected(runner_cls, bad_seed):
+    env_fns = [lambda w=w: CounterStateParallelEnv(world_tag=w) for w in range(3)]
+    vec = _make_runner(runner_cls, env_fns)
+    try:
+        with pytest.raises(TypeError, match="seed"):
+            vec.reset(seed=bad_seed)
+    finally:
+        vec.close()

@@ -511,17 +511,39 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
                 f"Operation called on closed {self.__class__.__name__}."
             )
 
-    def _resolve_reset_seeds(self, seed: int | list[int] | None) -> list[int | None]:
+    def _resolve_reset_seeds(
+        self,
+        seed: int | np.integer[Any] | Sequence[int | np.integer[Any] | None] | None,
+    ) -> list[int | None]:
         """Expand an integer or sequence seed into per-world reset seeds."""
         if seed is None:
             return [None] * self.num_worlds
-        if isinstance(seed, int):
-            return [seed + idx for idx in range(self.num_worlds)]
+        if isinstance(seed, (int, np.integer)) and not isinstance(seed, bool):
+            base_seed = int(seed)
+            return [base_seed + idx for idx in range(self.num_worlds)]
+        if not isinstance(seed, Sequence) or isinstance(seed, (str, bytes, bytearray)):
+            raise TypeError(
+                "seed must be None, an integer, or a sequence of integers, "
+                f"got {type(seed).__name__}."
+            )
         if len(seed) != self.num_worlds:
             raise ValueError(
                 f"Expected {self.num_worlds} seeds (one per world), got {len(seed)}."
             )
-        return list(seed)
+        resolved: list[int | None] = []
+        for world_seed in seed:
+            if world_seed is None:
+                resolved.append(None)
+            elif isinstance(world_seed, (int, np.integer)) and not isinstance(
+                world_seed, bool
+            ):
+                resolved.append(int(world_seed))
+            else:
+                raise TypeError(
+                    "Each seed must be None or an integer, "
+                    f"got {type(world_seed).__name__}."
+                )
+        return resolved
 
     def _resolve_world_indices(self, world_indices: Sequence[int] | None) -> list[int]:
         """Normalize optional world indices with bounds validation."""
