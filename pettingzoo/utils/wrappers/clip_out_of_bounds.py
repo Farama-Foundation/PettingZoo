@@ -18,8 +18,8 @@ class ClipOutOfBoundsWrapper(BaseWrapper[Any, Any, Any]):
     Supports both AEC and Parallel environments with Box action spaces. For AEC
     environments, ``step`` takes a single action (or ``None`` for a dead agent).
     For Parallel environments, ``step`` takes an action dictionary and clips each
-    agent's action to that agent's bounds. Clipped continuous actions use the
-    Box's floating-point dtype. Actions already in the space pass through unchanged;
+    agent's action to that agent's bounds. Clipped actions use the Box's dtype.
+    Actions already in the space pass through unchanged;
     NaNs and malformed shapes are rejected. The action spaces are unchanged.
     """
 
@@ -115,6 +115,4 @@ def _clip_action(action: Any, space: Box) -> Any:
         action=action, action_space=space, backup_policy="clipping to space"
     )
     clipped = np.clip(action_array, space.low, space.high)
-    if np.issubdtype(space.dtype, np.floating):
-        return np.asarray(clipped, dtype=space.dtype)
-    return clipped
+    return np.asarray(clipped, dtype=space.dtype)

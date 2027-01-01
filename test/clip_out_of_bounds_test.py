@@ -5,6 +5,7 @@ import pickle
 
 import numpy as np
 import pytest
+from gymnasium.spaces import Box
 
 from pettingzoo.test import api_test, parallel_api_test
 from pettingzoo.utils.env import AECEnv, ParallelEnv
@@ -157,3 +158,33 @@ def test_wrapped_environment_pickle_round_trip(env_type):
         assert isinstance(restored, ParallelEnv)
         assert len(restored.step({"agent_0": action})) == 5
     np.testing.assert_array_equal(restored.env.received["agent_0"], [-1.0, 0.0, 0.5])
+
+
+@pytest.mark.parametrize("env_type", [DummyAEC, DummyParallel])
+@pytest.mark.parametrize(
+    ("low", "high", "dtype", "action", "expected"),
+    [
+        (0, 10, np.uint8, np.array([-5, 20], dtype=np.int64), [0, 10]),
+        (0, 255, np.uint8, np.array([300, -10], dtype=np.int64), [255, 0]),
+        (-10, 10, np.int8, np.array([-100, 100], dtype=np.int64), [-10, 10]),
+        (-10, 10, np.int32, np.array([-50.7, 50.7], dtype=np.float64), [-10, 10]),
+        (-5, 5, np.int64, np.array([2.9, -1.1], dtype=np.float32), [2, -1]),
+    ],
+)
+def test_clipped_action_preserves_integer_box_dtype(
+    env_type, low, high, dtype, action, expected
+):
+    space = Box(low=low, high=high, shape=(2,), dtype=dtype)
+    inner = env_type(lambda _agent: space)
+    env = ClipOutOfBoundsWrapper(inner)
+    env.reset()
+
+    if env_type is DummyParallel:
+        env.step({"agent_0": action})
+    else:
+        env.step(action)
+
+    received = inner.received["agent_0"]
+    assert received.dtype == dtype
+    assert space.contains(received)
+    np.testing.assert_array_equal(received, np.array(expected, dtype=dtype))
