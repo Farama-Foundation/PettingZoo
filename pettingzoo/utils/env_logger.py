@@ -24,12 +24,17 @@ class EnvLogger:
     def _generic_warning(msg: Any) -> None:
         """Add a custom generic warning to the EnvLogger."""
         logger = EnvLogger.get_logger()
-        if not logger.hasHandlers():
-            handler = EnvWarningHandler(mqueue=EnvLogger.mqueue)
-            logger.addHandler(handler)
+        if not any(
+            isinstance(h, EnvWarningHandler) and h.mqueue is EnvLogger.mqueue
+            for h in logger.handlers
+        ):
+            if not logger.hasHandlers():
+                logger.addHandler(EnvWarningHandler(mqueue=EnvLogger.mqueue))
+            else:
+                logger.warning(msg)
+                EnvLogger.mqueue.append(msg)
+                return
         logger.warning(msg)
-        # needed to get the pytest runner to work correctly, and doesn't seem to have serious issues
-        EnvLogger.mqueue.append(msg)
 
     @staticmethod
     def flush() -> None:
