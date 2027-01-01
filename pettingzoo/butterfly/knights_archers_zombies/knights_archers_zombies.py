@@ -17,11 +17,14 @@ This environment is part of the <a href='..'>butterfly environments</a>. Please 
 | Agents               | 4                                                              |
 | Action Shape         | (1,)                                                           |
 | Action Values        | [0, 5]                                                         |
-| Observation Shape    | (512, 512, 3)                                                  |
-| Observation Values   | (0, 255)                                                       |
-| State Shape          | (720, 1280, 3)                                                 |
-| State Values         | (0, 255)                                                       |
+| Observation Shape    | (27, 5)                                                        |
+| Observation Values   | [-1, 1]                                                        |
+| State Shape          | (26, 4)                                                        |
+| State Values         | [-1, 1]                                                        |
 
+The shapes above are for the default arguments, which use vector observations (see Observations below).
+The vector state has one row per entity, in the same order as the observation without its first (current agent) row, holding the entity's absolute position and heading (and typemask, if enabled).
+With `obs_method='image'`, the observation shape is (512, 512, 3), the state shape is (720, 1280, 3), and both have values in [0, 255].
 
 Zombies walk from the top border of the screen down to the bottom border in unpredictable paths. The agents you control are knights and archers (default 2 knights and 2 archers) that are initially positioned at the bottom border of the screen. Each agent can rotate clockwise or counter-clockwise
 and move forward or backward. An agent that moves off the top or bottom of the screen may be killed (if this setting is enabled, otherwise they stop at the edge). Each agent can also attack to kill zombies. When a knight attacks, it swings a mace in an arc in front of its current heading
@@ -146,9 +149,9 @@ make("aec", "butterfly/knights_archers_zombies-v12",
 
 `spawn_delay`: how many cycles before a new zombie is spawned. A higher number means zombies are spawned at a slower rate.
 
-`num_archers`: how many archer agents initially spawn.
+`num_archers`: how many archer agents initially spawn (at most 96).
 
-`num_knights`: how many knight agents initially spawn.
+`num_knights`: how many knight agents initially spawn (at most 96).
 
 `max_zombies`: maximum number of zombies that can exist at a time
 
@@ -167,7 +170,7 @@ make("aec", "butterfly/knights_archers_zombies-v12",
 
 ### Version History
 
-* v12: Agents receive kill rewards in the cycle of the kill, even if they die or the episode ends. The archer attack delay counts steps, and `reset()` clears the zombie spawn timer and pending removals (unreleased)
+* v12: Agents receive kill rewards in the cycle of the kill, even if they die or the episode ends. The archer attack delay counts steps, and `reset()` clears the zombie spawn timer and pending removals. Agents that can't be killed stay in the game when a zombie touches them, `spawn_delay=0` spawns a zombie every cycle, the image state shows the current frame, and all agents start inside the arena without overlapping (unreleased)
 * v11: Code rewrite and numerous fixes (1.25.1)
 * v10: Add vectorizable state space (1.17.0)
 * v9: Code rewrite and numerous fixes (1.16.0)
@@ -280,8 +283,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         Args:
             spawn_delay: how many cycles before a new zombie is spawned. A higher
               number means zombies are spawned at a slower rate.
-            num_archers: how many archer agents initially spawn.
-            num_knights: how many knight agents initially spawn.
+            num_archers: how many archer agents initially spawn (at most 96).
+            num_knights: how many knight agents initially spawn (at most 96).
             max_zombies: maximum number of zombies that can exist at a time
             max_arrows: maximum number of arrows that can exist at a time
             killable_knights: if False, knight agents cannot be killed by zombies.
@@ -314,6 +317,11 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
             self.obs_type = ObsOptions(obs_method)
         except ValueError as e:
             raise ValueError(f"Invalid 'obs_method': {obs_method}") from e
+        if max(num_archers, num_knights) > const.MAX_AGENTS_PER_TYPE:
+            raise ValueError(
+                f"num_archers ({num_archers}) and num_knights ({num_knights}) can't "
+                f"be larger than {const.MAX_AGENTS_PER_TYPE}."
+            )
 
         # variable state space
         self.sequence_space = self.obs_type == ObsOptions.VECTOR_SEQUENCE
@@ -455,11 +463,13 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
 
     def do_zombie_turn(self) -> None:
         """Have zombies attack, move, and then spawn."""
-        # Any players in comtact with zombies are killed unless
-        # the env was created with killable players turned off
+        # Any players in contact with zombies are killed unless
+        # the env was created with killable players turned off.
+        # Killed players are removed from player_list by _remove_agent,
+        # so spritecollide must not remove (unkillable) players itself.
         for zombie in self.zombie_list:
             zombie_hit_list = pygame.sprite.spritecollide(
-                zombie, self.player_list, True
+                zombie, self.player_list, False
             )
             for player in zombie_hit_list:
                 if is_archer(player) and not self.killable_archers:
@@ -626,6 +636,11 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
     def state(self) -> StateType:
         """Returns the state of the global environment."""
         if not self.vector_state:
+            # the state is based on the image, so we need to update it.
+            # This is already done in render(), which is called when
+            # render_mode is "human", so skip in that case
+            if self.render_mode != "human":
+                self.draw()
             # Vector environments retain the state across steps. A pixels3d view
             # would keep the screen locked and prevent the next draw.
             state: StateTypeImage = pygame.surfarray.array3d(self.screen)[
@@ -854,7 +869,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
             else:
                 raise ValueError(f"Unknown agent type: {agent}")
             self.player_list.add(player)
-            player.offset(int(agent[-1]) * 50, 0)
+            row, column = divmod(int(agent.split("_")[-1]), const.START_COLUMNS)
+            player.offset(column * const.START_SPACING, -row * const.START_SPACING)
             self.agent_map[agent] = player
             self.agents.append(agent)
 
