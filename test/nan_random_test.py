@@ -8,7 +8,12 @@ import pytest
 from gymnasium.spaces import Box, Dict, Discrete, MultiBinary, MultiDiscrete
 
 from pettingzoo.test import api_test, parallel_api_test
-from pettingzoo.utils.wrappers import NanRandomParallelV1, NanRandomV1
+from pettingzoo.utils.wrappers import (
+    NanRandomParallelV1,
+    NanRandomV1,
+    StickyActionParallelV1,
+    StickyActionV1,
+)
 
 from .scale_action_test import OBS, OBS_SPACE, DummyAEC, DummyParallel
 
@@ -299,6 +304,25 @@ def test_seeded_masked_reset_is_reproducible(api):
     mask = np.ones(N_ACTIONS, dtype=np.int8)
     env = wrapper(masked(obs_masks=dict.fromkeys(MASKS, mask)))
     assert replacement_sequence(env, seed=7) == replacement_sequence(env, seed=7)
+
+
+def test_masked_replacements_and_sticky_actions_use_separate_streams(api):
+    wrapper, _, masked = api
+    sticky = StickyActionV1 if wrapper is NanRandomV1 else StickyActionParallelV1
+    # Both agents can either keep action 3 or switch to action 1.
+    inner = masked(obs_masks=dict.fromkeys(MASKS, MASKS["agent_0"]))
+    env = wrapper(sticky(inner, repeat_action_probability=0.5))
+    outcomes = set()
+    for seed in range(256):
+        env.reset(seed=seed)
+        step_actions(env, dict.fromkeys(env.agents, 3))
+        actions = nan_step(env)
+        outcomes.add((actions["agent_0"], actions["agent_1"]))
+        if len(outcomes) == 4:
+            break
+    # With the same stream, agent 0's repeat decision and agent 1's
+    # replacement use the same random bits. They can never both switch.
+    assert outcomes == {(1, 1), (1, 3), (3, 1), (3, 3)}
 
 
 def test_replacement_does_not_advance_the_environment_rng(api):

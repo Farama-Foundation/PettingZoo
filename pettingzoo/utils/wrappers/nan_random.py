@@ -18,13 +18,10 @@ from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
 
 
 def _nan_random_np_random(seed: int | None) -> np.random.Generator:
-    """Builds an RNG that does not share a stream with the wrapped environment.
-
-    Environments usually seed themselves with ``seeding.np_random(seed)``, so
-    this spawns a child sequence from the same seed, as ``StickyActionV1`` does.
-    """
+    """Keep replacements independent of the environment and other wrappers."""
     _, np_seed = seeding.np_random(seed)
-    child_seq = np.random.SeedSequence(np_seed).spawn(1)[0]
+    # StickyAction uses child 0 and FrameSkip's fallback uses child 1.
+    child_seq = np.random.SeedSequence(np_seed, spawn_key=(2,))
     return np.random.Generator(np.random.PCG64(child_seq))
 
 
@@ -110,8 +107,8 @@ class NanRandomV1(BaseWrapper[AgentID, ObsType, Any]):
 
     The random actions come from the wrapper's own RNG, which :meth:`reset`
     reseeds from the seed it is given, so a seeded reset gives reproducible
-    replacements. As with ``StickyActionV1``, ``reset(seed=None)`` starts a fresh
-    unseeded stream.
+    replacements. Replacements use a separate stream from the repeat decisions
+    of ``StickyActionV1``. Calling ``reset(seed=None)`` starts a fresh unseeded stream.
 
     :param env: The AEC environment to wrap.
     """
