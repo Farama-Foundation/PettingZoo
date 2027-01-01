@@ -163,3 +163,37 @@ def test_surround_next_to_obstacle(center_box_size, evader, pursuers):
         env.step(4)  # stay
     assert base_env.evader_layer.n_agents() == 0
     assert all(env.terminations.values())
+
+
+@pytest.mark.parametrize("xl,yl", [(0.01, 0.01), (0.3, 0.3), (0.4, 0.2), (0.8, 0.9)])
+def test_add_rectangle_handles_integer_and_clipped_bounds(xl, yl):
+    grid = np.zeros((16, 20), dtype=np.int32)
+    out = two_d_maps.add_rectangle(grid, xc=0.5, yc=0.5, xl=xl, yl=yl)
+    assert out is grid
+    assert np.any(out == -1)
+    assert set(np.unique(out)).issubset({0, -1})
+
+
+def test_derived_map_generators_produce_valid_maps():
+    cmap = two_d_maps.complex_map(16, 16)
+    assert cmap.shape == (16, 16)
+    assert np.any(cmap == -1)
+
+    rng = np.random.default_rng(0)
+    gmap = two_d_maps.gen_map(16, 16, 5, rng)
+    assert gmap.shape == (16, 16)
+    assert np.any(gmap == -1)
+
+    mmap = two_d_maps.multi_scale_map(16, 16, rng)
+    assert mmap.shape == (16, 16)
+    assert np.any(mmap == -1)
+
+
+def test_simple_soccer_map_produces_goal_walls():
+    smap = two_d_maps.simple_soccer_map(xs=6, ys=9)
+    expected = np.zeros((6, 9), dtype=np.int32)
+    expected[0:2, 0] = -1
+    expected[4:6, 0] = -1
+    expected[0:2, 8] = -1
+    expected[4:6, 8] = -1
+    assert np.array_equal(smap, expected)
