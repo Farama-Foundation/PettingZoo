@@ -425,27 +425,9 @@ class raw_env(AECEnv, EzPickle):
 
         self.hanabi_env.reset(seed=seed)
 
-        # Reset spaces
-        self.action_spaces = {a: self.hanabi_env.action_space(a) for a in self.agents}
-        self.observation_spaces = {
-            a: spaces.Dict(
-                {
-                    "observation": self.hanabi_env.observation_space(a),
-                    "action_mask": spaces.Box(
-                        low=0,
-                        high=1,
-                        shape=(self.hanabi_env.action_space(a).n,),
-                        dtype=np.int8,
-                    ),
-                }
-            )
-            for a in self.agents
-        }
-
         self.rewards = self.hanabi_env.rewards
         self._cumulative_rewards = self.hanabi_env._cumulative_rewards
         self.agent_selection = self.hanabi_env.agent_selection
-        self.rewards = self.hanabi_env.rewards
         self.terminations = self.hanabi_env.terminations
         self.truncations = self.hanabi_env.truncations
         self.infos = self.hanabi_env.infos
