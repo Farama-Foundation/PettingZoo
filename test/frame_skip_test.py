@@ -16,7 +16,11 @@ from pettingzoo.test.example_envs import (
     generated_agents_parallel_v0,
 )
 from pettingzoo.utils.env import AECEnv, ParallelEnv
-from pettingzoo.utils.wrappers import FrameSkipParallelV1, FrameSkipV1
+from pettingzoo.utils.wrappers import (
+    FrameSkipParallelV1,
+    FrameSkipV1,
+    OrderEnforcingWrapper,
+)
 
 OBS = np.zeros(2, dtype=np.float32)
 
@@ -489,3 +493,17 @@ def test_parallel_api(make_env, num_frames):
         FrameSkipParallelV1(make_env(), num_frames, default_action=0),
         num_cycles=200,
     )
+
+
+def test_step_after_every_agent_is_done_does_not_raise():
+    env = FrameSkipV1(OrderEnforcingWrapper(TurnAEC(done_at=2)), 3)
+    env.reset(seed=0)
+    play(env, [1, 2])
+    assert env.agents == []
+    env.step(0)
+
+
+def test_step_before_reset_keeps_the_usual_error():
+    env = FrameSkipV1(OrderEnforcingWrapper(TurnAEC()), 3)
+    with pytest.raises(AssertionError):
+        env.step(0)
