@@ -170,3 +170,43 @@ def test_aec_api():
 
 def test_parallel_api():
     parallel_api_test(PadActionSpaceParallelV1(DummyParallel(discrete)), num_cycles=5)
+
+
+@pytest.mark.parametrize(
+    "wrapper,dummy",
+    [(PadActionSpaceV1, DummyAEC), (PadActionSpaceParallelV1, DummyParallel)],
+)
+@pytest.mark.parametrize("dtype", [np.float32, np.int16])
+def test_scalar_box_actions(wrapper, dummy, dtype):
+    spaces = {
+        "agent_0": Box(2, 5, shape=(), dtype=dtype),
+        "agent_1": Box(-3, 1, shape=(), dtype=dtype),
+    }
+    inner = dummy(spaces.__getitem__)
+    env = wrapper(inner)
+    try:
+        shared = env.action_space("agent_0")
+        assert shared is env.action_space("agent_1")
+        assert shared.shape == ()
+        assert shared.dtype == dtype
+        assert np.array_equal(shared.low, np.array(-3, dtype=dtype))
+        assert np.array_equal(shared.high, np.array(5, dtype=dtype))
+
+        env.reset(seed=0)
+        action = np.array(4, dtype=dtype)
+        assert shared.low <= action <= shared.high
+
+        if isinstance(env, PadActionSpaceV1):
+            env.step(action)
+            env.step(action)
+        else:
+            env.step(dict.fromkeys(spaces, action))
+
+        for agent, space in spaces.items():
+            expected = np.array(4 if agent == "agent_0" else 1, dtype=dtype)
+            np.testing.assert_array_equal(inner.received[agent], expected)
+            assert inner.received[agent].shape == ()
+            assert inner.received[agent].dtype == dtype
+            assert space.low <= inner.received[agent] <= space.high
+    finally:
+        env.close()
