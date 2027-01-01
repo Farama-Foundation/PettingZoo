@@ -1,6 +1,7 @@
 from pathlib import Path
 from runpy import run_path
 
+import numpy as np
 import pytest
 from gymnasium.spaces import Box
 
@@ -8,7 +9,6 @@ from gymnasium.spaces import Box
 def test_pistonball_uses_a_512_feature_encoder(monkeypatch):
     ray = pytest.importorskip("ray")
     torch = pytest.importorskip("torch")
-    pytest.importorskip("supersuit")
     from ray import tune
     from ray.rllib.algorithms.ppo import PPOConfig
     from ray.rllib.algorithms.ppo.ppo_catalog import PPOCatalog
@@ -30,7 +30,21 @@ def test_pistonball_uses_a_512_feature_encoder(monkeypatch):
         / "Ray"
         / "rllib_pistonball.py"
     )
-    run_path(str(tutorial), run_name="__main__")
+    module = run_path(str(tutorial), run_name="__main__")
+
+    # Check the training factory too. A valid shape can still hide frozen pixels.
+    env = module["env_creator"]({})
+    try:
+        obs, _ = env.reset(seed=0)
+        assert len(obs) == 20
+        assert all(env.observation_space(a).contains(x) for a, x in obs.items())
+        first = np.stack([x[..., -1] for x in obs.values()])
+        actions = {a: np.ones(1, dtype=np.float32) for a in obs}
+        for _ in range(4):
+            obs, *_ = env.step(actions)
+        assert not np.array_equal(first, np.stack([x[..., -1] for x in obs.values()]))
+    finally:
+        env.close()
 
     config = PPOConfig.from_dict(tune_config)
     catalog = PPOCatalog(

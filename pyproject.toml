@@ -25,8 +25,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "numpy>=1.21.0",
-    "gymnasium>=1.0.0",
+    "numpy>=2.0",
+    "gymnasium>=1.1.0",
     "typing-extensions >=4.4.0",
 ]
 dynamic = ["version"]
@@ -45,12 +45,12 @@ butterfly = ["pygame-ce>=2.3.0", "pymunk>=6.2.0"]
 sisl = [
     "pygame-ce>=2.3.0",
     "pymunk>=6.2.0",
-    "scipy>=1.4.1",
+    "scipy>=1.13.0",
     "box2d==2.3.10; python_version < '3.14'",
     "box2d-py==2.3.8; python_version >= '3.14'",
     "swig==4.*; python_version >= '3.14'",
 ]
-other = ["pillow>=8.0.1", "moviepy>=2.2.1"]
+other = ["pillow>=9.2.0", "moviepy>=2.2.1"]
 testing = [
     "pynput>=1.7.6",
     "pytest>=8.0.0",

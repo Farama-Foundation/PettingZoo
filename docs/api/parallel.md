@@ -9,7 +9,7 @@ In addition to the main API, we have a secondary parallel API for environments w
 
 For a comparison with the AEC API, see [About AEC](https://pettingzoo.farama.org/api/aec/#about-aec). For more information, see [*PettingZoo: A Standard API for Multi-Agent Reinforcement Learning*](https://arxiv.org/pdf/2009.14471.pdf).
 
-[PettingZoo Wrappers](/api/wrappers/pz_wrappers/) can be used to convert between Parallel and AEC environments, with some restrictions (e.g., an AEC env must only update once at the end of each cycle). For running multiple Parallel worlds simultaneously as a Gymnasium `VectorEnv` (synchronously or across worker processes), see [Vectorized Parallel Environments](/api/utils/#vectorized-parallel-environments).
+[PettingZoo Wrappers](/api/wrappers/pz_wrappers/) can be used to convert between Parallel and AEC environments, with some restrictions (e.g., an AEC env must only update once at the end of each cycle). For running multiple Parallel worlds simultaneously as a Gymnasium `VectorEnv` (synchronously or across worker processes), see [Vectorized Parallel Environments](utils.md#vectorized-parallel-environments).
 
 ## Examples
 
@@ -24,7 +24,7 @@ Parallel environments can be interacted with as follows:
 ```python
 from pettingzoo import make
 
-parallel_env = make("parallel", "butterfly/pistonball-v6", render_mode="human")
+parallel_env = make("parallel", "butterfly/pistonball-v7", render_mode="human")
 observations, infos = parallel_env.reset(seed=42)
 
 while parallel_env.agents:
@@ -84,15 +84,19 @@ shows a working environment that supplies masks in dictionary observations.
 
     .. py:attribute:: observation_spaces
 
-        A dict of the observation spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+        Legacy dictionary of observation spaces keyed by agent. Use ``observation_space(agent)`` to read the current space, including any wrapper transformations.
 
         :type: Dict[AgentID, gym.spaces.Space]
 
     .. py:attribute:: action_spaces
 
-        A dict of the action spaces of every agent, keyed by name. This cannot be changed through play or resetting.
+        Legacy dictionary of action spaces keyed by agent. Use ``action_space(agent)`` to read the current space, including any wrapper transformations.
 
         :type: Dict[AgentID, gym.spaces.Space]
+
+    .. py:attribute:: state_space
+
+        The Gymnasium space describing the global state, if the environment implements ``state()``. This can be a structured space such as ``Dict`` or ``Tuple``.
 
     .. automethod:: step
     .. automethod:: reset

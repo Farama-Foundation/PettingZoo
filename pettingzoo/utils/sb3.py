@@ -8,12 +8,18 @@ from stable_baselines3.common.vec_env import VecEnv
 from pettingzoo.utils.vector import AsyncParallelVectorEnv, SyncParallelVectorEnv
 
 
-def _slot_info(infos, index):
+def _slot_info(infos, index, *, nested=False):
     """Unbatch Gymnasium's masked dictionaries, skipping world-level state."""
     return {
-        key: _slot_info(value, index) if isinstance(value, dict) else value[index]
+        key: _slot_info(value, index, nested=True)
+        if isinstance(value, dict)
+        else value[index]
         for key, value in infos.items()
-        if not key.startswith("_") and key != "final_state" and infos[f"_{key}"][index]
+        # Only root final_state is indexed by world. Identify data by its
+        # presence mask, so a user field such as "_custom" survives.
+        if (nested or key != "final_state")
+        and f"_{key}" in infos
+        and infos[f"_{key}"][index]
     }
 
 
@@ -34,11 +40,29 @@ class SB3ParallelVecEnv(VecEnv):
             else AsyncParallelVectorEnv(env_fns, num_workers=num_workers)
         )
         self._pending_step = False
-        super().__init__(
-            self.vector.num_envs,
-            self.vector.single_observation_space,
-            self.vector.single_action_space,
-        )
+        try:
+            super().__init__(
+                self.vector.num_envs,
+                self.vector.single_observation_space,
+                self.vector.single_action_space,
+            )
+        except Exception:
+            self.vector.close()
+            raise
+
+    def seed(self, seed=None):
+        """Return the actual reset seed for each slot, shared within each game."""
+        seeds = super().seed(seed)
+        self._seeds = [
+            seeds[i // self.vector.agents_per_world] for i in range(self.num_envs)
+        ]
+        return self._seeds
+
+    def get_images(self):
+        """Supply one RGB image per game for SB3 tiling and video recording."""
+        if self.render_mode != "rgb_array":
+            return [None] * self.vector.num_worlds
+        return list(self.vector.render())
 
     def reset(self):
         if any(self._options):
@@ -47,25 +71,34 @@ class SB3ParallelVecEnv(VecEnv):
             # SB3 allows reset to cancel an outstanding step. Drain its replies
             # before sending the reset command to the workers.
             self._pending_step = False
-            self.vector.step_wait()
+            if isinstance(self.vector, AsyncParallelVectorEnv):
+                self.vector.step_wait()
+            else:
+                del self.actions
         obs, infos = self.vector.reset(seed=self._seeds[0])
         self._reset_seeds()
         self.reset_infos = [_slot_info(infos, i) for i in range(self.num_envs)]
         return obs
 
     def step_async(self, actions):
+        if self._pending_step:
+            raise RuntimeError("An SB3 step is already pending.")
         if isinstance(self.vector, AsyncParallelVectorEnv):
             self.vector.step_async(actions)
-            self._pending_step = True
         else:
             self.actions = actions
+        self._pending_step = True
 
     def step_wait(self):
+        if not self._pending_step:
+            raise RuntimeError("No SB3 step is pending.")
+        self._pending_step = False
         if isinstance(self.vector, AsyncParallelVectorEnv):
-            self._pending_step = False
             obs, rewards, terminated, truncated, infos = self.vector.step_wait()
         else:
-            obs, rewards, terminated, truncated, infos = self.vector.step(self.actions)
+            actions = self.actions
+            del self.actions
+            obs, rewards, terminated, truncated, infos = self.vector.step(actions)
         dones = np.logical_or(terminated, truncated)
         results = []
         for i, done in enumerate(dones):

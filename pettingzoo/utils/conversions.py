@@ -11,6 +11,31 @@ from pettingzoo.utils.env import ActionType, AECEnv, AgentID, ObsType, ParallelE
 from pettingzoo.utils.wrappers import OrderEnforcingWrapper
 
 
+def _slot_infos(
+    infos: dict[AgentID, dict[str, Any]],
+    agents: list[AgentID],
+    known_agents: set[AgentID] | None = None,
+) -> list[dict[str, Any]]:
+    """Merge shared logs with each agent's own fields in the requested order."""
+    agent_ids = set(agents) if known_agents is None else known_agents
+    shared = {
+        key: value
+        for key, value in infos.items()
+        if isinstance(key, str) and key not in agent_ids
+    }
+    if not shared:
+        return [infos.get(agent, {}) for agent in agents]
+    # A field supplied by an individual agent takes precedence.
+    return [{**shared, **infos.get(agent, {})} for agent in agents]
+
+
+def _missing_spaces_error(name: str) -> AttributeError:
+    """Returns the error for an environment without the spaces dictionary ``name``."""
+    return AttributeError(
+        f"The base environment does not have an `{name}` dict attribute. Use the environments `{name.removesuffix('s')}` method instead"
+    )
+
+
 def parallel_wrapper_fn(env_fn: Callable[..., Any]) -> Callable[..., Any]:
     def par_fn(**kwargs):
         env = env_fn(**kwargs)
@@ -65,7 +90,11 @@ def parallel_to_aec(
     """Converts a Parallel environment to an AEC environment.
 
     In the case of an existing AEC environment wrapped using a `aec_to_parallel_wrapper`, this function will return the original AEC environment.
-    Otherwise, it will apply the `parallel_to_aec_wrapper` to convert the environment.
+    Otherwise, `parallel_to_aec_wrapper` collects actions until all agents have acted.
+    It copies pending actions so a policy can reuse its output buffer between turns.
+    Shared string keys in Parallel infos are included in each agent's info,
+    with the agent's own fields taking precedence. Shared observation keys
+    do not create additional turns.
     """
     if isinstance(par_env, aec_to_parallel_wrapper):
         return par_env.aec_env
@@ -77,8 +106,15 @@ def parallel_to_aec(
 def turn_based_aec_to_parallel(
     aec_env: AECEnv[AgentID, ObsType, ActionType | None],
 ) -> ParallelEnv[AgentID, ObsType, ActionType | None]:
-    if isinstance(aec_env, parallel_to_aec_wrapper):
-        return cast("ParallelEnv[AgentID, ObsType, ActionType | None]", aec_env.env)
+    """Converts a turn-based AEC environment to a Parallel environment.
+
+    In the case of an existing Parallel environment converted with `parallel_to_aec`, this function will return the original Parallel environment.
+    Otherwise, it will apply the `turn_based_aec_to_parallel_wrapper` to convert the environment.
+    """
+    # parallel_to_aec puts an OrderEnforcingWrapper around its wrapper
+    inner_env = aec_env.env if isinstance(aec_env, OrderEnforcingWrapper) else aec_env
+    if isinstance(inner_env, parallel_to_aec_wrapper):
+        return cast("ParallelEnv[AgentID, ObsType, ActionType | None]", inner_env.env)
     par_env = turn_based_aec_to_parallel_wrapper(aec_env)
     return par_env
 
@@ -136,6 +172,15 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         except AttributeError:
             pass
 
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.aec_env, name)
+
     @property
     @override
     def observation_spaces(self):
@@ -147,9 +192,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -160,9 +203,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -223,7 +264,7 @@ class aec_to_parallel_wrapper(ParallelEnv[AgentID, ObsType, ActionType]):
         ):
             self.aec_env.step(None)
 
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override
@@ -262,9 +303,18 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
 
         # Not every environment has the .state_space attribute implemented
         try:
-            self.state_space = self.env.state_space  # type: ignore
+            self.state_space = self.env.state_space
         except AttributeError:
             pass
+
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.env, name)
 
     @property
     @override
@@ -282,9 +332,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -295,9 +343,7 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -307,9 +353,20 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
     def action_space(self, agent):
         return self.env.action_space(agent)
 
+    def _set_infos(self, infos):
+        # Rewards still include players awaiting a final AEC turn. Keep
+        # inactive player IDs distinct from shared logs in dynamic games.
+        self._known_agents.update(self.rewards)
+        if infos.keys() == self.rewards.keys():
+            self.infos = infos.copy()
+            return
+
+        slots = _slot_infos(infos, list(self.rewards), self._known_agents)
+        self.infos = dict(zip(self.rewards, slots))
+
     @override
     def reset(self, seed=None, options=None):
-        self._observations, self.infos = self.env.reset(seed=seed, options=options)
+        self._observations, infos = self.env.reset(seed=seed, options=options)
         self.agents = self.env.agents[:]
         self._live_agents = self.agents[:]
         self._actions: dict[AgentID, ActionType | None] = dict.fromkeys(self.agents)
@@ -319,18 +376,16 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
         self.truncations = dict.fromkeys(self.agents, False)
         self.rewards = dict.fromkeys(self.agents, 0)
 
-        # Every environment needs to return infos that contain self.agents as their keys
-        if not self.infos:
+        self._known_agents: set[AgentID] = set(
+            getattr(self, "possible_agents", self.agents)
+        )
+        infos = infos or {}
+        if not set(self.agents).issubset(infos):
             warnings.warn(
-                "The `infos` dictionary returned by `env.reset` was empty. OverwritingAgent IDs will be used as keys"
+                "The `infos` dictionary returned by `env.reset()` is missing agents. "
+                "Using only shared fields for those agents."
             )
-            self.infos = {agent: {} for agent in self.agents}
-        elif set(self.infos.keys()) != set(self.agents):
-            current_info = cast("dict[str, Any]", self.infos)
-            self.infos = {agent: current_info.copy() for agent in self.agents}
-            warnings.warn(
-                f"The `infos` dictionary returned by `env.reset()` is not valid: must contain keys for each agent defined in self.agents: {self.agents}. Overwriting with current info duplicated for each agent: {self.infos}"
-            )
+        self._set_infos(infos)
 
         self._cumulative_rewards = dict.fromkeys(self.agents, 0)
         self.new_agents = []
@@ -361,27 +416,34 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
             self.terminations[self.agent_selection]
             or self.truncations[self.agent_selection]
         ):
-            del self._actions[self.agent_selection]
+            # An agent that joined in the step that ended it has no action yet.
+            self._actions.pop(self.agent_selection, None)
             assert action is None
             self._was_dead_step(action)
             return
-        self._actions[self.agent_selection] = action
         if self._agent_selector.is_last():
+            self._actions[self.agent_selection] = action
             obss, rews, terminations, truncations, infos = self.env.step(self._actions)
 
             self._observations = copy.copy(obss)
-            self.terminations = copy.copy(terminations)
-            self.truncations = copy.copy(truncations)
-            self.infos = copy.copy(infos)
+            self.terminations = {
+                agent: done for agent, done in terminations.items() if agent in rews
+            }
+            self.truncations = {
+                agent: done for agent, done in truncations.items() if agent in rews
+            }
             self.rewards = copy.copy(rews)
+            self._set_infos(infos)
             self._cumulative_rewards = copy.copy(rews)
 
             env_agent_set = set(self.env.agents)
 
+            # Only agents awaiting a final AEC turn should join the live agents.
+            # Parallel observations can also include shared fields such as "common".
             self.agents = self.env.agents + [
                 agent
                 for agent in sorted(self._observations.keys(), key=lambda x: str(x))
-                if agent not in env_agent_set
+                if agent not in env_agent_set and agent in self.terminations
             ]
 
             if len(self.env.agents):
@@ -390,6 +452,9 @@ class parallel_to_aec_wrapper(AECEnv[AgentID, ObsType, ActionType | None]):
 
             self._deads_step_first()
         else:
+            # The caller may reuse a buffer, even inside a Dict or Tuple action,
+            # before the last agent triggers the parallel step.
+            self._actions[self.agent_selection] = copy.deepcopy(action)
             if self._agent_selector.is_first():
                 self._clear_rewards()
 
@@ -435,7 +500,7 @@ class turn_based_aec_to_parallel_wrapper(
 
         # Not every environment has the .state_space attribute implemented
         try:
-            self.state_space = self.aec_env.state_space  # type: ignore
+            self.state_space = self.aec_env.state_space
         except AttributeError:
             pass
 
@@ -445,6 +510,15 @@ class turn_based_aec_to_parallel_wrapper(
             warnings.warn(
                 f"The base environment `{aec_env}` does not have a `render_mode` defined."
             )
+
+    def __getattr__(self, name: str) -> Any:
+        """Returns an attribute with ``name``, unless ``name`` starts with an underscore."""
+        if name.startswith("_"):
+            raise AttributeError(f"accessing private attribute '{name}' is prohibited")
+        if name in ("observation_spaces", "action_spaces"):
+            # Python calls this after the property raised an AttributeError.
+            raise _missing_spaces_error(name)
+        return getattr(self.aec_env, name)
 
     @property
     @override
@@ -462,9 +536,7 @@ class turn_based_aec_to_parallel_wrapper(
                 agent: self.observation_space(agent) for agent in self.possible_agents
             }
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an `observation_spaces` dict attribute. Use the environments `observation_space` method instead"
-            ) from e
+            raise _missing_spaces_error("observation_spaces") from e
 
     @property
     @override
@@ -475,9 +547,7 @@ class turn_based_aec_to_parallel_wrapper(
         try:
             return {agent: self.action_space(agent) for agent in self.possible_agents}
         except AttributeError as e:
-            raise AttributeError(
-                "The base environment does not have an action_spaces dict attribute. Use the environments `action_space` method instead"
-            ) from e
+            raise _missing_spaces_error("action_spaces") from e
 
     @override
     def observation_space(self, agent):
@@ -528,7 +598,7 @@ class turn_based_aec_to_parallel_wrapper(
 
         for agent in self.aec_env.agents:
             infos[agent]["active_agent"] = self.aec_env.agent_selection
-        self.agents = self.aec_env.agents
+        self.agents = self.aec_env.agents[:]
         return observations, rewards, terminations, truncations, infos
 
     @override

@@ -63,7 +63,7 @@ def _get_agents(
 
 def _get_env():
     """This function is needed to provide callables for DummyVectorEnv."""
-    return PettingZooEnv(make("aec", "classic/tictactoe-v3"))
+    return PettingZooEnv(make("aec", "classic/tictactoe"))
 
 
 if __name__ == "__main__":
