@@ -148,14 +148,17 @@ class CustomActionMaskedEnvironment(ParallelEnv):
             guard_action_mask[3] = 0
 
         # Action mask to prevent guard from going over escape cell
-        if self.guard_x - 1 == self.escape_x:
-            guard_action_mask[0] = 0
-        elif self.guard_x + 1 == self.escape_x:
-            guard_action_mask[1] = 0
-        if self.guard_y - 1 == self.escape_y:
-            guard_action_mask[2] = 0
-        elif self.guard_y + 1 == self.escape_y:
-            guard_action_mask[3] = 0
+        # Only block a move when the escape cell is directly next to the guard
+        if self.guard_y == self.escape_y:
+            if self.guard_x - 1 == self.escape_x:
+                guard_action_mask[0] = 0
+            elif self.guard_x + 1 == self.escape_x:
+                guard_action_mask[1] = 0
+        elif self.guard_x == self.escape_x:
+            if self.guard_y - 1 == self.escape_y:
+                guard_action_mask[2] = 0
+            elif self.guard_y + 1 == self.escape_y:
+                guard_action_mask[3] = 0
 
         # Check termination conditions
         terminations = dict.fromkeys(self.agents, False)
