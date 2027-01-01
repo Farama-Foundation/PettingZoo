@@ -19,6 +19,7 @@ from gymnasium.vector import VectorEnv
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from typing_extensions import override
 
+from pettingzoo.utils.conversions import _slot_infos
 from pettingzoo.utils.env import AgentID, ParallelEnv
 
 try:
@@ -156,22 +157,6 @@ def _resolve_autoreset_mode(autoreset_mode: str | AutoresetMode) -> AutoresetMod
             f"Unsupported autoreset_mode {mode!r}; expected SAME_STEP or NEXT_STEP."
         )
     return mode
-
-
-def _slot_infos(
-    infos: dict[AgentID, dict[str, Any]], possible_agents: list[AgentID]
-) -> list[dict[str, Any]]:
-    """Keep shared log fields in this world's slots without mutating env infos."""
-    agents = set(possible_agents)
-    shared = {
-        key: value
-        for key, value in infos.items()
-        if isinstance(key, str) and key not in agents
-    }
-    if not shared:
-        return [infos.get(agent, {}) for agent in possible_agents]
-    # A field supplied by an individual agent takes precedence.
-    return [{**shared, **infos.get(agent, {})} for agent in possible_agents]
 
 
 def _reset_world(

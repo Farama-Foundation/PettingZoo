@@ -23,7 +23,7 @@ parser = argparse.ArgumentParser(
 )
 parser.add_argument(
     "--checkpoint-path",
-    help="Path to the checkpoint. This path will likely be something like this: `~/ray_results/pistonball_v6/PPO/PPO_pistonball_v6_660ce_00000_0_2021-06-11_12-30-57/checkpoint_000050/checkpoint-50`",
+    help="Path to the checkpoint. This path will likely be something like this: `~/ray_results/pistonball_v7/PPO/PPO_pistonball_v7_660ce_00000_0_2021-06-11_12-30-57/checkpoint_000050/checkpoint-50`",
 )
 
 args = parser.parse_args()
@@ -42,12 +42,12 @@ ModelCatalog.register_custom_model("pa_model", TorchMaskedActions)
 
 
 def env_creator():
-    env = make("aec", "classic/leduc_holdem-v4")
+    env = make("aec", "classic/leduc_holdem")
     return env
 
 
 env = env_creator()
-env_name = "leduc_holdem_v4"
+env_name = "leduc_holdem_v5"
 register_env(env_name, lambda config: PettingZooEnv(env_creator()))
 
 

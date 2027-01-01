@@ -12,10 +12,11 @@ from pettingzoo.test.example_envs import (
     generated_agents_env_v0,
     generated_agents_parallel_v0,
 )
-from pettingzoo.utils.env import AECEnv, ParallelEnv
+from pettingzoo.utils.env import AECEnv
 from pettingzoo.utils.wrappers import DtypeObservationParallelV1, DtypeObservationV1
 
-AGENTS = ["agent_0", "agent_1"]
+from . import dummy_envs
+from .dummy_envs import AGENTS
 
 FIXED_OBS = {
     "agent_0": np.arange(12, dtype=np.uint8).reshape(2, 2, 3),
@@ -30,123 +31,20 @@ def obs_space(agent):
     return Box(low=-1.0, high=1.0, shape=(4,), dtype=np.float32)
 
 
-class DummyAEC(AECEnv):
-    metadata = {"render_modes": [], "name": "dummy_aec"}
-
-    def __init__(self):
-        super().__init__()
-        self.possible_agents = list(AGENTS)
-
+class DummyAEC(dummy_envs.DummyAEC):
     def observation_space(self, agent):
         return obs_space(agent)
-
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        self._cumulative_rewards = dict.fromkeys(self.agents, 0.0)
-        self.terminations = dict.fromkeys(self.agents, False)
-        self.truncations = dict.fromkeys(self.agents, False)
-        self.infos = {a: {} for a in self.agents}
-        self._idx = 0
-        self._step_count = 0
-        self.agent_selection = self.agents[0]
 
     def observe(self, agent):
         return FIXED_OBS[agent]
 
-    def step(self, action):
-        if (
-            self.terminations[self.agent_selection]
-            or self.truncations[self.agent_selection]
-        ):
-            self._was_dead_step(action)
-            return
-        self._step_count += 1
-        self._cumulative_rewards[self.agent_selection] = 0.0
-        self.rewards = dict.fromkeys(self.agents, 0.0)
-        if self._step_count >= 8:
-            self.terminations = dict.fromkeys(self.agents, True)
-        self._idx = (self._idx + 1) % len(self.agents)
-        self.agent_selection = self.agents[self._idx]
-        self._accumulate_rewards()
 
-    def render(self):
-        return None
-
-    def close(self):
-        pass
-
-
-class DummyParallel(ParallelEnv):
-    metadata = {"render_modes": [], "name": "dummy_parallel"}
-
-    def __init__(self):
-        super().__init__()
-        self.possible_agents = list(AGENTS)
-
+class DummyParallel(dummy_envs.DummyParallel):
     def observation_space(self, agent):
         return obs_space(agent)
 
-    @functools.cache
-    def action_space(self, agent):
-        return Discrete(2)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self._step_count = 0
-        return dict(FIXED_OBS), {a: {} for a in self.agents}
-
-    def step(self, actions):
-        self._step_count += 1
-        done = self._step_count >= 8
-        obs = dict(FIXED_OBS)
-        rewards = dict.fromkeys(self.agents, 0.0)
-        terminations = dict.fromkeys(self.agents, done)
-        truncations = dict.fromkeys(self.agents, False)
-        infos = {a: {} for a in self.agents}
-        if done:
-            self.agents = []
-        return obs, rewards, terminations, truncations, infos
-
-    def render(self):
-        return None
-
-    def close(self):
-        pass
-
-
-class WideAEC(DummyAEC):
-    """One agent, bounds and values that do not fit in a uint8."""
-
-    def observation_space(self, agent):
-        return Box(low=0.0, high=300.0, shape=(2,), dtype=np.float32)
-
     def observe(self, agent):
-        return np.array([1.0, 300.0], dtype=np.float32)
-
-
-class WideParallel(DummyParallel):
-    def observation_space(self, agent):
-        return Box(low=0.0, high=300.0, shape=(2,), dtype=np.float32)
-
-    def reset(self, seed=None, options=None):
-        self.agents = list(self.possible_agents)
-        self._step_count = 0
-        obs = dict.fromkeys(self.agents, np.array([1.0, 300.0], dtype=np.float32))
-        return obs, {a: {} for a in self.agents}
-
-
-class UnboundedAEC(DummyAEC):
-    @functools.cache
-    def observation_space(self, agent):
-        return Box(low=-np.inf, high=np.inf, shape=(2,), dtype=np.float32)
-
-    def observe(self, agent):
-        return np.array([1.5, -2.5], dtype=np.float32)
+        return FIXED_OBS[agent]
 
 
 # shape, low, high each agent's space should have after a cast to float32.
@@ -231,48 +129,82 @@ def test_uint8_image_to_float32():
     assert np.array_equal(obs, np.arange(12, dtype=np.float32).reshape(2, 2, 3))
 
 
-def test_downcast_wraps_bounds_like_supersuit():
-    """A cast that overflows the new dtype wraps, in the space and the value."""
-    env = DtypeObservationV1(WideAEC(), np.uint8)
-    env.reset(seed=0)
-
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.uint8
-    assert np.array_equal(space.low, np.array([0, 0], dtype=np.uint8))
-    assert np.array_equal(space.high, np.array([44, 44], dtype=np.uint8))  # 300 % 256
-
-    obs = env.observe("agent_0")
-    assert obs.dtype == np.uint8
-    assert np.array_equal(obs, np.array([1, 44], dtype=np.uint8))
+def with_obs_space(env, space, obs):
+    """Gives every agent of ``env`` the same observation space and observation."""
+    env.observation_space = lambda agent: space
+    if isinstance(env, AECEnv):
+        env.observe = lambda agent: obs
+    else:
+        env.reset = lambda seed=None, options=None: (
+            dict.fromkeys(env.possible_agents, obs),
+            {},
+        )
+    return env
 
 
-def test_parallel_downcast_wraps_bounds_like_supersuit():
-    env = DtypeObservationParallelV1(WideParallel(), np.uint8)
-
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.uint8
-    assert np.array_equal(space.low, np.array([0, 0], dtype=np.uint8))
-    assert np.array_equal(space.high, np.array([44, 44], dtype=np.uint8))
-
-    obs, _ = env.reset(seed=0)
-    assert obs["agent_0"].dtype == np.uint8
-    assert np.array_equal(obs["agent_0"], np.array([1, 44], dtype=np.uint8))
+AEC_AND_PARALLEL = [
+    (DummyAEC, DtypeObservationV1),
+    (DummyParallel, DtypeObservationParallelV1),
+]
 
 
-def test_unbounded_space_cast_to_int_collapses():
-    """Casting an infinite bound to an int dtype is undefined, as in SuperSuit."""
-    with pytest.warns(RuntimeWarning, match="invalid value encountered in cast"):
-        env = DtypeObservationV1(UnboundedAEC(), np.int32)
+@pytest.mark.parametrize("make_env, wrapper", AEC_AND_PARALLEL)
+@pytest.mark.parametrize(
+    "low, high",
+    [(-np.inf, 1.0), (0.0, np.inf), (-np.inf, np.inf), (0.0, 300.0), (-300.0, 0.0)],
+    ids=["low-inf", "high-inf", "both-inf", "high-overflow", "low-overflow"],
+)
+@pytest.mark.parametrize("dtype", [np.int8, np.uint8])
+def test_unsafe_integer_cast_is_rejected(make_env, wrapper, low, high, dtype):
+    space = Box(low, high, (2,), dtype=np.float32)
+    env = with_obs_space(make_env(), space, np.zeros(2, dtype=np.float32))
 
-    space = env.observation_space("agent_0")
-    assert space.dtype == np.int32
-    assert np.array_equal(space.low, np.array([np.iinfo(np.int32).min] * 2))
-    assert np.array_equal(space.high, np.array([np.iinfo(np.int32).min] * 2))
+    # "raise" shows that the bounds are rejected before numpy casts them
+    with (
+        np.errstate(invalid="raise"),
+        pytest.raises(ValueError, match="cannot cast agent 'agent_0'"),
+    ):
+        wrapper(env, dtype)
 
-    env.reset(seed=0)
-    assert not space.contains(env.observe("agent_0"))
-    with pytest.raises(AssertionError, match="Out of bounds observation"):
-        api_test(env, num_cycles=2)
+
+@pytest.mark.parametrize(
+    "space, dtype",
+    [
+        (Box(0, 2**63, (2,), dtype=np.uint64), np.int64),
+        (Box(0.0, 2.0**63, (2,), dtype=np.float64), np.int64),
+        (Box(0.0, 2.0**64, (2,), dtype=np.float64), np.uint64),
+        (Box(-1, 1, (2,), dtype=np.int64), np.uint64),
+    ],
+)
+def test_overflow_at_64_bit_limits_is_rejected(space, dtype):
+    env = with_obs_space(DummyAEC(), space, space.low)
+    with pytest.raises(ValueError, match="cannot cast agent 'agent_0'"):
+        DtypeObservationV1(env, dtype)
+
+
+@pytest.mark.parametrize("make_env, wrapper", AEC_AND_PARALLEL)
+@pytest.mark.parametrize(
+    "space, dtype",
+    [
+        (Box(0.0, 255.0, (2,), dtype=np.float32), np.uint8),
+        (Box(-128.0, 127.0, (2,), dtype=np.float32), np.int8),
+        # truncating toward zero brings these bounds inside the dtype
+        (Box(-0.5, 255.5, (2,), dtype=np.float32), np.uint8),
+        (Box(-(2**63), 2**63 - 1, (2,), dtype=np.int64), np.int64),
+        (Box(0, 2**64 - 1, (2,), dtype=np.uint64), np.uint64),
+        (Box(-np.inf, np.inf, (2,), dtype=np.float32), np.float64),
+    ],
+)
+def test_successful_cast_contains_the_observation(make_env, wrapper, space, dtype):
+    for bound in (space.low, space.high):
+        env = wrapper(with_obs_space(make_env(), space, bound), dtype)
+        result = env.reset(seed=0)
+        obs = (
+            env.observe("agent_0") if isinstance(env, AECEnv) else result[0]["agent_0"]
+        )
+
+        assert obs.dtype == dtype
+        assert env.observation_space("agent_0").contains(obs)
 
 
 def test_impossible_cast_names_the_wrapper_and_agent():

@@ -281,6 +281,7 @@ def test_delay_preserves_observation_snapshots(
             observations, infos = env.reset()
             assert infos == {agent: {"reset": True} for agent in AGENTS}
         updates = dict.fromkeys(AGENTS, 0)
+        previous = {}
 
         for _ in range(12 if is_aec else 6):
             for agent, observation in observations.items():
@@ -302,6 +303,12 @@ def test_delay_preserves_observation_snapshots(
                 assert env.observation_space(agent).contains(observation)
                 if delay == 0:
                     assert observation is buffers[agent]
+                else:
+                    # The next turn must not overwrite a previously returned frame or mask.
+                    if agent in previous:
+                        old_observation, old_expected = previous[agent]
+                        np.testing.assert_equal(old_observation, old_expected)
+                    previous[agent] = (observation, expected)
                 if is_aec:
                     np.testing.assert_equal(env.observe(agent), expected)
                     np.testing.assert_equal(env.last()[0], expected)
@@ -341,6 +348,18 @@ def test_parallel_reset_clears_delay_history() -> None:
 
     observations, _ = env.reset()
     np.testing.assert_array_equal(observations["agent_0"], [0])
+
+
+@pytest.mark.parametrize("masked", [False, True], ids=["box", "dict"])
+def test_aec_zero_delay_before_first_turn(masked: bool) -> None:
+    base_env = DeterministicAECEnv(masked=masked)
+    env = DelayObservationV1(base_env, delay=0)
+
+    for _ in range(2):
+        env.reset()
+        assert env.agent_selection == "agent_0"
+        for _ in range(2):
+            np.testing.assert_equal(env.observe("agent_1"), base_env.observe("agent_1"))
 
 
 def test_aec_unselected_agent_observation_does_not_start_history() -> None:

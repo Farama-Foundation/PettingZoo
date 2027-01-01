@@ -49,11 +49,11 @@ try:
         env.reset()
         return env.agents[0]
 
-    from pettingzoo.classic import connect_four_v3
+    from pettingzoo.classic import connect_four_v4
 
     @pytest.fixture
     def action_mask():
-        env = connect_four_v3.env()
+        env = connect_four_v4.env()
         env.reset()
         return env.observation_space(env.agents[0]).sample()["action_mask"]
 
@@ -68,48 +68,10 @@ standard learning code requires these properties. Also not that if you do not
 have {name} it should also not be possible for you to expose the possible_agents
 list and observation_spaces, action_spaces dictionaries."""
 env_graphical_obs = ["knights_archers_zombies_v12"]
-env_diff_obs_shapes = [
-    "simple_adversary_v3",
-    "simple_world_comm_v3",
-    "simple_tag_v3",
-    "knights_archers_zombies_v12",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-    "simple_crypto_v3",
-]
+env_diff_obs_shapes = ["knights_archers_zombies_v12"]
 env_all_zeros_obs = ["knights_archers_zombies_v12"]
-env_diff_agent_obs_size = [
-    "simple_adversary_v3",
-    "simple_world_comm_v3",
-    "simple_tag_v3",
-    "simple_crypto_v3",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-]
-env_pos_inf_obs = [
-    "simple_adversary_v3",
-    "simple_reference_v3",
-    "simple_spread_v3",
-    "simple_tag_v3",
-    "simple_world_comm_v3",
-    "multiwalker_v11",
-    "simple_crypto_v3",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-    "simple_v3",
-]
-env_neg_inf_obs = [
-    "simple_adversary_v3",
-    "simple_reference_v3",
-    "simple_spread_v3",
-    "simple_tag_v3",
-    "simple_world_comm_v3",
-    "multiwalker_v11",
-    "simple_crypto_v3",
-    "simple_push_v3",
-    "simple_speaker_listener_v4",
-    "simple_v3",
-]
+env_pos_inf_obs = ["multiwalker_v11"]
+env_neg_inf_obs = ["multiwalker_v11"]
 
 
 def test_observation(observation, observation_0, env_name=None):
@@ -226,10 +188,7 @@ def test_observation_action_spaces(env, agent_0):
             )
         if not isinstance(env.action_space(agent), env.action_space(agent_0).__class__):
             warnings.warn("The class of action spaces is different between two agents")
-        if (
-            env.observation_space(agent) != env.observation_space(agent_0)
-            and str(env.unwrapped) not in env_diff_agent_obs_size
-        ):
+        if env.observation_space(agent) != env.observation_space(agent_0):
             warnings.warn("Agents have different observation space sizes")
         if env.action_space(agent) != env.action_space(agent_0):
             warnings.warn("Agents have different action space sizes")
@@ -376,11 +335,19 @@ def _test_observation_space_compatibility(
             _test_observation_space_compatibility(
                 expected[key], seen[key], recursed_keys + [key]
             )
+    elif isinstance(expected, gymnasium.spaces.Tuple):
+        for index, (space, value) in enumerate(zip(expected.spaces, seen, strict=True)):
+            _test_observation_space_compatibility(
+                space, value, recursed_keys + [str(index)]
+            )
     else:
-        # done recursing, now the actual space types should match
-        assert expected.dtype == seen.dtype, (
-            f"dtype for observation at [{']['.join(recursed_keys)}] is {seen.dtype}, but observation space specifies {expected.dtype}."
-        )
+        # Space.contains already validated values without a dtype, such as
+        # Python integers and tuples.
+        seen_dtype = getattr(seen, "dtype", None)
+        if expected.dtype is not None and seen_dtype is not None:
+            assert expected.dtype == seen_dtype, (
+                f"dtype for observation at [{']['.join(recursed_keys)}] is {seen_dtype}, but observation space specifies {expected.dtype}."
+            )
 
 
 def play_test(env, observation_0, num_cycles):

@@ -26,11 +26,16 @@ class FlattenObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         )
         super().__init__(env)
         self._obs_spaces: dict[AgentID, gymnasium.spaces.Space[Any]] = {}
+        self._source_spaces: dict[AgentID, gymnasium.spaces.Space[Any]] = {}
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Space[Any]:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = flatten_space(self.env.observation_space(agent))
+        source = self.env.observation_space(agent)
+        # Older checkpoints contain only the flattened spaces.
+        sources = self.__dict__.setdefault("_source_spaces", {})
+        if sources.get(agent) is not source:
+            self._obs_spaces[agent] = flatten_space(source)
+            sources[agent] = source
         return self._obs_spaces[agent]
 
     @override
@@ -56,11 +61,16 @@ class FlattenObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType]):
         super().__init__(env)
         self._obs_spaces: dict[AgentID, gymnasium.spaces.Space[Any]] = {}
+        self._source_spaces: dict[AgentID, gymnasium.spaces.Space[Any]] = {}
 
     @override
     def observation_space(self, agent: AgentID) -> gymnasium.spaces.Space[Any]:
-        if agent not in self._obs_spaces:
-            self._obs_spaces[agent] = flatten_space(self.env.observation_space(agent))
+        source = self.env.observation_space(agent)
+        # Older checkpoints contain only the flattened spaces.
+        sources = self.__dict__.setdefault("_source_spaces", {})
+        if sources.get(agent) is not source:
+            self._obs_spaces[agent] = flatten_space(source)
+            sources[agent] = source
         return self._obs_spaces[agent]
 
     def _flatten(self, observations: dict[AgentID, Any]) -> dict[AgentID, Any]:

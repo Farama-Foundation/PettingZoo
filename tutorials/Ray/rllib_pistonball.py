@@ -30,8 +30,7 @@ CONV_FILTERS = [
 def env_creator(args):
     env = make(
         "parallel",
-        "butterfly/pistonball-v6",
-        render_mode="rgb_array",  # Pistonball v6 needs drawing enabled for fresh frames.
+        "butterfly/pistonball-v7",
         n_pistons=20,
         time_penalty=-0.1,
         continuous=True,
@@ -53,7 +52,7 @@ def env_creator(args):
 if __name__ == "__main__":
     ray.init()
 
-    env_name = "pistonball_v6"
+    env_name = "pistonball_v7"
 
     def _make_rllib_env(config):
         base = env_creator(config)

@@ -43,7 +43,6 @@ jobs:
                   pip install -r _requirements.txt
                   if [ "${{ matrix.tutorial }}" = "Tianshou" ]; then
                     # RPS and Tic-Tac-Toe only need pygame-ce from the classic extra.
-                    # OpenSpiel would pull in SciPy under Tianshou's NumPy < 2 constraint.
                     pip install -c _requirements.txt -e "$root_dir"
                   else
                     pip install -e $root_dir[all]
