@@ -26,14 +26,12 @@ A PlayerMove is a (Color, Move) tuple
 
 import copy
 import itertools
-import os
 from collections import namedtuple
+from functools import cache
 
 import numpy as np
 
 from pettingzoo.classic.go import coords
-
-N = int(os.environ.get("BOARD_SIZE", 19))
 
 # Represent a board as a numpy array, with 0 empty, 1 is black, -1 is white.
 # This means that swapping colors is as simple as multiplying array by -1.
@@ -42,29 +40,33 @@ WHITE, EMPTY, BLACK, FILL, KO, UNKNOWN = range(-1, 5)
 # Represents "group not found" in the LibertyTracker object
 MISSING_GROUP_ID = -1
 
-ALL_COORDS = [(i, j) for i in range(N) for j in range(N)]
-EMPTY_BOARD = np.zeros([N, N], dtype=np.int8)
+
+def _coords_on_board(n, coordinates):
+    return tuple((x, y) for x, y in coordinates if 0 <= x < n and 0 <= y < n)
 
 
-def _check_bounds(c):
-    return 0 <= c[0] < N and 0 <= c[1] < N
+# The board size N is always taken from the board, and never stored in this module:
+# environments with different board sizes can run side by side and in threads.
+@cache
+def get_neighbors(n):
+    """Returns the neighbors of every coordinate of a board of size n."""
+    return {
+        (x, y): _coords_on_board(n, [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+        for x in range(n)
+        for y in range(n)
+    }
 
 
-NEIGHBORS = {
-    (x, y): list(
-        filter(_check_bounds, [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
-    )
-    for x, y in ALL_COORDS
-}
-DIAGONALS = {
-    (x, y): list(
-        filter(
-            _check_bounds,
-            [(x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1), (x - 1, y - 1)],
+@cache
+def get_diagonals(n):
+    """Returns the diagonal neighbors of every coordinate of a board of size n."""
+    return {
+        (x, y): _coords_on_board(
+            n, [(x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1), (x - 1, y - 1)]
         )
-    )
-    for x, y in ALL_COORDS
-}
+        for x in range(n)
+        for y in range(n)
+    }
 
 
 class IllegalMove(Exception):
@@ -98,7 +100,7 @@ def replay_position(position, result):
         print(position_w_context.position)
     """
     assert position.n == len(position.recent), "Position history is incomplete"
-    pos = Position(komi=position.komi)
+    pos = Position(np.zeros_like(position.board), komi=position.komi)
     for player_move in position.recent:
         color, next_move = player_move
         yield PositionWithContext(pos, next_move, result)
@@ -106,6 +108,7 @@ def replay_position(position, result):
 
 
 def find_reached(board, c):
+    neighbors = get_neighbors(len(board))
     color = board[c]
     chain = {c}
     reached = set()
@@ -113,7 +116,7 @@ def find_reached(board, c):
     while frontier:
         current = frontier.pop()
         chain.add(current)
-        for n in NEIGHBORS[current]:
+        for n in neighbors[current]:
             if board[n] == color and n not in chain:
                 frontier.append(n)
             elif board[n] != color:
@@ -125,7 +128,7 @@ def is_koish(board, c):
     """Check if c is surrounded on all sides by 1 color, and return that color."""
     if board[c] != EMPTY:
         return None
-    neighbors = {board[n] for n in NEIGHBORS[c]}
+    neighbors = {board[n] for n in get_neighbors(len(board))[c]}
     if len(neighbors) == 1 and EMPTY not in neighbors:
         return list(neighbors)[0]
     return None
@@ -140,7 +143,7 @@ def is_eyeish(board, c):
     if color is None:
         return None
     diagonal_faults = 0
-    diagonals = DIAGONALS[c]
+    diagonals = get_diagonals(len(board))[c]
     if len(diagonals) < 4:
         diagonal_faults += 1
     for d in diagonals:
@@ -172,7 +175,7 @@ class LibertyTracker:
     def from_board(board):
         board = np.copy(board)
         curr_group_id = 0
-        lib_tracker = LibertyTracker()
+        lib_tracker = LibertyTracker(len(board))
         for color in (WHITE, BLACK):
             while color in board:
                 curr_group_id += 1
@@ -188,7 +191,7 @@ class LibertyTracker:
 
         lib_tracker.max_group_id = curr_group_id
 
-        liberty_counts = np.zeros([N, N], dtype=np.uint8)
+        liberty_counts = np.zeros(board.shape, dtype=np.uint8)
         for group in lib_tracker.groups.values():
             num_libs = len(group.liberties)
             for s in group.stones:
@@ -198,19 +201,21 @@ class LibertyTracker:
         return lib_tracker
 
     def __init__(
-        self, group_index=None, groups=None, liberty_cache=None, max_group_id=1
+        self, n, group_index=None, groups=None, liberty_cache=None, max_group_id=1
     ):
+        # n: the board size N
         # group_index: a NxN numpy array of group_ids. -1 means no group
         # groups: a dict of group_id to groups
         # liberty_cache: a NxN numpy array of liberty counts
+        self.neighbors = get_neighbors(n)
         self.group_index = (
-            group_index if group_index is not None else -np.ones([N, N], dtype=np.int32)
+            group_index if group_index is not None else -np.ones([n, n], dtype=np.int32)
         )
         self.groups = groups or {}
         self.liberty_cache = (
             liberty_cache
             if liberty_cache is not None
-            else np.zeros([N, N], dtype=np.uint8)
+            else np.zeros([n, n], dtype=np.uint8)
         )
         self.max_group_id = max_group_id
 
@@ -220,6 +225,7 @@ class LibertyTracker:
         # shallow copy
         new_groups = copy.copy(self.groups)
         return LibertyTracker(
+            len(new_group_index),
             new_group_index,
             new_groups,
             liberty_cache=new_lib_cache,
@@ -233,7 +239,7 @@ class LibertyTracker:
         friendly_neighboring_group_ids = set()
         empty_neighbors = set()
 
-        for n in NEIGHBORS[c]:
+        for n in self.neighbors[c]:
             neighbor_group_id = self.group_index[n]
             if neighbor_group_id != MISSING_GROUP_ID:
                 neighbor_group = self.groups[neighbor_group_id]
@@ -307,7 +313,7 @@ class LibertyTracker:
 
     def _handle_captures(self, captured_stones):
         for s in captured_stones:
-            for n in NEIGHBORS[s]:
+            for n in self.neighbors[s]:
                 group_id = self.group_index[n]
                 if group_id != MISSING_GROUP_ID:
                     self._update_liberties(group_id, add={s})
@@ -316,7 +322,7 @@ class LibertyTracker:
 class Position:
     def __init__(
         self,
-        board=None,
+        board,
         n=0,
         komi=7.5,
         caps=(0, 0),
@@ -328,20 +334,20 @@ class Position:
     ):
         """Initializes the `Position` class.
 
-        board: a numpy array
+        board: a numpy array of shape (N, N), which sets the board size
         n: an int representing moves played so far
         komi: a float, representing points given to the second player.
         caps: a (int, int) tuple of captures for B, W.
         lib_tracker: a LibertyTracker object
         ko: a Move
         recent: a tuple of PlayerMoves, such that recent[-1] is the last move.
-        board_deltas: a np.array of shape (n, go.N, go.N) representing changes
+        board_deltas: a np.array of shape (n, N, N) representing changes
             made to the board at each move (played move and captures).
             Should satisfy next_pos.board - next_pos.board_deltas[0] == pos.board
         to_play: BLACK or WHITE
         """
         assert type(recent) is tuple
-        self.board = board if board is not None else np.copy(EMPTY_BOARD)
+        self.board = board
         # With a full history, self.n == len(self.recent) == num moves played
         self.n = n
         self.komi = komi
@@ -352,7 +358,7 @@ class Position:
         self.board_deltas = (
             board_deltas
             if board_deltas is not None
-            else np.zeros([0, N, N], dtype=np.int8)
+            else np.zeros([0, *board.shape], dtype=np.int8)
         )
         self.to_play = to_play
 
@@ -389,13 +395,14 @@ class Position:
                 KO: "*",
             }
         board = np.copy(self.board)
+        board_size = len(board)
         captures = self.caps
         if self.ko is not None:
             place_stones(board, KO, [self.ko])
         raw_board_contents = []
-        for i in range(N):
+        for i in range(board_size):
             row = [" "]
-            for j in range(N):
+            for j in range(board_size):
                 appended = (
                     "<" if (self.recent and (i, j) == self.recent[-1].move) else " "
                 )
@@ -405,11 +412,13 @@ class Position:
 
             raw_board_contents.append("".join(row))
 
-        row_labels = ["%2d" % i for i in range(N, 0, -1)]
+        row_labels = ["%2d" % i for i in range(board_size, 0, -1)]
         annotated_board_contents = [
             "".join(r) for r in zip(row_labels, raw_board_contents, row_labels)
         ]
-        header_footer_rows = ["   " + " ".join("ABCDEFGHJKLMNOPQRST"[:N]) + "   "]
+        header_footer_rows = [
+            "   " + " ".join("ABCDEFGHJKLMNOPQRST"[:board_size]) + "   "
+        ]
         annotated_board = "\n".join(
             itertools.chain(
                 header_footer_rows, annotated_board_contents, header_footer_rows
@@ -420,7 +429,7 @@ class Position:
 
     def is_move_suicidal(self, move):
         potential_libs = set()
-        for n in NEIGHBORS[move]:
+        for n in self.lib_tracker.neighbors[move]:
             neighbor_group_id = self.lib_tracker.group_index[n]
             if neighbor_group_id == MISSING_GROUP_ID:
                 # at least one liberty after playing here, so not a suicide
@@ -450,14 +459,15 @@ class Position:
         return True
 
     def all_legal_moves(self):
-        """Returns a np.array of size go.N**2 + 1, with 1 = legal, 0 = illegal."""
+        """Returns a np.array of size N**2 + 1, with 1 = legal, 0 = illegal."""
         # by default, every move is legal
-        legal_moves = np.ones([N, N], dtype=np.int8)
+        legal_moves = np.ones(self.board.shape, dtype=np.int8)
         # ...unless there is already a stone there
         legal_moves[self.board != EMPTY] = 0
         # calculate which spots have 4 stones next to them
         # padding is because the edge always counts as a lost liberty.
-        adjacent = np.ones([N + 2, N + 2], dtype=np.int8)
+        n = len(self.board)
+        adjacent = np.ones([n + 2, n + 2], dtype=np.int8)
         adjacent[1:-1, 1:-1] = np.abs(self.board)
         num_adjacent_stones = (
             adjacent[:-2, 1:-1]
@@ -487,7 +497,7 @@ class Position:
         pos.n += 1
         pos.recent += (PlayerMove(pos.to_play, None),)
         pos.board_deltas = np.concatenate(
-            (np.zeros([1, N, N], dtype=np.int8), pos.board_deltas[:6])
+            (np.zeros([1, *pos.board.shape], dtype=np.int8), pos.board_deltas[:6])
         )
         pos.to_play *= -1
         pos.ko = None
@@ -520,7 +530,7 @@ class Position:
             raise IllegalMove(
                 "{} move at {} is illegal: \n{}".format(
                     "Black" if self.to_play == BLACK else "White",
-                    coords.to_gtp(c),
+                    coords.to_gtp(c, len(self.board)),
                     self,
                 )
             )
@@ -533,7 +543,7 @@ class Position:
 
         opp_color = color * -1
 
-        new_board_delta = np.zeros([N, N], dtype=np.int8)
+        new_board_delta = np.zeros_like(self.board)
         new_board_delta[c] = color
         place_stones(new_board_delta, color, captured_stones)
 
@@ -555,7 +565,7 @@ class Position:
         # keep a rolling history of last 7 deltas - that's all we'll need to
         # extract the last 8 board states.
         pos.board_deltas = np.concatenate(
-            (new_board_delta.reshape(1, N, N), pos.board_deltas[:6])
+            (new_board_delta[np.newaxis], pos.board_deltas[:6])
         )
         pos.to_play *= -1
         return pos

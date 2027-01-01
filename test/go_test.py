@@ -1,7 +1,12 @@
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pytest
 
 from pettingzoo import make
+from pettingzoo.classic.go.go import raw_env
 
 
 @pytest.mark.parametrize("board_size", [9, 19])
@@ -66,7 +71,7 @@ def play_randomly(env, seed, num_moves):
             action = len(action_mask) - 1  # pass
         env.step(action)
         yield observation["observation"], action_mask
-    yield env.rewards, env.render()
+    yield env.rewards, env.render() if env.render_mode else None
 
 
 def test_different_board_sizes_side_by_side():
@@ -96,3 +101,36 @@ def test_different_board_sizes_side_by_side():
         for step, expected_step in zip(output, expected_output):
             for value, expected_value in zip(step, expected_step):
                 np.testing.assert_equal(value, expected_value)
+
+
+def test_different_board_sizes_in_threads():
+    """Environments with different board sizes can be used in different threads."""
+    sizes = [9, 19]
+    seeds = range(10)
+    num_moves = 20
+    expected = []
+    for size in sizes:
+        env = raw_env(board_size=size)
+        expected.append([list(play_randomly(env, seed, num_moves)) for seed in seeds])
+        env.close()
+
+    barrier = threading.Barrier(len(sizes))
+
+    def play_games(size):
+        barrier.wait()  # start both threads at the same time
+        env = raw_env(board_size=size)
+        games = [list(play_randomly(env, seed, num_moves)) for seed in seeds]
+        env.close()
+        return games
+
+    # Switch threads as often as possible, so that they interleave within a move
+    switch_interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        with ThreadPoolExecutor(max_workers=len(sizes)) as executor:
+            outputs = list(executor.map(play_games, sizes))
+    finally:
+        sys.setswitchinterval(switch_interval)
+
+    for output, expected_output in zip(outputs, expected):
+        np.testing.assert_equal(output, expected_output)

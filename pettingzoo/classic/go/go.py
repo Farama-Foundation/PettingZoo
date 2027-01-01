@@ -165,7 +165,7 @@ class raw_env(AECEnv, EzPickle):
         # komi: a float, representing points given to the second player.
         super().__init__()
 
-        self._overwrite_go_global_variables(board_size=board_size)
+        self._N = board_size
         self._komi = komi
 
         self.agents = ["black_0", "white_0"]
@@ -211,42 +211,6 @@ class raw_env(AECEnv, EzPickle):
 
     def action_space(self, agent):
         return self.action_spaces[agent]
-
-    def _overwrite_go_global_variables(self, board_size: int):
-        self._N = board_size
-        go_base.N = self._N
-        go_base.ALL_COORDS = [(i, j) for i in range(self._N) for j in range(self._N)]
-        go_base.EMPTY_BOARD = np.zeros([self._N, self._N], dtype=np.int8)
-        go_base.NEIGHBORS = {
-            (x, y): list(
-                filter(
-                    self._check_bounds, [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-                )
-            )
-            for x, y in go_base.ALL_COORDS
-        }
-        go_base.DIAGONALS = {
-            (x, y): list(
-                filter(
-                    self._check_bounds,
-                    [(x + 1, y + 1), (x + 1, y - 1), (x - 1, y + 1), (x - 1, y - 1)],
-                )
-            )
-            for x, y in go_base.ALL_COORDS
-        }
-        # These globals are shared by all Go environments in the process. Keep this
-        # environment's values, so that they can be set again before using go_base.
-        self._go_global_variables = {
-            name: getattr(go_base, name)
-            for name in ["N", "ALL_COORDS", "EMPTY_BOARD", "NEIGHBORS", "DIAGONALS"]
-        }
-
-    def _set_go_global_variables(self):
-        for name, value in self._go_global_variables.items():
-            setattr(go_base, name, value)
-
-    def _check_bounds(self, c):
-        return 0 <= c[0] < self._N and 0 <= c[1] < self._N
 
     def _encode_player_plane(self, agent):
         if agent == self.possible_agents[0]:
@@ -299,8 +263,7 @@ class raw_env(AECEnv, EzPickle):
             or self.truncations[self.agent_selection]
         ):
             return self._was_dead_step(action)
-        self._set_go_global_variables()
-        self._go = self._go.play_move(coords.from_flat(action))
+        self._go = self._go.play_move(coords.from_flat(action, self._N))
         self._last_obs = self.observe(self.agent_selection)
         current_agent_plane, opponent_agent_plane = self._encode_board_planes(
             self.agent_selection
@@ -328,8 +291,8 @@ class raw_env(AECEnv, EzPickle):
             self.render()
 
     def reset(self, seed=None, options=None):
-        self._set_go_global_variables()
-        self._go = go_base.Position(board=None, komi=self._komi)
+        empty_board = np.zeros([self._N, self._N], dtype=np.int8)
+        self._go = go_base.Position(board=empty_board, komi=self._komi)
 
         self.agents = self.possible_agents[:]
         self._agent_selector.reinit(self.agents)
