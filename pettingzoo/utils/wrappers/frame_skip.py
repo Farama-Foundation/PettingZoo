@@ -199,8 +199,7 @@ class FrameSkipParallelV1(BaseParallelWrapper[AgentID, ObsType, ActionType]):
             np_random = getattr(self.env.unwrapped, "np_random", None)
             if np_random is None:
                 if self._fallback_rng is None:
-                    # Use a different stream from the environment and the first
-                    # child used by StickyAction and NanRandom.
+                    # StickyAction uses child 0 and NanRandom uses child 2.
                     child = np.random.SeedSequence(self._fallback_seed, spawn_key=(1,))
                     self._fallback_rng = np.random.default_rng(child)
                 np_random = self._fallback_rng
