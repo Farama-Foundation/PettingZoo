@@ -149,9 +149,9 @@ make("aec", "butterfly/knights_archers_zombies-v12",
 
 `spawn_delay`: how many cycles before a new zombie is spawned. A higher number means zombies are spawned at a slower rate.
 
-`num_archers`: how many archer agents initially spawn.
+`num_archers`: how many archer agents initially spawn (at most 96).
 
-`num_knights`: how many knight agents initially spawn.
+`num_knights`: how many knight agents initially spawn (at most 96).
 
 `max_zombies`: maximum number of zombies that can exist at a time
 
@@ -170,7 +170,7 @@ make("aec", "butterfly/knights_archers_zombies-v12",
 
 ### Version History
 
-* v12: Agents receive kill rewards in the cycle of the kill, even if they die or the episode ends. The archer attack delay counts steps, and `reset()` clears the zombie spawn timer and pending removals (unreleased)
+* v12: Agents receive kill rewards in the cycle of the kill, even if they die or the episode ends. The archer attack delay counts steps, and `reset()` clears the zombie spawn timer and pending removals. Agents that can't be killed stay in the game when a zombie touches them, `spawn_delay=0` spawns a zombie every cycle, the image state shows the current frame, and all agents start inside the arena without overlapping (unreleased)
 * v11: Code rewrite and numerous fixes (1.25.1)
 * v10: Add vectorizable state space (1.17.0)
 * v9: Code rewrite and numerous fixes (1.16.0)
@@ -283,8 +283,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
         Args:
             spawn_delay: how many cycles before a new zombie is spawned. A higher
               number means zombies are spawned at a slower rate.
-            num_archers: how many archer agents initially spawn.
-            num_knights: how many knight agents initially spawn.
+            num_archers: how many archer agents initially spawn (at most 96).
+            num_knights: how many knight agents initially spawn (at most 96).
             max_zombies: maximum number of zombies that can exist at a time
             max_arrows: maximum number of arrows that can exist at a time
             killable_knights: if False, knight agents cannot be killed by zombies.
@@ -317,6 +317,11 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
             self.obs_type = ObsOptions(obs_method)
         except ValueError as e:
             raise ValueError(f"Invalid 'obs_method': {obs_method}") from e
+        if max(num_archers, num_knights) > const.MAX_AGENTS_PER_TYPE:
+            raise ValueError(
+                f"num_archers ({num_archers}) and num_knights ({num_knights}) can't "
+                f"be larger than {const.MAX_AGENTS_PER_TYPE}."
+            )
 
         # variable state space
         self.sequence_space = self.obs_type == ObsOptions.VECTOR_SEQUENCE
@@ -864,9 +869,8 @@ class raw_env(AECEnv[AgentID, ObsType, ActionType], EzPickle):
             else:
                 raise ValueError(f"Unknown agent type: {agent}")
             self.player_list.add(player)
-            # agents of each type start in a row, 50 pixels apart
-            type_index = int(agent.split("_")[-1])
-            player.offset(type_index * 50, 0)
+            row, column = divmod(int(agent.split("_")[-1]), const.START_COLUMNS)
+            player.offset(column * const.START_SPACING, -row * const.START_SPACING)
             self.agent_map[agent] = player
             self.agents.append(agent)
 

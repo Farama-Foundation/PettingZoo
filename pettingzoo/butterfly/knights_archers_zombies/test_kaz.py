@@ -261,17 +261,32 @@ def test_kaz_agent_management() -> None:
     assert env.dead_agents == [agent_to_kill], "dead_agents list is wrong"
 
 
-def test_kaz_agent_start_positions() -> None:
-    """Confirm agents of each type start in a row, 50 pixels apart."""
-    env = KAZEnv(num_archers=12, num_knights=12)
-    env.reset()
-    for agent_type in ["archer", "knight"]:
-        names = [name for name in env.possible_agents if name.startswith(agent_type)]
-        x0, y0 = env.agent_map[names[0]].rect.topleft
-        for i, name in enumerate(names):
-            assert env.agent_map[name].rect.topleft == (x0 + 50 * i, y0), (
-                f"{name} has the wrong start position"
-            )
+@pytest.mark.parametrize(
+    ("num_archers", "num_knights"),
+    [(2, 2), (9, 1), (1, 9), (12, 12), (const.MAX_AGENTS_PER_TYPE,) * 2],
+)
+def test_kaz_agent_start_positions(num_archers: int, num_knights: int) -> None:
+    """Confirm all agents start inside the arena and don't overlap."""
+    env = KAZEnv(num_archers=num_archers, num_knights=num_knights)
+    env.reset(seed=2)
+    players = [env.agent_map[name] for name in env.possible_agents]
+    for player in players:
+        x, y = player.rect.center
+        assert player.x_left_limit <= x <= player.x_right_limit
+        assert player.y_top_limit <= y <= player.y_bot_limit
+        assert player.rect.collidelistall(players) == [players.index(player)], (
+            f"{player.agent_name} overlaps another agent"
+        )
+        obs = env.observe(player.agent_name)
+        assert env.observation_space(player.agent_name).contains(obs)
+    assert env.state_space.contains(env.state())
+
+
+@pytest.mark.parametrize("agent_type", ["num_archers", "num_knights"])
+def test_kaz_too_many_agents(agent_type: str) -> None:
+    """Confirm more agents than can start inside the arena are rejected."""
+    with pytest.raises(ValueError, match="can't be larger than"):
+        KAZEnv(**{agent_type: const.MAX_AGENTS_PER_TYPE + 1})
 
 
 obs_modes = ["vector", "image", "vector-masked", "vector-sequence"]

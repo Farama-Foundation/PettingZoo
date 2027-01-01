@@ -35,6 +35,15 @@ ARCHER_SPEED = 25
 KNIGHT_X, KNIGHT_Y = 800, 610
 KNIGHT_SPEED = 25
 
+# Agents of each type start in rows, from the position above to the right.
+# 8 agents fit in a row: more archers would start on top of the knights, and
+# more knights outside of the right wall. The next rows are further up, and
+# 12 rows fit on the screen.
+START_SPACING = 50
+START_COLUMNS = 8
+START_ROWS = 12
+MAX_AGENTS_PER_TYPE = START_COLUMNS * START_ROWS
+
 # arrow stuff
 ARROW_SPEED = 45
 
