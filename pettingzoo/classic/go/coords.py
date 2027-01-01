@@ -42,30 +42,28 @@ SGF             'aa'            'sa'            ''
 GTP             'A19'           'T19'           'pass'
 """
 
-from pettingzoo.classic.go import go_base
-
 # We provide more than 19 entries here in case of boards larger than 19 x 19.
 _SGF_COLUMNS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _GTP_COLUMNS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"
 
 
-def from_flat(flat):
+def from_flat(flat, board_size):
     """Converts from a flattened coordinate to a Minigo coordinate."""
-    if flat == go_base.N * go_base.N:
+    if flat == board_size * board_size:
         return None
-    return divmod(flat, go_base.N)
+    return divmod(flat, board_size)
 
 
-def to_flat(coord):
+def to_flat(coord, board_size):
     """Converts from a Minigo coordinate to a flattened coordinate."""
     if coord is None:
-        return go_base.N * go_base.N
-    return go_base.N * coord[0] + coord[1]
+        return board_size * board_size
+    return board_size * coord[0] + coord[1]
 
 
-def from_sgf(sgfc):
+def from_sgf(sgfc, board_size):
     """Converts from an SGF coordinate to a Minigo coordinate."""
-    if sgfc is None or sgfc == "" or (go_base.N <= 19 and sgfc == "tt"):
+    if sgfc is None or sgfc == "" or (board_size <= 19 and sgfc == "tt"):
         return None
     return _SGF_COLUMNS.index(sgfc[1]), _SGF_COLUMNS.index(sgfc[0])
 
@@ -77,19 +75,19 @@ def to_sgf(coord):
     return _SGF_COLUMNS[coord[1]] + _SGF_COLUMNS[coord[0]]
 
 
-def from_gtp(gtpc):
+def from_gtp(gtpc, board_size):
     """Converts from a GTP coordinate to a Minigo coordinate."""
     gtpc = gtpc.upper()
     if gtpc == "PASS":
         return None
     col = _GTP_COLUMNS.index(gtpc[0])
     row_from_bottom = int(gtpc[1:])
-    return go_base.N - row_from_bottom, col
+    return board_size - row_from_bottom, col
 
 
-def to_gtp(coord):
+def to_gtp(coord, board_size):
     """Converts from a Minigo coordinate to a GTP coordinate."""
     if coord is None:
         return "pass"
     y, x = coord
-    return f"{_GTP_COLUMNS[x]}{go_base.N - y}"
+    return f"{_GTP_COLUMNS[x]}{board_size - y}"
