@@ -7,8 +7,9 @@ import pytest
 from gymnasium.spaces import Box, Discrete
 from gymnasium.utils import seeding
 
-from pettingzoo.butterfly import pistonball_v6
-from pettingzoo.classic import tictactoe_v3
+from pettingzoo import make
+from pettingzoo.butterfly import pistonball_v7
+from pettingzoo.classic import tictactoe_v4
 from pettingzoo.test import api_test, parallel_api_test
 from pettingzoo.test.example_envs import (
     generated_agents_env_v0,
@@ -276,8 +277,8 @@ def test_aec_rejects_parallel_env():
 @pytest.mark.parametrize(
     "make_env",
     [
-        tictactoe_v3.env,
-        lambda: pistonball_v6.env(continuous=False),
+        tictactoe_v4.env,
+        lambda: pistonball_v7.env(continuous=False),
         generated_agents_env_v0.env,
         lambda: TurnAEC(done_at=30, kill={7: "agent_1"}, add_at=3),
     ],
@@ -439,6 +440,31 @@ def test_parallel_random_num_frames_uses_env_rng():
     counts = step_counts(42)
     assert counts == step_counts(42)
     assert set(counts) == {1, 2, 3, 4}
+    rng, _ = seeding.np_random(42)
+    assert counts == [rng.integers(1, 5) for _ in counts]
+
+
+def test_parallel_random_num_frames_without_env_rng():
+    env = FrameSkipParallelV1(make("parallel", "classic/rps-v2", max_cycles=24), (1, 4))
+
+    def step_counts(seed):
+        env.reset(seed=seed)
+        counts = []
+        while env.agents:
+            # Paper beats rock every frame, so the reward counts the repeats.
+            _, rewards, _, _, _ = env.step({"player_0": 0, "player_1": 1})
+            count = rewards["player_1"]
+            assert 1 <= count <= 4
+            assert rewards["player_0"] == -count
+            counts.append(count)
+        assert sum(counts) == 24
+        return counts
+
+    counts = step_counts(0)
+    assert len(set(counts)) > 1
+    step_counts(None)
+    assert counts == step_counts(0)
+    env.close()
 
 
 @pytest.mark.parametrize(
@@ -452,7 +478,7 @@ def test_parallel_rejects_invalid_num_frames(num_frames):
 @pytest.mark.parametrize(
     "make_env",
     [
-        lambda: pistonball_v6.parallel_env(continuous=False),
+        lambda: pistonball_v7.parallel_env(continuous=False),
         generated_agents_parallel_v0.parallel_env,
         lambda: CountingParallel(done_at=12, kill={3: "agent_1"}, add={5: "agent_2"}),
     ],

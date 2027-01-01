@@ -40,7 +40,11 @@ def parallel_api_test(par_env: ParallelEnv, num_cycles=1000):
     assert not isinstance(par_env.unwrapped, BaseWrapper)
 
     # checks that reset takes arguments seed and options
-    par_env.reset(seed=0, options={"options": 1})
+    obs, _ = par_env.reset(seed=0, options={"options": 1})
+    for agent in par_env.agents:
+        assert par_env.observation_space(agent).contains(obs[agent]), (
+            f"Observation for agent {agent!r} is not contained in its observation space after reset()"
+        )
 
     MAX_RESETS = 2
     for _ in range(MAX_RESETS):
@@ -51,6 +55,10 @@ def parallel_api_test(par_env: ParallelEnv, num_cycles=1000):
         # Note: obs and info dicts must contain all AgentIDs, but can also have other additional keys (e.g., "common")
         assert set(par_env.agents).issubset(set(obs.keys()))
         assert set(par_env.agents).issubset(set(infos.keys()))
+        for agent in par_env.agents:
+            assert par_env.observation_space(agent).contains(obs[agent]), (
+                f"Observation for agent {agent!r} is not contained in its observation space after reset()"
+            )
         terminated = dict.fromkeys(par_env.agents, False)
         truncated = dict.fromkeys(par_env.agents, False)
         live_agents = set(par_env.agents[:])
@@ -88,16 +96,15 @@ def parallel_api_test(par_env: ParallelEnv, num_cycles=1000):
                 else:
                     warnings.warn(f"Agent was given {k} but was dead last turn")
 
+            has_finished |= {
+                agent for agent in live_agents if terminated[agent] or truncated[agent]
+            }
+
             if hasattr(par_env, "possible_agents"):
                 assert set(par_env.agents).issubset(set(par_env.possible_agents)), (
                     "possible_agents defined but does not contain all agents"
                 )
 
-                has_finished |= {
-                    agent
-                    for agent in live_agents
-                    if terminated[agent] or truncated[agent]
-                }
                 if not par_env.agents and has_finished != set(par_env.possible_agents):
                     warnings.warn(
                         "No agents present but not all possible_agents are terminated or truncated"
@@ -106,6 +113,11 @@ def parallel_api_test(par_env: ParallelEnv, num_cycles=1000):
                 warnings.warn("No agents present")
 
             for agent in par_env.agents:
+                # Missing observations are reported by the key checks above.
+                if agent in obs:
+                    assert par_env.observation_space(agent).contains(obs[agent]), (
+                        f"Observation for agent {agent!r} is not contained in its observation space after step()"
+                    )
                 assert par_env.observation_space(agent) is par_env.observation_space(
                     agent
                 ), (

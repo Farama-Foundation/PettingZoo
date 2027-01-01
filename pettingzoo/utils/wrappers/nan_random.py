@@ -69,7 +69,7 @@ def _random_action(
     allowed = np.flatnonzero(mask)
     if allowed.size == 0:
         raise ValueError(f"The action mask for agent {agent!r} allows no actions.")
-    return space.start + np_random.choice(allowed)
+    return int(space.start) + int(np_random.choice(allowed))
 
 
 def _replace_nan(
@@ -98,7 +98,8 @@ class NanRandomV1(BaseWrapper[AgentID, ObsType, Any]):
     The replacement is sampled from the acting agent's action space, and a
     warning is emitted for each one. If the agent has an ``action_mask``, in its
     dictionary observation or else in its info, the replacement is drawn
-    uniformly from the actions the mask allows. Masks are supported for
+    uniformly from the actions the mask allows. Masked replacements are Python
+    integers, including for unsigned Discrete spaces. Masks are supported for
     ``Discrete`` action spaces; a mask on any other space, or one with the wrong
     shape, values other than 0 and 1, or no allowed action, raises a
     ``ValueError``.
@@ -157,6 +158,8 @@ class NanRandomParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     Numeric scalars and arrays are supported. Actions without NaNs pass through
     unchanged, and the input dictionary is not modified. The advertised action
     spaces are not modified. Seeding works as in :class:`NanRandomV1`.
+    Replacements are drawn in the environment's agent order, regardless of
+    the order of the action dictionary.
 
     :param env: The parallel environment to wrap.
     """
@@ -185,16 +188,21 @@ class NanRandomParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
         dict[AgentID, bool],
         dict[AgentID, dict[str, Any]],
     ]:
-        replaced = {}
-        for agent, action in actions.items():
+        # Assign seeded draws in agent order. Keep extra keys for the env to validate.
+        replaced = {
+            agent: actions[agent]
+            for agent in getattr(self.env, "agents", ())
+            if agent in actions
+        }
+        replaced.update(actions)
+        for agent, action in replaced.items():
             if _has_nan(action):
                 mask = _action_mask(
                     self._observations.get(agent), self._infos.get(agent)
                 )
-                action = _replace_nan(
+                replaced[agent] = _replace_nan(
                     action, self.env.action_space(agent), mask, agent, self._np_random
                 )
-            replaced[agent] = action
         observations, rewards, terminations, truncations, infos = self.env.step(
             replaced
         )

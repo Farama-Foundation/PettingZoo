@@ -1,9 +1,13 @@
+import re
+
 import tenacity
-from langchain.output_parsers import RegexParser
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 
 
 class GymnasiumAgent:
+    # Accepts "Action: 3" anywhere in the reply, or a reply that is just "3".
+    ACTION_PATTERN = re.compile(r"Action:\s*(-?\d+)|^\s*(-?\d+)\s*$", re.MULTILINE)
+
     @classmethod
     def get_docs(cls, env):
         return env.unwrapped.__doc__
@@ -28,17 +32,16 @@ You will respond with an action, formatted as:
 Action: <action>
 
 where you replace <action> with your actual action.
-Do nothing else but return the action.
+Do nothing else but return the action. Reply with the action number only, for example `Action: 2`.
 """
-        self.action_parser = RegexParser(
-            regex=r"Action: (.*)", output_keys=["action"], default_output_key="action"
-        )
-
         self.message_history = []
         self.ret = 0
 
+    def action_space(self):
+        return self.env.action_space
+
     def random_action(self):
-        action = self.env.action_space.sample()
+        action = self.action_space().sample()
         return action
 
     def reset(self):
@@ -46,6 +49,7 @@ Do nothing else but return the action.
             SystemMessage(content=self.docs),
             SystemMessage(content=self.instructions),
         ]
+        self.ret = 0
 
     def observe(self, obs, rew=0, term=False, trunc=False, info=None):
         self.ret += rew
@@ -61,9 +65,14 @@ Return: {self.ret}
         return obs_message
 
     def _act(self):
-        act_message = self.model(self.message_history)
+        act_message = self.model.invoke(self.message_history)
         self.message_history.append(act_message)
-        action = int(self.action_parser.parse(act_message.content)["action"])
+        match = self.ACTION_PATTERN.search(act_message.content)
+        if match is None:
+            raise ValueError(f"No action in reply: {act_message.content!r}")
+        action = int(match.group(1) or match.group(2))
+        if not self.action_space().contains(action):
+            raise ValueError(f"Action {action} is not in the action space")
         return action
 
     def act(self):
@@ -80,4 +89,10 @@ Return: {self.ret}
                     action = self._act()
         except tenacity.RetryError as e:  # noqa: F841
             action = self.random_action()
+            # Record what was actually played so the history matches the env.
+            self.message_history.append(
+                HumanMessage(
+                    content=f"No valid action was given, so a random one was played. Action: {action}"
+                )
+            )
         return action
