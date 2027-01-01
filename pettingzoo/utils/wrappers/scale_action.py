@@ -14,6 +14,40 @@ from pettingzoo.utils.wrappers.base import BaseWrapper
 from pettingzoo.utils.wrappers.base_parallel import BaseParallelWrapper
 
 
+def _check_scale(scale: float, wrapper_name: str) -> None:
+    assert not isinstance(scale, bool) and np.isfinite(scale) and scale != 0, (
+        f"{wrapper_name} needs a finite, non-zero scale, got {scale!r}."
+    )
+
+
+def _check_integer_bounds(space: Box, scale: float, wrapper_name: str) -> None:
+    """Verify scaled bounds stay finite and fit ``space.dtype`` before multiplying."""
+    dtype = cast("type[np.integer[Any]]", np.dtype(space.dtype).type)
+    limits = np.iinfo(dtype)
+    min_low = int(np.min(space.low, initial=0))
+    max_high = int(np.max(space.high, initial=0))
+    if isinstance(scale, (int, np.integer)):
+        scaled_a = min_low * int(scale)
+        scaled_b = max_high * int(scale)
+        lo_bound, hi_bound = (scaled_a, scaled_b) if scale > 0 else (scaled_b, scaled_a)
+        fits = limits.min <= lo_bound and hi_bound <= limits.max
+    else:
+        scaled_a = float(min_low) * float(scale)
+        scaled_b = float(max_high) * float(scale)
+        lo_bound, hi_bound = (scaled_a, scaled_b) if scale > 0 else (scaled_b, scaled_a)
+        fits = (
+            np.isfinite(lo_bound)
+            and np.isfinite(hi_bound)
+            and limits.min <= lo_bound
+            and hi_bound <= limits.max
+        )
+    if not fits:
+        raise ValueError(
+            f"{wrapper_name} cannot scale action space {space} by {scale}: "
+            f"the scaled bounds must be finite and fit {space.dtype}."
+        )
+
+
 def _scaled_space(
     space: gymnasium.spaces.Space[Any], scale: float, wrapper_name: str
 ) -> Box:
@@ -25,13 +59,15 @@ def _scaled_space(
     assert isinstance(space, Box), (
         f"{wrapper_name} only works with Box action spaces, got {type(space).__name__}."
     )
-    low = space.low * scale
-    high = space.high * scale
+    _check_scale(scale, wrapper_name)
+    if np.issubdtype(space.dtype, np.integer):
+        _check_integer_bounds(space, scale, wrapper_name)
+    with np.errstate(over="ignore"):
+        low = space.low * scale
+        high = space.high * scale
     if scale < 0:
         low, high = high, low
-    dtype = cast(
-        "type[np.floating[Any]] | type[np.integer[Any]]", np.dtype(space.dtype).type
-    )
+    dtype = cast("type[np.floating[Any] | np.integer[Any]]", np.dtype(space.dtype).type)
     return Box(low=low, high=high, shape=space.shape, dtype=dtype)
 
 
@@ -82,7 +118,7 @@ class ScaleActionV1(BaseWrapper[AgentID, ObsType, Any]):
             "ScaleActionV1 is only compatible with AEC environments, "
             "use ScaleActionParallelV1 instead."
         )
-        assert scale != 0, "ScaleActionV1 needs a non-zero scale."
+        _check_scale(scale, "ScaleActionV1")
         super().__init__(env)
         self.scale = scale
         self._action_spaces: dict[AgentID, Box] = {}
@@ -149,7 +185,7 @@ class ScaleActionParallelV1(BaseParallelWrapper[AgentID, ObsType, Any]):
     _transforms_actions = True
 
     def __init__(self, env: ParallelEnv[AgentID, ObsType, ActionType], scale: float):
-        assert scale != 0, "ScaleActionParallelV1 needs a non-zero scale."
+        _check_scale(scale, "ScaleActionParallelV1")
         super().__init__(env)
         self.scale = scale
         self._action_spaces: dict[AgentID, Box] = {}

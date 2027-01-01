@@ -349,3 +349,56 @@ def test_fixed_agent_space_cache_survives_reset(wrapper, env_type):
         env.reset(seed=0)
         assert env.action_space("agent_0") is space
         np.testing.assert_array_equal(space.sample(), reference.sample())
+
+
+@pytest.mark.parametrize(
+    "wrapper,env_type",
+    [(ScaleActionV1, DummyAEC), (ScaleActionParallelV1, DummyParallel)],
+)
+@pytest.mark.parametrize("scale", [np.inf, -np.inf, np.nan])
+def test_non_finite_scale_is_rejected(wrapper, env_type, scale):
+    with pytest.raises(AssertionError, match="finite"):
+        wrapper(env_type(), scale)
+
+
+@pytest.mark.parametrize(
+    "wrapper,env_type",
+    [(ScaleActionV1, DummyAEC), (ScaleActionParallelV1, DummyParallel)],
+)
+@pytest.mark.parametrize(
+    ("space", "scale"),
+    [
+        (Box(0, 255, (2,), np.uint8), -1),
+        (Box(0, 1, (2,), np.uint8), -0.5),
+        (Box(0, 255, (2,), np.uint8), 2),
+        (Box(-100, 100, (2,), np.int8), 2),
+        (Box(-100, 100, (2,), np.int8), -2),
+        (Box(0, 100, (2,), np.int8), 3),
+        (Box(-128, 127, (2,), np.int8), -1),
+    ],
+)
+def test_integer_box_overflow_raises_value_error(wrapper, env_type, space, scale):
+    with pytest.raises(ValueError, match="fit"):
+        wrapper(env_type(lambda _agent: space), scale)
+
+
+@pytest.mark.parametrize(
+    ("space", "scale", "expected_low", "expected_high"),
+    [
+        (Box(-10, 10, (2,), np.int8), -2.0, -20, 20),
+        (Box(0, 10, (2,), np.int64), 0.5, 0, 5),
+        (Box(0, 10, (2,), np.int8), np.int64(-1), -10, 0),
+    ],
+)
+def test_valid_integer_box_scaling_preserves_bounds(
+    space, scale, expected_low, expected_high
+):
+    env = ScaleActionV1(DummyAEC(lambda _agent: space), scale)
+    scaled = env.action_space("agent_0")
+    assert scaled.dtype == space.dtype
+    np.testing.assert_array_equal(
+        scaled.low, np.full((2,), expected_low, dtype=space.dtype)
+    )
+    np.testing.assert_array_equal(
+        scaled.high, np.full((2,), expected_high, dtype=space.dtype)
+    )
