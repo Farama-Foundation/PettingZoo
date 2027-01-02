@@ -406,3 +406,48 @@ def test_rescale_rechecks_replaced_bounds_only_for_changed_agent(
     np.testing.assert_allclose(obs, [1.0, 0.5])
     assert env.observation_space("agent_0") is not previous
     assert env.observation_space("agent_1") is unchanged
+
+
+@pytest.mark.parametrize("min_obs,max_obs", [(0.0, 1.0), (0.1, 0.7), (-2.0, 4.0)])
+def test_precomputed_plan_matches_clip_bounds_and_pickles(min_obs, max_obs):
+    import pickle
+
+    rng = np.random.default_rng(11)
+    space = Box(
+        low=np.array([-5.0, 0.0, 2.0], dtype=np.float32),
+        high=np.array([5.0, 10.0, 8.0], dtype=np.float32),
+        dtype=np.float32,
+    )
+    samples = rng.uniform(-8.0, 12.0, size=(16, 3)).astype(np.float32)
+    samples[0] = np.array([-5.0, 0.0, 2.0], dtype=np.float32)
+    samples[1] = np.array([5.0, 10.0, 8.0], dtype=np.float32)
+
+    class MultiSampleParallel(DummyParallel):
+        def observation_space(self, agent):
+            return space
+
+        def reset(self, seed=None, options=None):
+            _, infos = super().reset(seed=seed, options=options)
+            return dict.fromkeys(self.agents, samples[0]), infos
+
+        def step(self, actions):
+            observations, *rest = super().step(actions)
+            return dict.fromkeys(observations, samples[1]), *rest
+
+    env = RescaleObservationParallelV1(MultiSampleParallel(), min_obs, max_obs)
+    obs0, _ = env.reset(seed=0)
+    obs1, *_ = env.step(dict.fromkeys(env.agents, 0))
+    assert env.observation_space("agent_0").contains(obs0["agent_0"])
+    assert env.observation_space("agent_0").contains(obs1["agent_0"])
+
+    # Pickle round-trip on a top-level env class + legacy 2-tuple cache upgrade.
+    wrapped = RescaleObservationParallelV1(DummyParallel(), min_obs, max_obs)
+    wrapped._spaces["agent_0"] = (
+        wrapped._spaces["agent_0"][0],
+        wrapped._spaces["agent_0"][1],
+    )
+    restored = pickle.loads(pickle.dumps(wrapped))
+    obs_wrapped, _ = wrapped.reset(seed=0)
+    obs_restored, _ = restored.reset(seed=0)
+    np.testing.assert_array_equal(obs_restored["agent_0"], obs_wrapped["agent_0"])
+    assert restored.observation_space("agent_0").contains(obs_restored["agent_0"])
