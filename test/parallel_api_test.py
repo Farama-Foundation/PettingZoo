@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import functools
+import importlib
+import sys
+import types
 import warnings
 
 import numpy as np
@@ -329,3 +332,95 @@ def test_invalid_observation_from_joining_agent_fails():
     assert "1" in str(exc_info.value)
     assert "step" in str(exc_info.value)
     assert env.steps == 1
+
+
+def _load_atari_base_with_stub(monkeypatch, tmp_path):
+    (tmp_path / "pong.bin").touch()
+
+    class FakeALEInterface:
+        @staticmethod
+        def setLoggerMode(mode):
+            pass
+
+        def setFloat(self, key, value):
+            pass
+
+        def setInt(self, key, value):
+            pass
+
+        def getAvailableModes(self, num_players):
+            return [0]
+
+        def setMode(self, mode):
+            pass
+
+        def numPlayersActive(self):
+            return 2
+
+        def getMinimalActionSet(self):
+            return np.array([0, 1], dtype=np.int32)
+
+        def getScreenDims(self):
+            return (4, 4)
+
+        def loadROM(self, rom_path):
+            self._lives = [2, 2]
+            self._game_over = False
+
+        def reset_game(self):
+            self._lives = [2, 2]
+            self._game_over = False
+
+        def act(self, actions):
+            return [0.0, 0.0]
+
+        def game_over(self):
+            return self._game_over
+
+        def allLives(self):
+            return self._lives
+
+        def getRAM(self):
+            return np.zeros(128, dtype=np.uint8)
+
+        def getScreenRGB(self):
+            return np.zeros((4, 4, 3), dtype=np.uint8)
+
+        def getScreenGrayscale(self):
+            return np.zeros((4, 4, 1), dtype=np.uint8)
+
+    fake_ale = types.ModuleType("multi_agent_ale_py")
+    fake_ale.__file__ = str(tmp_path / "__init__.py")
+    fake_ale.ALEInterface = FakeALEInterface
+
+    module_name = "pettingzoo.atari.base_atari_env"
+    if module_name in sys.modules:
+        mod = sys.modules[module_name]
+        monkeypatch.setattr(mod, "multi_agent_ale_py", fake_ale)
+    else:
+        monkeypatch.setitem(sys.modules, "multi_agent_ale_py", fake_ale)
+        mod = importlib.import_module(module_name)
+    return mod
+
+
+def test_parallel_atari_env_truncation_and_independent_spaces(monkeypatch, tmp_path):
+    from pettingzoo.test.api_test import api_test
+
+    mod = _load_atari_base_with_stub(monkeypatch, tmp_path)
+    env = mod.ParallelAtariEnv(game="pong", num_players=2, max_cycles=2, obs_type="ram")
+    assert env.observation_space("first_0") is not env.observation_space("second_0")
+
+    parallel_api_test(env, num_cycles=2)
+
+    aec_env = mod.BaseAtariEnv(game="pong", num_players=2, max_cycles=2, obs_type="ram")
+    api_test(aec_env, num_cycles=2)
+
+    obs, _ = env.reset(seed=0)
+    assert set(obs) == {"first_0", "second_0"}
+    _, _, _, trunc1, _ = env.step({"first_0": 0, "second_0": 0})
+    assert trunc1 == {"first_0": False, "second_0": False}
+    assert env.agents == ["first_0", "second_0"]
+    _, _, term2, trunc2, _ = env.step({"first_0": 0, "second_0": 0})
+    assert term2 == {"first_0": False, "second_0": False}
+    assert trunc2 == {"first_0": True, "second_0": True}
+    assert env.agents == []
