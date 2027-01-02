@@ -71,6 +71,43 @@ from pettingzoo import AECEnv
 from pettingzoo.utils import wrappers
 from pettingzoo.utils.agent_selector import AgentSelector
 
+# Precomputed 4-in-a-row index tuples on the flat 6x7 board (row * 7 + col).
+_WIN_LINES: tuple[tuple[int, int, int, int], ...] = tuple(
+    [
+        # Horizontal
+        (r * 7 + c, r * 7 + c + 1, r * 7 + c + 2, r * 7 + c + 3)
+        for r in range(6)
+        for c in range(4)
+    ]
+    + [
+        # Vertical
+        (r * 7 + c, (r + 1) * 7 + c, (r + 2) * 7 + c, (r + 3) * 7 + c)
+        for r in range(3)
+        for c in range(7)
+    ]
+    + [
+        # Positively sloped diagonals (down-right on flat board)
+        (r * 7 + c, (r + 1) * 7 + c + 1, (r + 2) * 7 + c + 2, (r + 3) * 7 + c + 3)
+        for r in range(3)
+        for c in range(4)
+    ]
+    + [
+        # Negatively sloped diagonals (down-left on flat board)
+        (r * 7 + c, (r + 1) * 7 + c - 1, (r + 2) * 7 + c - 2, (r + 3) * 7 + c - 3)
+        for r in range(3)
+        for c in range(3, 7)
+    ]
+)
+
+# Lookup table mapping (player_index, cell_value) -> [own_piece, opponent_piece].
+_OBS_LUT = np.array(
+    [
+        [[0, 0], [1, 0], [0, 1]],
+        [[0, 0], [0, 1], [1, 0]],
+    ],
+    dtype=np.int8,
+)
+
 
 def get_image(path):
     from os import path as os_path
@@ -147,14 +184,25 @@ class raw_env(AECEnv, EzPickle):
     #        [2, 0, 0, 0, 1, 1, 0],
     #        [1, 1, 2, 1, 0, 1, 0]], dtype=int8)
     def observe(self, agent):
-        board_vals = np.array(self.board).reshape(6, 7)
-        cur_player = self.possible_agents.index(agent)
+        board = self.board
+        cur_player = (
+            0
+            if agent == self.possible_agents[0]
+            else (
+                1
+                if len(self.possible_agents) > 1 and agent == self.possible_agents[1]
+                else self.possible_agents.index(agent)
+            )
+        )
         opp_player = (cur_player + 1) % 2
 
-        cur_p_board = np.equal(board_vals, cur_player + 1)
-        opp_p_board = np.equal(board_vals, opp_player + 1)
-
-        observation = np.stack([cur_p_board, opp_p_board], axis=2).astype(np.int8)
+        if cur_player < 2 and min(board) >= 0 and max(board) <= 2:
+            observation = _OBS_LUT[cur_player][board].reshape(6, 7, 2)
+        else:
+            board_vals = np.array(board).reshape(6, 7)
+            cur_p_board = np.equal(board_vals, cur_player + 1)
+            opp_p_board = np.equal(board_vals, opp_player + 1)
+            observation = np.stack([cur_p_board, opp_p_board], axis=2).astype(np.int8)
         action_mask = np.zeros(7, "int8")
         if (
             agent == self.agent_selection
@@ -184,10 +232,11 @@ class raw_env(AECEnv, EzPickle):
         ):
             return self._was_dead_step(action)
         # assert valid move
-        assert self.board[0:7][action] == 0, "played illegal move."
+        assert self.board[action] == 0, "played illegal move."
 
-        piece = self.agents.index(self.agent_selection) + 1
-        for i in list(filter(lambda x: x % 7 == action, list(range(41, -1, -1)))):
+        agent = self.agent_selection
+        piece = 1 if agent == self.possible_agents[0] else self.agents.index(agent) + 1
+        for i in range(35 + action, -1, -7):
             if self.board[i] == 0:
                 self.board[i] = piece
                 break
@@ -202,7 +251,7 @@ class raw_env(AECEnv, EzPickle):
             self.rewards[next_agent] -= 1
             self.terminations = dict.fromkeys(self.agents, True)
         # check if there is a tie
-        elif all(x in [1, 2] for x in self.board):
+        elif all(self.board):
             # once either play wins or there is a draw, game over, both players are done
             self.terminations = dict.fromkeys(self.agents, True)
 
@@ -280,54 +329,17 @@ class raw_env(AECEnv, EzPickle):
             self.screen = None
 
     def check_for_winner(self):
-        board = np.array(self.board).reshape(6, 7)
-        piece = self.agents.index(self.agent_selection) + 1
+        board = self.board
+        agent = self.agent_selection
+        piece = 1 if agent == self.possible_agents[0] else self.agents.index(agent) + 1
 
-        # Check horizontal locations for win
-        column_count = 7
-        row_count = 6
-
-        for c in range(column_count - 3):
-            for r in range(row_count):
-                if (
-                    board[r][c] == piece
-                    and board[r][c + 1] == piece
-                    and board[r][c + 2] == piece
-                    and board[r][c + 3] == piece
-                ):
-                    return True
-
-        # Check vertical locations for win
-        for c in range(column_count):
-            for r in range(row_count - 3):
-                if (
-                    board[r][c] == piece
-                    and board[r + 1][c] == piece
-                    and board[r + 2][c] == piece
-                    and board[r + 3][c] == piece
-                ):
-                    return True
-
-        # Check positively sloped diagonals
-        for c in range(column_count - 3):
-            for r in range(row_count - 3):
-                if (
-                    board[r][c] == piece
-                    and board[r + 1][c + 1] == piece
-                    and board[r + 2][c + 2] == piece
-                    and board[r + 3][c + 3] == piece
-                ):
-                    return True
-
-        # Check negatively sloped diagonals
-        for c in range(column_count - 3):
-            for r in range(3, row_count):
-                if (
-                    board[r][c] == piece
-                    and board[r - 1][c + 1] == piece
-                    and board[r - 2][c + 2] == piece
-                    and board[r - 3][c + 3] == piece
-                ):
-                    return True
+        for a, b, c, d in _WIN_LINES:
+            if (
+                board[a] == piece
+                and board[b] == piece
+                and board[c] == piece
+                and board[d] == piece
+            ):
+                return True
 
         return False
