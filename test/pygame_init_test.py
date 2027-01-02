@@ -12,7 +12,7 @@ from pettingzoo.butterfly import (
 from pettingzoo.classic import (
     chess_v7,
     connect_four_v4,
-    go_v6,
+    go_v7,
     leduc_holdem_v5,
     rps_v2,
     texas_holdem_v5,
@@ -26,7 +26,7 @@ pygame_envs = [
     pistonball_v7,
     chess_v7,
     connect_four_v4,
-    go_v6,
+    go_v7,
     leduc_holdem_v5,
     rps_v2,
     texas_holdem_v5,
