@@ -233,7 +233,11 @@ class CooperativePong:
         )
 
         self.render_mode = render_mode
-        self.screen: pygame.Surface | None = None
+        self.screen: pygame.Surface | None = (
+            None
+            if render_mode == "human"
+            else pygame.Surface((self.s_width, self.s_height))
+        )
 
         # set speed
         self.speed = [ball_speed, left_paddle_speed, right_paddle_speed]
@@ -300,9 +304,8 @@ class CooperativePong:
         self.reinit()
 
         # Pygame surface required even for render_mode == None, as observations are taken from pixel values
-        # Observe
         if self.render_mode != "human":
-            self.screen = pygame.Surface((self.s_width, self.s_height))
+            self._ensure_screen()
 
         self._update_screen()
 
@@ -311,6 +314,24 @@ class CooperativePong:
         if self.screen is not None:
             pygame.quit()
             self.screen = None
+
+    def _ensure_screen(self) -> pygame.Surface:
+        if self.screen is None:
+            if self.render_mode == "human":
+                pygame.display.init()
+                self.screen = pygame.display.set_mode((self.s_width, self.s_height))
+                pygame.display.set_caption("Cooperative Pong")
+            else:
+                self.screen = pygame.Surface((self.s_width, self.s_height))
+        return self.screen
+
+    def _screen_rgb(self) -> npt.NDArray[np.integer]:
+        screen = self._ensure_screen()
+        pixels = pygame.surfarray.pixels3d(screen)
+        transposed = pixels.swapaxes(0, 1)
+        observation = np.ascontiguousarray(transposed)
+        del transposed, pixels
+        return observation
 
     def render(self) -> npt.NDArray[np.integer] | None:
         """Render the current state.
@@ -330,49 +351,30 @@ class CooperativePong:
             )
             return None
 
-        if self.screen is None:
-            if self.render_mode == "human":
-                pygame.display.init()
-                self.screen = pygame.display.set_mode((self.s_width, self.s_height))
-                pygame.display.set_caption("Cooperative Pong")
-        assert self.screen is not None
+        self._ensure_screen()
         self.draw()
 
-        observation = np.array(pygame.surfarray.pixels3d(self.screen))
         if self.render_mode == "human":
             pygame.display.flip()
             self.clock.tick(self.render_fps)
-        return (
-            np.transpose(observation, axes=(1, 0, 2))
-            if self.render_mode == "rgb_array"
-            else None
-        )
+            return None
+        return self._screen_rgb()
 
     def observe(self) -> ObsType:
         """Return the current screen as an array."""
-        assert self.screen is not None
-        observation = np.array(pygame.surfarray.pixels3d(self.screen))
-        observation = np.rot90(
-            observation, k=3
-        )  # now the obs is laid out as H, W as rows and cols
-        observation = np.fliplr(observation)  # laid out in the correct order
-        return cast(ObsType, observation)
+        return cast(ObsType, self._screen_rgb())
 
     def state(self) -> StateType:
         """Returns an observation of the global environment."""
-        assert self.screen is not None
-        state = pygame.surfarray.pixels3d(self.screen).copy()
-        state = np.rot90(state, k=3)
-        state = np.fliplr(state)
-        return cast(StateType, state)
+        return cast(StateType, self._screen_rgb())
 
     def draw(self) -> None:
         """Draw the paddles and ball on the screen."""
-        assert self.screen is not None
-        pygame.draw.rect(self.screen, (0, 0, 0), self.area)
-        self.p0.draw(self.screen)
-        self.p1.draw(self.screen)
-        self.ball.draw(self.screen)
+        screen = self._ensure_screen()
+        pygame.draw.rect(screen, (0, 0, 0), self.area)
+        self.p0.draw(screen)
+        self.p1.draw(screen)
+        self.ball.draw(screen)
 
     def step(self, action: ActionType, agent: AgentID) -> None:
         """Update the env based on the action of the given agent.
