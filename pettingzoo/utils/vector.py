@@ -9,12 +9,14 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from copy import deepcopy
 from enum import Enum
+from operator import itemgetter
 from typing import Any
 
 import cloudpickle
 import gymnasium.spaces
 import numpy as np
 from gymnasium.error import ClosedEnvironmentError
+from gymnasium.spaces import Box, Discrete, MultiBinary, MultiDiscrete
 from gymnasium.vector import VectorEnv
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from typing_extensions import override
@@ -117,18 +119,52 @@ def _snapshot_state(env: ParallelEnv[Any, Any, Any], has_state: bool) -> Any:
         return None
 
 
+_FLAT_ARRAY_SPACES = (Box, Discrete, MultiDiscrete, MultiBinary)
+_DIRECT_SLICE_ACTION_SPACES = (Box, MultiDiscrete, MultiBinary)
+_SCALAR_INFO_TYPES = (int, float, bool)
+
+
 def _require_full_agent_set(
     env: ParallelEnv[Any, Any, Any],
     possible_agents: list[AgentID],
     phase: str,
 ) -> None:
     """Ensure all possible_agents remain active, directing users to BlackDeathParallelV4."""
+    if env.agents == possible_agents:
+        return
     active = list(env.agents)
     if len(active) != len(possible_agents) or set(active) != set(possible_agents):
         raise ValueError(
             f"Agent set changed during {phase} (expected {possible_agents}, got {active}). "
             "Wrap environments with BlackDeathParallelV4 when agents can depart early."
         )
+
+
+def _make_agent_getter(
+    possible_agents: list[AgentID],
+) -> Callable[[dict[AgentID, Any]], tuple[Any, ...]]:
+    """Build a C-level tuple extractor for ordered per-agent dictionary lookups."""
+    if len(possible_agents) == 1:
+        (only_agent,) = possible_agents
+        return lambda mapping: (mapping[only_agent],)
+    return itemgetter(*possible_agents)
+
+
+def _world_infos(
+    info_dict: dict[AgentID, dict[str, Any]],
+    possible_agents: list[AgentID],
+    possible_agents_set: set[AgentID],
+    get_items: Callable[[dict[AgentID, Any]], tuple[Any, ...]],
+) -> tuple[dict[str, Any], ...]:
+    """Unpack ordered per-agent info dicts, merging shared keys when present."""
+    if not info_dict:
+        return ({},) * len(possible_agents)
+    if (
+        len(info_dict) == len(possible_agents)
+        and info_dict.keys() == possible_agents_set
+    ):
+        return get_items(info_dict)
+    return tuple(_slot_infos(info_dict, possible_agents, possible_agents_set))
 
 
 def _resolve_autoreset_mode(autoreset_mode: str | AutoresetMode) -> AutoresetMode:
@@ -162,36 +198,42 @@ def _resolve_autoreset_mode(autoreset_mode: str | AutoresetMode) -> AutoresetMod
 def _reset_world(
     env: ParallelEnv[Any, Any, Any],
     possible_agents: list[AgentID],
+    possible_agents_set: set[AgentID],
+    get_items: Callable[[dict[AgentID, Any]], tuple[Any, ...]],
     has_state: bool,
     seed: int | None = None,
     options: dict[str, Any] | None = None,
-) -> tuple[list[Any], list[dict[str, Any]], Any, bool]:
+) -> tuple[tuple[Any, ...], tuple[dict[str, Any], ...], Any, bool]:
     """Reset one world and unpacks ordered agent observations and infos."""
     obs_dict, info_dict = env.reset(seed=seed, options=options)
     _require_full_agent_set(env, possible_agents, phase="reset()")
-    obs_list = [obs_dict[agent] for agent in possible_agents]
-    info_list = _slot_infos(info_dict, possible_agents)
+    obs_tuple = get_items(obs_dict)
+    info_tuple = _world_infos(
+        info_dict, possible_agents, possible_agents_set, get_items
+    )
     state = _snapshot_state(env, has_state)
-    return obs_list, info_list, state, False
+    return obs_tuple, info_tuple, state, False
 
 
 def _step_world(
     env: ParallelEnv[Any, Any, Any],
     possible_agents: list[AgentID],
+    possible_agents_set: set[AgentID],
+    get_items: Callable[[dict[AgentID, Any]], tuple[Any, ...]],
     actions_slice: Sequence[Any],
     autoreset_mode: AutoresetMode,
     needs_reset: bool,
     has_state: bool,
     autoreset_seed: int | None = None,
 ) -> tuple[
-    list[Any],
-    list[float],
-    list[bool],
-    list[bool],
-    list[dict[str, Any]],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[dict[str, Any], ...],
     Any,
-    list[Any] | None,
-    list[dict[str, Any]] | None,
+    tuple[Any, ...] | None,
+    tuple[dict[str, Any], ...] | None,
     Any,
     bool,
 ]:
@@ -199,15 +241,21 @@ def _step_world(
     num_agents = len(possible_agents)
 
     if autoreset_mode == AutoresetMode.NEXT_STEP and needs_reset:
-        obs_list, info_list, state, next_needs_reset = _reset_world(
-            env, possible_agents, has_state, seed=autoreset_seed, options=None
+        obs_tuple, info_tuple, state, next_needs_reset = _reset_world(
+            env,
+            possible_agents,
+            possible_agents_set,
+            get_items,
+            has_state,
+            seed=autoreset_seed,
+            options=None,
         )
         return (
-            obs_list,
-            [0.0] * num_agents,
-            [False] * num_agents,
-            [False] * num_agents,
-            info_list,
+            obs_tuple,
+            (0.0,) * num_agents,
+            (False,) * num_agents,
+            (False,) * num_agents,
+            info_tuple,
             state,
             None,
             None,
@@ -216,21 +264,22 @@ def _step_world(
         )
 
     _require_full_agent_set(env, possible_agents, phase="step()")
-    actions_dict = {agent: actions_slice[i] for i, agent in enumerate(possible_agents)}
+    actions_dict = dict(zip(possible_agents, actions_slice))
     obs_dict, rew_dict, term_dict, trunc_dict, info_dict = env.step(actions_dict)
     if env.agents:
         _require_full_agent_set(env, possible_agents, phase="step()")
 
-    obs_list = [obs_dict[agent] for agent in possible_agents]
-    rew_list = [float(rew_dict[agent]) for agent in possible_agents]
-    term_list = [bool(term_dict[agent]) for agent in possible_agents]
-    trunc_list = [bool(trunc_dict[agent]) for agent in possible_agents]
-    info_list = _slot_infos(info_dict, possible_agents)
+    obs_tuple = get_items(obs_dict)
+    rew_tuple = get_items(rew_dict)
+    term_tuple = get_items(term_dict)
+    trunc_tuple = get_items(trunc_dict)
+    info_tuple = _world_infos(
+        info_dict, possible_agents, possible_agents_set, get_items
+    )
     state = _snapshot_state(env, has_state)
 
-    done = [term or trunc for term, trunc in zip(term_list, trunc_list)]
-    episode_done = all(done)
-    if not episode_done and (any(done) or not env.agents):
+    episode_done = all(term_tuple) or all(trunc_tuple)
+    if not episode_done and (any(term_tuple) or any(trunc_tuple) or not env.agents):
         # A done slot must have terminal data and be reset before its next action.
         # Resetting just one agent would also reset its live teammates.
         raise ValueError(
@@ -239,16 +288,24 @@ def _step_world(
         )
 
     if episode_done and autoreset_mode == AutoresetMode.SAME_STEP:
-        final_obs, final_infos, final_state = deepcopy((obs_list, info_list, state))
-        obs_list, info_list, state, next_needs_reset = _reset_world(
-            env, possible_agents, has_state, seed=autoreset_seed, options=None
+        final_obs = _copy_tree(obs_tuple)
+        final_infos = _copy_tree(info_tuple)
+        final_state = _copy_tree(state)
+        obs_tuple, info_tuple, state, next_needs_reset = _reset_world(
+            env,
+            possible_agents,
+            possible_agents_set,
+            get_items,
+            has_state,
+            seed=autoreset_seed,
+            options=None,
         )
         return (
-            obs_list,
-            rew_list,
-            term_list,
-            trunc_list,
-            info_list,
+            obs_tuple,
+            rew_tuple,
+            term_tuple,
+            trunc_tuple,
+            info_tuple,
             state,
             final_obs,
             final_infos,
@@ -258,11 +315,11 @@ def _step_world(
 
     next_needs_reset = episode_done and autoreset_mode == AutoresetMode.NEXT_STEP
     return (
-        obs_list,
-        rew_list,
-        term_list,
-        trunc_list,
-        info_list,
+        obs_tuple,
+        rew_tuple,
+        term_tuple,
+        trunc_tuple,
+        info_tuple,
         state,
         None,
         None,
@@ -284,6 +341,48 @@ def _copy_tree(data: Any) -> Any:
     if isinstance(data, list):
         return [_copy_tree(v) for v in data]
     return data
+
+
+def _set_info_slot(
+    vector_infos: dict[str, Any],
+    info: dict[str, Any],
+    slot: int,
+    num_envs: int,
+    *,
+    is_top_level: bool,
+) -> None:
+    """Merge a single slot's info dictionary into ``vector_infos`` without redundant mask allocations."""
+    for key, value in info.items():
+        mask_key = f"_{key}"
+        mask = vector_infos.get(mask_key)
+        if is_top_level and key == "final_obs":
+            array = vector_infos.get(key)
+            if array is None:
+                array = np.full(num_envs, fill_value=None, dtype=object)
+                vector_infos[key] = array
+            array[slot] = value
+        elif isinstance(value, dict):
+            sub = vector_infos.get(key)
+            if sub is None:
+                sub = {}
+                vector_infos[key] = sub
+            _set_info_slot(sub, value, slot, num_envs, is_top_level=False)
+        else:
+            array = vector_infos.get(key)
+            if array is None:
+                value_type = type(value)
+                if value_type in _SCALAR_INFO_TYPES or isinstance(value, np.number):
+                    array = np.zeros(num_envs, dtype=value_type)
+                elif isinstance(value, np.ndarray):
+                    array = np.zeros((num_envs, *value.shape), dtype=value.dtype)
+                else:
+                    array = np.full(num_envs, fill_value=None, dtype=object)
+                vector_infos[key] = array
+            array[slot] = value
+        if mask is None:
+            mask = np.zeros(num_envs, dtype=np.bool_)
+            vector_infos[mask_key] = mask
+        mask[slot] = True
 
 
 class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
@@ -311,6 +410,10 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
 
         self.num_worlds = int(num_worlds)
         self.possible_agents = list(possible_agents)
+        self._possible_agents_set: set[AgentID] = set(self.possible_agents)
+        self._get_agent_items: Callable[[dict[AgentID, Any]], tuple[Any, ...]] = (
+            _make_agent_getter(self.possible_agents)
+        )
         self.agents_per_world = len(self.possible_agents)
         self.num_envs = self.num_worlds * self.agents_per_world
         self.autoreset_mode = mode
@@ -334,8 +437,28 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
         )
         self.closed = False
 
-        self._observations = create_empty_array(
+        self._is_flat_obs_space = isinstance(single_obs_space, _FLAT_ARRAY_SPACES)
+        self._is_direct_slice_act_space = isinstance(
+            single_act_space, _DIRECT_SLICE_ACTION_SPACES
+        )
+        obs_buf = create_empty_array(
             self.single_observation_space, n=self.num_envs, fn=np.zeros
+        )
+        self._observations = obs_buf
+        self._observations_view = (
+            obs_buf.reshape(self.num_worlds, self.agents_per_world, *obs_buf.shape[1:])
+            if self._is_flat_obs_space and isinstance(obs_buf, np.ndarray)
+            else None
+        )
+        self._is_flat_state_space = (
+            self.has_state
+            and single_state_space is not None
+            and isinstance(single_state_space, _FLAT_ARRAY_SPACES)
+        )
+        self._states_buf = (
+            create_empty_array(single_state_space, n=self.num_worlds, fn=np.zeros)
+            if self._is_flat_state_space and single_state_space is not None
+            else None
         )
         self._rewards = np.zeros((self.num_envs,), dtype=np.float64)
         self._terminations = np.zeros((self.num_envs,), dtype=np.bool_)
@@ -343,26 +466,100 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
         self._needs_reset = [False] * self.num_worlds
         self._latest_states: list[Any] = [None] * self.num_worlds
 
+    def _collate_infos(
+        self,
+        vector_infos: dict[str, Any],
+        per_slot_infos: Sequence[dict[str, Any]],
+        slot_finals: Sequence[dict[str, Any] | None] | None = None,
+    ) -> None:
+        """Collate per-slot info dicts in one pass, fast-pathing uniform scalar infos."""
+        num_envs = self.num_envs
+        if slot_finals is None and num_envs > 0:
+            first = per_slot_infos[0]
+            if not first:
+                if not any(per_slot_infos):
+                    return
+            elif (
+                "final_obs" not in first
+                and all(
+                    (type(v) in _SCALAR_INFO_TYPES or isinstance(v, np.number))
+                    for v in first.values()
+                )
+                and len(set(map(len, per_slot_infos))) == 1
+            ):
+                built: list[tuple[str, np.ndarray[Any, Any]]] = []
+                uniform = True
+                try:
+                    for k, v0 in first.items():
+                        expected_dtype = np.dtype(type(v0))
+                        arr: np.ndarray[Any, Any] = np.asarray(
+                            [info[k] for info in per_slot_infos]
+                        )
+                        if arr.dtype != expected_dtype:
+                            uniform = False
+                            break
+                        built.append((k, arr))
+                except KeyError:
+                    uniform = False
+                if uniform:
+                    for k, arr in built:
+                        vector_infos[k] = arr
+                        vector_infos[f"_{k}"] = np.ones(num_envs, dtype=np.bool_)
+                    return
+
+        for slot, agent_info in enumerate(per_slot_infos):
+            if agent_info:
+                _set_info_slot(
+                    vector_infos, agent_info, slot, num_envs, is_top_level=True
+                )
+        if slot_finals is not None:
+            for slot, slot_final in enumerate(slot_finals):
+                if slot_final is not None:
+                    _set_info_slot(
+                        vector_infos, slot_final, slot, num_envs, is_top_level=True
+                    )
+
     def _collate_reset_results(
         self,
-        world_results: Sequence[tuple[list[Any], list[dict[str, Any]], Any, bool]],
+        world_results: Sequence[
+            tuple[tuple[Any, ...], tuple[dict[str, Any], ...], Any, bool]
+        ],
     ) -> tuple[Any, dict[str, Any]]:
         """Concatenate per-world reset outputs into VectorEnv arrays and infos."""
-        flat_obs: list[Any] = []
         vector_infos: dict[str, Any] = {}
+        per_slot_infos: list[dict[str, Any]] = []
 
-        for world_idx, (obs_list, info_list, state, needs_reset) in enumerate(
+        if self._observations_view is not None:
+            obs_view = self._observations_view
+            latest_states = self._latest_states
+            needs_reset_arr = self._needs_reset
+            for world_idx, (obs_tuple, info_tuple, state, needs_reset) in enumerate(
+                world_results
+            ):
+                needs_reset_arr[world_idx] = needs_reset
+                latest_states[world_idx] = state
+                obs_view[world_idx] = obs_tuple
+                per_slot_infos.extend(info_tuple)
+            self._collate_infos(vector_infos, per_slot_infos)
+            obs_out = (
+                self._observations.copy()
+                if self.copy and isinstance(self._observations, np.ndarray)
+                else _copy_tree(self._observations)
+                if self.copy
+                else self._observations
+            )
+            return obs_out, vector_infos
+
+        flat_obs: list[Any] = []
+        for world_idx, (obs_tuple, info_tuple, state, needs_reset) in enumerate(
             world_results
         ):
             self._needs_reset[world_idx] = needs_reset
             self._latest_states[world_idx] = state
-            flat_obs.extend(obs_list)
-            base_slot = world_idx * self.agents_per_world
-            for agent_offset, agent_info in enumerate(info_list):
-                if agent_info:
-                    vector_infos = self._add_info(
-                        vector_infos, agent_info, base_slot + agent_offset
-                    )
+            flat_obs.extend(obs_tuple)
+            per_slot_infos.extend(info_tuple)
+
+        self._collate_infos(vector_infos, per_slot_infos)
 
         # For Sequence and Graph spaces, only the return value holds the batch.
         self._observations = concatenate(
@@ -373,61 +570,67 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
 
     def _collate_step_results(
         self,
-        world_results: Sequence[
-            tuple[
-                list[Any],
-                list[float],
-                list[bool],
-                list[bool],
-                list[dict[str, Any]],
-                Any,
-                list[Any] | None,
-                list[dict[str, Any]] | None,
-                Any,
-                bool,
-            ]
-        ],
+        world_results: Sequence[_StepWorldResult],
     ) -> tuple[Any, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
         """Concatenate per-world step outputs, preserving final_obs and final_state."""
-        flat_obs: list[Any] = []
         vector_infos: dict[str, Any] = {}
         final_states: list[tuple[int, Any]] = []
+        has_finals = False
+        per_slot_infos: list[dict[str, Any]] = []
+        slot_finals: list[dict[str, Any] | None] | None = None
 
-        for world_idx, (
-            obs_list,
-            rew_list,
-            term_list,
-            trunc_list,
-            info_list,
+        obs_view = self._observations_view
+        rewards = self._rewards
+        terminations = self._terminations
+        truncations = self._truncations
+        latest_states = self._latest_states
+        needs_reset_arr = self._needs_reset
+        agents_per_world = self.agents_per_world
+        flat_obs: list[Any] | None = None if obs_view is not None else []
+
+        base_slot = 0
+        for (
+            obs_tuple,
+            rew_tuple,
+            term_tuple,
+            trunc_tuple,
+            info_tuple,
             state,
             final_obs,
             final_infos,
             final_state,
             needs_reset,
-        ) in enumerate(world_results):
-            self._needs_reset[world_idx] = needs_reset
-            self._latest_states[world_idx] = state
-            flat_obs.extend(obs_list)
-
-            base_slot = world_idx * self.agents_per_world
-            for agent_offset in range(self.agents_per_world):
-                slot = base_slot + agent_offset
-                self._rewards[slot] = rew_list[agent_offset]
-                self._terminations[slot] = term_list[agent_offset]
-                self._truncations[slot] = trunc_list[agent_offset]
-
-                agent_info = info_list[agent_offset]
-                if agent_info:
-                    vector_infos = self._add_info(vector_infos, agent_info, slot)
-
-                if final_obs is not None:
+        ) in world_results:
+            world_idx = base_slot // agents_per_world
+            next_slot = base_slot + agents_per_world
+            needs_reset_arr[world_idx] = needs_reset
+            latest_states[world_idx] = state
+            if obs_view is not None:
+                obs_view[world_idx] = obs_tuple
+            elif flat_obs is not None:
+                flat_obs.extend(obs_tuple)
+            rewards[base_slot:next_slot] = rew_tuple
+            terminations[base_slot:next_slot] = term_tuple
+            truncations[base_slot:next_slot] = trunc_tuple
+            per_slot_infos.extend(info_tuple)
+            if final_obs is not None:
+                if slot_finals is None:
+                    slot_finals = [None] * base_slot
+                    has_finals = True
+                for agent_offset in range(agents_per_world):
                     slot_final: dict[str, Any] = {"final_obs": final_obs[agent_offset]}
                     if final_infos is not None:
                         slot_final["final_info"] = final_infos[agent_offset]
-                    vector_infos = self._add_info(vector_infos, slot_final, slot)
-
+                    slot_finals.append(slot_final)
+            elif slot_finals is not None:
+                slot_finals.extend([None] * agents_per_world)
             if final_state is not None:
                 final_states.append((world_idx, final_state))
+            base_slot = next_slot
+
+        self._collate_infos(
+            vector_infos, per_slot_infos, slot_finals if has_finals else None
+        )
 
         if final_states and self.single_state_space is not None:
             state_mask = np.zeros((self.num_worlds,), dtype=np.bool_)
@@ -438,12 +641,18 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
             vector_infos["final_state"] = final_state_arr
             vector_infos["_final_state"] = state_mask
 
-        self._observations = concatenate(
-            self.single_observation_space, flat_obs, self._observations
-        )
+        if obs_view is None:
+            self._observations = concatenate(
+                self.single_observation_space, flat_obs, self._observations
+            )
         if self.copy:
+            obs_out = (
+                self._observations.copy()
+                if isinstance(self._observations, np.ndarray)
+                else _copy_tree(self._observations)
+            )
             return (
-                _copy_tree(self._observations),
+                obs_out,
                 self._rewards.copy(),
                 self._terminations.copy(),
                 self._truncations.copy(),
@@ -457,18 +666,29 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
             vector_infos,
         )
 
-    def _split_world_actions(self, actions: Any) -> list[list[Any]]:
+    def _split_world_actions(self, actions: Any) -> Sequence[Sequence[Any]]:
         """Split batched VectorEnv actions into per-world slices."""
-        flat_actions = list(iterate(self.action_space, actions))
+        if self._is_direct_slice_act_space and isinstance(actions, np.ndarray):
+            if len(actions) != self.num_envs:
+                raise ValueError(
+                    f"Expected {self.num_envs} agent actions, got {len(actions)}."
+                )
+            n = self.agents_per_world
+            return [
+                actions[world_idx * n : (world_idx + 1) * n]
+                for world_idx in range(self.num_worlds)
+            ]
+        if self._is_direct_slice_act_space:
+            flat_actions = list(actions)
+        else:
+            flat_actions = list(iterate(self.action_space, actions))
         if len(flat_actions) != self.num_envs:
             raise ValueError(
                 f"Expected {self.num_envs} agent actions, got {len(flat_actions)}."
             )
+        n = self.agents_per_world
         return [
-            flat_actions[
-                world_idx * self.agents_per_world : (world_idx + 1)
-                * self.agents_per_world
-            ]
+            flat_actions[world_idx * n : (world_idx + 1) * n]
             for world_idx in range(self.num_worlds)
         ]
 
@@ -482,6 +702,18 @@ class _BaseParallelVectorEnv(VectorEnv[Any, Any, Any], ABC):
             raise RuntimeError(
                 "Cannot call states() before reset() initializes all worlds."
             )
+        if self._states_buf is not None:
+            states_buf = concatenate(
+                self.single_state_space, self._latest_states, self._states_buf
+            )
+            self._states_buf = states_buf
+            if self.copy:
+                return (
+                    states_buf.copy()
+                    if isinstance(states_buf, np.ndarray)
+                    else _copy_tree(states_buf)
+                )
+            return states_buf
         out = create_empty_array(
             self.single_state_space, n=self.num_worlds, fn=np.zeros
         )
@@ -558,14 +790,14 @@ _WorldSpec = tuple[
 ]
 
 _StepWorldResult = tuple[
-    list[Any],
-    list[float],
-    list[bool],
-    list[bool],
-    list[dict[str, Any]],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[Any, ...],
+    tuple[dict[str, Any], ...],
     Any,
-    list[Any] | None,
-    list[dict[str, Any]] | None,
+    tuple[Any, ...] | None,
+    tuple[dict[str, Any], ...] | None,
     Any,
     bool,
 ]
@@ -682,11 +914,17 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
     ) -> tuple[Any, dict[str, Any]]:
         self._ensure_open()
         seeds = self._resolve_reset_seeds(seed)
+        possible_agents = self.possible_agents
+        possible_agents_set = self._possible_agents_set
+        get_items = self._get_agent_items
+        has_state = self.has_state
         results = [
             _reset_world(
                 env,
-                self.possible_agents,
-                self.has_state,
+                possible_agents,
+                possible_agents_set,
+                get_items,
+                has_state,
                 seed=world_seed,
                 options=options,
             )
@@ -700,18 +938,175 @@ class SyncParallelVectorEnv(_BaseParallelVectorEnv):
     ) -> tuple[Any, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
         self._ensure_open()
         world_actions = self._split_world_actions(actions)
-        results = [
-            _step_world(
-                env,
-                self.possible_agents,
-                world_actions[world_idx],
-                self.autoreset_mode,
-                self._needs_reset[world_idx],
-                self.has_state,
+        possible_agents = self.possible_agents
+        possible_agents_set = self._possible_agents_set
+        get_items = self._get_agent_items
+        num_agents = self.agents_per_world
+        same_step = self.autoreset_mode == AutoresetMode.SAME_STEP
+        needs_reset = self._needs_reset
+        has_state = self.has_state
+
+        obs_view = self._observations_view
+        rewards = self._rewards
+        terminations = self._terminations
+        truncations = self._truncations
+        latest_states = self._latest_states
+
+        vector_infos: dict[str, Any] = {}
+        final_states: list[tuple[int, Any]] = []
+        has_finals = False
+        per_slot_infos: list[dict[str, Any]] = []
+        slot_finals: list[dict[str, Any] | None] | None = None
+        flat_obs: list[Any] | None = None if obs_view is not None else []
+        empty_infos: tuple[dict[str, Any], ...] = ({},) * num_agents
+        zeros_rew = (0.0,) * num_agents
+        falses = (False,) * num_agents
+
+        base_slot = 0
+        for world_idx, env in enumerate(self.envs):
+            next_slot = base_slot + num_agents
+            if not same_step and needs_reset[world_idx]:
+                obs_tuple, info_tuple, state, next_needs_reset = _reset_world(
+                    env,
+                    possible_agents,
+                    possible_agents_set,
+                    get_items,
+                    has_state,
+                    seed=None,
+                    options=None,
+                )
+                needs_reset[world_idx] = next_needs_reset
+                latest_states[world_idx] = state
+                if obs_view is not None:
+                    obs_view[world_idx] = obs_tuple
+                elif flat_obs is not None:
+                    flat_obs.extend(obs_tuple)
+                rewards[base_slot:next_slot] = zeros_rew
+                terminations[base_slot:next_slot] = falses
+                truncations[base_slot:next_slot] = falses
+                per_slot_infos.extend(info_tuple)
+                base_slot = next_slot
+                continue
+
+            if env.agents != possible_agents:
+                _require_full_agent_set(env, possible_agents, phase="step()")
+            obs_dict, rew_dict, term_dict, trunc_dict, info_dict = env.step(
+                dict(zip(possible_agents, world_actions[world_idx]))
             )
-            for world_idx, env in enumerate(self.envs)
-        ]
-        return self._collate_step_results(results)
+            if env.agents and env.agents != possible_agents:
+                _require_full_agent_set(env, possible_agents, phase="step()")
+
+            term_tuple = get_items(term_dict)
+            trunc_tuple = get_items(trunc_dict)
+            dones = tuple(term or trunc for term, trunc in zip(term_tuple, trunc_tuple))
+            episode_done = all(dones)
+            if not episode_done and (any(dones) or not env.agents):
+                raise ValueError(
+                    "All slots must finish together. Wrap environments with "
+                    "BlackDeathParallelV4 when agents can depart early."
+                )
+
+            if episode_done and same_step:
+                final_obs = _copy_tree(get_items(obs_dict))
+                info_tuple = _world_infos(
+                    info_dict, possible_agents, possible_agents_set, get_items
+                )
+                final_infos = _copy_tree(info_tuple)
+                state = _snapshot_state(env, has_state)
+                final_state = _copy_tree(state)
+                obs_tuple, info_tuple, state, next_needs_reset = _reset_world(
+                    env,
+                    possible_agents,
+                    possible_agents_set,
+                    get_items,
+                    has_state,
+                    seed=None,
+                    options=None,
+                )
+                needs_reset[world_idx] = next_needs_reset
+                latest_states[world_idx] = state
+                if obs_view is not None:
+                    obs_view[world_idx] = obs_tuple
+                elif flat_obs is not None:
+                    flat_obs.extend(obs_tuple)
+                rewards[base_slot:next_slot] = get_items(rew_dict)
+                terminations[base_slot:next_slot] = term_tuple
+                truncations[base_slot:next_slot] = trunc_tuple
+                per_slot_infos.extend(info_tuple)
+                if slot_finals is None:
+                    slot_finals = [None] * base_slot
+                    has_finals = True
+                for agent_offset in range(num_agents):
+                    slot_final: dict[str, Any] = {"final_obs": final_obs[agent_offset]}
+                    if final_infos is not None:
+                        slot_final["final_info"] = final_infos[agent_offset]
+                    slot_finals.append(slot_final)
+                if final_state is not None:
+                    final_states.append((world_idx, final_state))
+            else:
+                needs_reset[world_idx] = episode_done
+                latest_states[world_idx] = _snapshot_state(env, has_state)
+                if obs_view is not None:
+                    obs_view[world_idx] = get_items(obs_dict)
+                elif flat_obs is not None:
+                    flat_obs.extend(get_items(obs_dict))
+                rewards[base_slot:next_slot] = get_items(rew_dict)
+                terminations[base_slot:next_slot] = term_tuple
+                truncations[base_slot:next_slot] = trunc_tuple
+                if info_dict:
+                    if (
+                        len(info_dict) == num_agents
+                        and info_dict.keys() == possible_agents_set
+                    ):
+                        per_slot_infos.extend(get_items(info_dict))
+                    else:
+                        per_slot_infos.extend(
+                            _slot_infos(info_dict, possible_agents, possible_agents_set)
+                        )
+                else:
+                    per_slot_infos.extend(empty_infos)
+                if slot_finals is not None:
+                    slot_finals.extend([None] * num_agents)
+
+            base_slot = next_slot
+
+        self._collate_infos(
+            vector_infos, per_slot_infos, slot_finals if has_finals else None
+        )
+
+        if final_states and self.single_state_space is not None:
+            state_mask = np.zeros((self.num_worlds,), dtype=np.bool_)
+            final_state_arr = np.full((self.num_worlds,), fill_value=None, dtype=object)
+            for world_idx, f_state in final_states:
+                final_state_arr[world_idx] = f_state
+                state_mask[world_idx] = True
+            vector_infos["final_state"] = final_state_arr
+            vector_infos["_final_state"] = state_mask
+
+        if obs_view is None:
+            self._observations = concatenate(
+                self.single_observation_space, flat_obs, self._observations
+            )
+        if self.copy:
+            obs_out = (
+                self._observations.copy()
+                if isinstance(self._observations, np.ndarray)
+                else _copy_tree(self._observations)
+            )
+            return (
+                obs_out,
+                self._rewards.copy(),
+                self._terminations.copy(),
+                self._truncations.copy(),
+                vector_infos,
+            )
+        return (
+            self._observations,
+            self._rewards,
+            self._terminations,
+            self._truncations,
+            vector_infos,
+        )
 
     @override
     def render(self) -> tuple[Any, ...]:
@@ -782,6 +1177,8 @@ def _async_worker(
             envs.append(fn())
         spec = _verify_homogeneous_envs(envs, world_offset=world_offset)
         possible_agents, _, _, state_space = spec
+        possible_agents_set = set(possible_agents)
+        get_items = _make_agent_getter(possible_agents)
         has_state = state_space is not None
         needs_reset = [False] * len(envs)
         metadata = dict(getattr(envs[0], "metadata", {}))
@@ -812,6 +1209,8 @@ def _async_worker(
                         res = _reset_world(
                             env,
                             possible_agents,
+                            possible_agents_set,
+                            get_items,
                             has_state,
                             seed=w_seed,
                             options=options,
@@ -826,6 +1225,8 @@ def _async_worker(
                         res = _step_world(
                             env,
                             possible_agents,
+                            possible_agents_set,
+                            get_items,
                             shard_actions[i],
                             autoreset_mode,
                             needs_reset[i],

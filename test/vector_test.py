@@ -963,3 +963,88 @@ def test_mixed_done_and_live_slots_require_padding(runner_cls):
             vec.step(np.zeros(2, dtype=int))
     finally:
         vec.close()
+
+
+@pytest.mark.parametrize("runner_cls", [SyncParallelVectorEnv, AsyncParallelVectorEnv])
+def test_single_agent_and_heterogeneous_infos(runner_cls):
+    class VariedInfoEnv(CounterStateParallelEnv):
+        def step(self, actions):
+            obs, rew, term, trunc, infos = super().step(actions)
+            if self.step_count == 1:
+                infos = {"agent_0": {"count": 1, "arr": np.array([1.0, 2.0])}}
+                if "agent_1" in self.agents:
+                    infos["agent_1"] = {"count": 2.5, "extra": {"nested": True}}
+            else:
+                infos = {"agent_0": {"count": 3, "arr": np.array([3.0, 4.0])}}
+                if "agent_1" in self.agents:
+                    infos["agent_1"] = {"count": 4, "extra": {"nested": False}}
+            return obs, rew, term, trunc, infos
+
+    # 1-agent env exercises single-agent getter & ndarray/nested info collation.
+    vec1 = _make_runner(runner_cls, [lambda: VariedInfoEnv(num_agents=1)])
+    try:
+        vec1.reset()
+        *_, info1 = vec1.step(np.zeros(1, dtype=int))
+        assert info1["count"].dtype == np.dtype(int)
+        assert info1["count"][0] == 1
+        np.testing.assert_array_equal(info1["arr"][0], [1.0, 2.0])
+    finally:
+        vec1.close()
+
+    # 2-agent env exercises mixed int/float slot dtype preservation.
+    vec2 = _make_runner(runner_cls, [lambda: VariedInfoEnv(num_agents=2)])
+    try:
+        vec2.reset()
+        *_, info2 = vec2.step(np.zeros(2, dtype=int))
+        assert info2["count"].dtype == np.dtype(int)
+        np.testing.assert_array_equal(info2["count"], [1, 2])
+        assert info2["extra"]["nested"][1]
+        assert not info2["extra"]["nested"][0]
+    finally:
+        vec2.close()
+
+
+def test_sync_uniform_info_masks_are_distinct_and_states_copy_isolated():
+    class TwoKeyInfoEnv(CounterStateParallelEnv):
+        def step(self, actions):
+            obs, rew, term, trunc, _ = super().step(actions)
+            infos = {
+                a: {"a": self.step_count, "b": self.step_count + 1} for a in self.agents
+            }
+            return obs, rew, term, trunc, infos
+
+    vec = SyncParallelVectorEnv([TwoKeyInfoEnv, TwoKeyInfoEnv], copy=False)
+    try:
+        vec.reset()
+        *_, infos = vec.step(np.zeros(4, dtype=int))
+        assert infos["_a"] is not infos["_b"]
+        infos["_a"][0] = False
+        assert bool(infos["_b"][0]) is True
+
+        s1 = vec.states()
+        s1_copy = s1.copy()
+        vec.step(np.zeros(4, dtype=int))
+        s2 = vec.states()
+        assert not np.array_equal(s1_copy, s2)
+    finally:
+        vec.close()
+
+
+def test_sync_mixed_termination_and_truncation_episode_done():
+    class MixedEndEnv(CounterStateParallelEnv):
+        def step(self, actions):
+            obs, rew, _, _, infos = super().step(actions)
+            # Agent 0 terminated (e.g. departed earlier via BlackDeath) while agent 1 truncated.
+            term = {"agent_0": True, "agent_1": False}
+            trunc = {"agent_0": False, "agent_1": True}
+            return obs, rew, term, trunc, infos
+
+    vec = SyncParallelVectorEnv([MixedEndEnv])
+    try:
+        vec.reset()
+        _, _, terminations, truncations, infos = vec.step(np.zeros(2, dtype=int))
+        np.testing.assert_array_equal(terminations, [True, False])
+        np.testing.assert_array_equal(truncations, [False, True])
+        assert bool(infos["_final_obs"][0]) and bool(infos["_final_obs"][1])
+    finally:
+        vec.close()
