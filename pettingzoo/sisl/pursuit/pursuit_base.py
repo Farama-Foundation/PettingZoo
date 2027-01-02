@@ -96,7 +96,9 @@ class Pursuit:
         self.n_catch = n_catch
 
         n_act_purs = self.pursuer_layer.get_nactions(0)
-        n_act_ev = self.evader_layer.get_nactions(0)
+        n_act_ev = (
+            self.evader_layer.get_nactions(0) if self.n_evaders > 0 else n_act_purs
+        )
 
         self.freeze_evaders = freeze_evaders
 
@@ -113,12 +115,12 @@ class Pursuit:
             )
         else:
             self.evader_controller = (
-                RandomPolicy(n_act_purs, self.np_random)
+                RandomPolicy(n_act_ev, self.np_random)
                 if evader_controller is None
                 else evader_controller
             )
             self.pursuer_controller = (
-                RandomPolicy(n_act_ev, self.np_random)
+                RandomPolicy(n_act_purs, self.np_random)
                 if pursuer_controller is None
                 else pursuer_controller
             )
@@ -135,16 +137,19 @@ class Pursuit:
         self.opponent_actions = np.zeros(n_act_ev, dtype=np.int32)
 
         max_agents_overlap = max(self.n_pursuers, self.n_evaders)
-        obs_space = spaces.Box(
-            low=0,
-            high=max_agents_overlap,
-            shape=(self.obs_range, self.obs_range, 3),
-            dtype=np.float32,
-        )
-        act_space = spaces.Discrete(n_act_purs)
-        self.action_space = [act_space for _ in range(self.n_pursuers)]
+        self.action_space = [
+            spaces.Discrete(n_act_purs) for _ in range(self.n_pursuers)
+        ]
 
-        self.observation_space = [obs_space for _ in range(self.n_pursuers)]
+        self.observation_space = [
+            spaces.Box(
+                low=0,
+                high=max_agents_overlap,
+                shape=(self.obs_range, self.obs_range, 3),
+                dtype=np.float32,
+            )
+            for _ in range(self.n_pursuers)
+        ]
         self.state_space = spaces.Box(
             low=0,
             high=max_agents_overlap,
@@ -166,6 +171,8 @@ class Pursuit:
         self.surround_mask = np.array([[-1, 0], [1, 0], [0, 1], [0, -1]])
 
         self.model_state = np.zeros((4,) + self.map_matrix.shape, dtype=np.float32)
+        self.model_state[0] = self.map_matrix
+        self._wall_mask = np.abs(self.map_matrix).astype(np.float32)
         self.pixel_scale = 30
 
         self.frames = 0
@@ -270,29 +277,36 @@ class Pursuit:
         opponent_controller = self.evader_controller
 
         # actual action application, change the pursuer layer
+        pos = agent_layer.get_position(agent_id)
+        px, py = int(pos[0]), int(pos[1])
         agent_layer.move_agent(agent_id, action)
-
-        # Update only the pursuer layer
-        self.model_state[1] = self.pursuer_layer.get_state_matrix()
+        nx, ny = int(pos[0]), int(pos[1])
+        if px != nx or py != ny:
+            self.model_state[1, px, py] -= 1.0
+            self.model_state[1, nx, ny] += 1.0
 
         self.latest_reward_state = self.reward() / self.num_agents
 
         if is_last:
             # Possibly change the evader layer
             ev_remove, pr_remove, pursuers_who_remove = self.remove_agents()
+            if ev_remove > 0:
+                self.model_state[2] = self.evader_layer.get_state_matrix()
 
             for i in range(opponent_layer.n_agents()):
                 # controller input should be an observation, but doesn't matter right now
                 a = opponent_controller.act(self.model_state)
+                epos = opponent_layer.get_position(i)
+                ex, ey = int(epos[0]), int(epos[1])
                 opponent_layer.move_agent(i, a)
+                nex, ney = int(epos[0]), int(epos[1])
+                if ex != nex or ey != ney:
+                    self.model_state[2, ex, ey] -= 1.0
+                    self.model_state[2, nex, ney] += 1.0
 
             self.latest_reward_state += self.catch_reward * pursuers_who_remove
             self.latest_reward_state += self.urgency_reward
             self.frames = self.frames + 1
-
-        # Update the remaining layers
-        self.model_state[0] = self.map_matrix
-        self.model_state[2] = self.evader_layer.get_state_matrix()
 
         global_val = self.latest_reward_state.mean()
         local_val = self.latest_reward_state
@@ -432,16 +446,20 @@ class Pursuit:
         )
 
     def save_image(self, file_name):
-        self.render()
-        capture = pygame.surfarray.array3d(self.screen)
-
-        xl, xh = -self.obs_offset - 1, self.x_size + self.obs_offset + 1
-        yl, yh = -self.obs_offset - 1, self.y_size + self.obs_offset + 1
-
-        window = pygame.Rect(xl, yl, xh, yh)
-        subcapture = capture.subsurface(window)
-
-        pygame.image.save(subcapture, file_name)
+        if self.render_mode is not None:
+            self.render()
+        else:
+            if self.screen is None:
+                pygame.font.init()
+                self.screen = pygame.Surface(
+                    (self.pixel_scale * self.x_size, self.pixel_scale * self.y_size)
+                )
+            self.draw_model_state()
+            self.draw_pursuers_observations()
+            self.draw_evaders()
+            self.draw_pursuers()
+            self.draw_agent_counts()
+        pygame.image.save(self.screen, file_name)
 
     def reward(self):
         es = self.evader_layer.get_state_matrix()  # evader positions
@@ -496,38 +514,51 @@ class Pursuit:
         return np.swapaxes(state, 2, 0)
 
     def collect_obs(self, agent_layer, i):
-        for j in range(self.n_agents()):
-            if i == j:
-                return self.collect_obs_by_idx(agent_layer, i)
-        raise AssertionError("bad index")
+        if not 0 <= i < self.n_agents():
+            raise AssertionError("bad index")
+        return self.collect_obs_by_idx(agent_layer, i)
 
     def collect_obs_by_idx(self, agent_layer, agent_idx):
         # returns a flattened array of all the observations
         obs = np.zeros((3, self.obs_range, self.obs_range), dtype=np.float32)
         obs[0].fill(1.0)  # border walls set to -0.1?
-        xp, yp = agent_layer.get_position(agent_idx)
+        pos = agent_layer.get_position(agent_idx)
+        xlo, xhi, ylo, yhi, xolo, xohi, yolo, yohi = self.obs_clip(pos[0], pos[1])
 
-        xlo, xhi, ylo, yhi, xolo, xohi, yolo, yohi = self.obs_clip(xp, yp)
-
-        obs[0:3, xolo:xohi, yolo:yohi] = np.abs(self.model_state[0:3, xlo:xhi, ylo:yhi])
+        obs[0, xolo:xohi, yolo:yohi] = self._wall_mask[xlo:xhi, ylo:yhi]
+        obs[1:3, xolo:xohi, yolo:yohi] = self.model_state[1:3, xlo:xhi, ylo:yhi]
         return obs
 
     def obs_clip(self, x, y):
-        xld = x - self.obs_offset
-        xhd = x + self.obs_offset
-        yld = y - self.obs_offset
-        yhd = y + self.obs_offset
-        xlo, xhi, ylo, yhi = (
-            np.clip(xld, 0, self.x_size - 1),
-            np.clip(xhd, 0, self.x_size - 1),
-            np.clip(yld, 0, self.y_size - 1),
-            np.clip(yhd, 0, self.y_size - 1),
-        )
-        xolo, yolo = (
-            abs(np.clip(xld, -self.obs_offset, 0)),
-            abs(np.clip(yld, -self.obs_offset, 0)),
-        )
-        xohi, yohi = xolo + (xhi - xlo), yolo + (yhi - ylo)
+        x = int(x)
+        y = int(y)
+        obs_offset = self.obs_offset
+        x_max = self.x_size - 1
+        y_max = self.y_size - 1
+
+        xld = x - obs_offset
+        xhd = x + obs_offset
+        yld = y - obs_offset
+        yhd = y + obs_offset
+
+        if xld >= 0:
+            xlo = min(xld, x_max)
+            xolo = 0
+        else:
+            xlo = 0
+            xolo = obs_offset if xld < -obs_offset else -xld
+        xhi = max(0, min(xhd, x_max))
+
+        if yld >= 0:
+            ylo = min(yld, y_max)
+            yolo = 0
+        else:
+            ylo = 0
+            yolo = obs_offset if yld < -obs_offset else -yld
+        yhi = max(0, min(yhd, y_max))
+
+        xohi = xolo + (xhi - xlo)
+        yohi = yolo + (yhi - ylo)
         return xlo, xhi + 1, ylo, yhi + 1, xolo, xohi + 1, yolo, yohi + 1
 
     def remove_agents(self):
@@ -536,6 +567,11 @@ class Pursuit:
         Return tuple (n_evader_removed, n_pursuer_removed, purs_sur)
         purs_sur: bool array, which pursuers surrounded an evader
         """
+        purs_sur = np.zeros(self.n_pursuers, dtype=bool)
+        n_evaders_alive = self.evader_layer.n_agents()
+        if n_evaders_alive == 0:
+            return 0, 0, purs_sur
+
         n_pursuer_removed = 0
         n_evader_removed = 0
         removed_evade = []
@@ -543,50 +579,55 @@ class Pursuit:
 
         ai = 0
         rems = 0
-        xpur, ypur = np.nonzero(self.model_state[1])
-        purs_sur = np.zeros(self.n_pursuers, dtype=bool)
-        for i in range(self.n_evaders):
-            if self.evaders_gone[i]:
-                continue
-            x, y = self.evader_layer.get_position(ai)
-            if self.surround:
-                pos_that_catch = self.surround_mask + self.evader_layer.get_position(ai)
-                truths = np.array(
-                    [
-                        np.equal([xi, yi], pos_that_catch).all(axis=1)
-                        for xi, yi in zip(xpur, ypur)
-                    ]
-                )
-                if np.sum(truths.any(axis=0)) == self.need_to_surround(x, y):
+        pursuers = self.model_state[1]
+        x_max = self.x_size - 1
+        y_max = self.y_size - 1
+        evaders_gone = self.evaders_gone
+        if self.surround:
+            for i in range(self.n_evaders):
+                if evaders_gone[i]:
+                    continue
+                pos = self.evader_layer.get_position(ai)
+                x, y = int(pos[0]), int(pos[1])
+                surrounded = 0
+                if x > 0 and pursuers[x - 1, y] > 0:
+                    surrounded += 1
+                if x < x_max and pursuers[x + 1, y] > 0:
+                    surrounded += 1
+                if y < y_max and pursuers[x, y + 1] > 0:
+                    surrounded += 1
+                if y > 0 and pursuers[x, y - 1] > 0:
+                    surrounded += 1
+                if surrounded == self.need_to_surround(x, y):
                     removed_evade.append(ai - rems)
-                    self.evaders_gone[i] = True
+                    evaders_gone[i] = True
                     rems += 1
-                    tt = truths.any(axis=1)
                     for j in range(self.n_pursuers):
-                        xpp, ypp = self.pursuer_layer.get_position(j)
-                        tes = np.concatenate((xpur[tt], ypur[tt])).reshape(
-                            2, len(xpur[tt])
-                        )
-                        tem = np.array([xpp, ypp]) == tes.T
-                        if np.any(np.all(tem, axis=1)):
+                        if purs_sur[j]:
+                            continue
+                        ppos = self.pursuer_layer.get_position(j)
+                        if abs(int(ppos[0]) - x) + abs(int(ppos[1]) - y) == 1:
                             purs_sur[j] = True
                 ai += 1
-            else:
-                if self.model_state[1, x, y] >= self.n_catch:
-                    # add prob remove?
+        else:
+            n_catch = self.n_catch
+            for i in range(self.n_evaders):
+                if evaders_gone[i]:
+                    continue
+                pos = self.evader_layer.get_position(ai)
+                x, y = int(pos[0]), int(pos[1])
+                if pursuers[x, y] >= n_catch:
                     removed_evade.append(ai - rems)
-                    self.evaders_gone[i] = True
+                    evaders_gone[i] = True
                     rems += 1
                     for j in range(self.n_pursuers):
-                        xpp, ypp = self.pursuer_layer.get_position(j)
-                        if xpp == x and ypp == y:
+                        if purs_sur[j]:
+                            continue
+                        ppos = self.pursuer_layer.get_position(j)
+                        if int(ppos[0]) == x and int(ppos[1]) == y:
                             purs_sur[j] = True
                 ai += 1
 
-        ai = 0
-        for i in range(self.pursuer_layer.n_agents()):
-            x, y = self.pursuer_layer.get_position(i)
-            # can remove pursuers probabilitcally here?
         for ridx in removed_evade:
             self.evader_layer.remove_agent(ridx)
             n_evader_removed += 1
@@ -601,16 +642,22 @@ class Pursuit:
         Compute the number of surrounding grid cells in x,y position that are open
         (no wall or obstacle)
         """
+        x = int(x)
+        y = int(y)
+        x_max = self.x_size - 1
+        y_max = self.y_size - 1
+        walls = self.model_state[0]
         tosur = 4
-        if x == 0 or x == (self.x_size - 1):
+        if x == 0 or x == x_max:
             tosur -= 1
-        if y == 0 or y == (self.y_size - 1):
+        if y == 0 or y == y_max:
             tosur -= 1
-        neighbors = self.surround_mask + np.array([x, y])
-        for n in neighbors:
-            xn, yn = n
-            if not 0 <= xn < self.x_size or not 0 <= yn < self.y_size:
-                continue
-            if self.model_state[0][xn, yn] == -1:
-                tosur -= 1
+        if x > 0 and walls[x - 1, y] == -1:
+            tosur -= 1
+        if x < x_max and walls[x + 1, y] == -1:
+            tosur -= 1
+        if y < y_max and walls[x, y + 1] == -1:
+            tosur -= 1
+        if y > 0 and walls[x, y - 1] == -1:
+            tosur -= 1
         return tosur
