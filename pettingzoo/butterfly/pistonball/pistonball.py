@@ -185,32 +185,25 @@ class raw_env(AECEnv, EzPickle):
         self.agent_name_mapping = dict(zip(self.agents, list(range(self.n_pistons))))
         self._agent_selector = AgentSelector(self.agents)
 
-        self.observation_spaces = dict(
-            zip(
-                self.agents,
-                [
-                    gymnasium.spaces.Box(
-                        low=0,
-                        high=255,
-                        shape=(obs_height, self.piston_width * 3, 3),
-                        dtype=np.uint8,
-                    )
-                ]
-                * self.n_pistons,
+        self.observation_spaces = {
+            agent: gymnasium.spaces.Box(
+                low=0,
+                high=255,
+                shape=(obs_height, self.piston_width * 3, 3),
+                dtype=np.uint8,
             )
-        )
+            for agent in self.agents
+        }
         self.continuous = continuous
         if self.continuous:
-            self.action_spaces = dict(
-                zip(
-                    self.agents,
-                    [gymnasium.spaces.Box(low=-1, high=1, shape=(1,))] * self.n_pistons,
-                )
-            )
+            self.action_spaces = {
+                agent: gymnasium.spaces.Box(low=-1, high=1, shape=(1,))
+                for agent in self.agents
+            }
         else:
-            self.action_spaces = dict(
-                zip(self.agents, [gymnasium.spaces.Discrete(3)] * self.n_pistons)
-            )
+            self.action_spaces = {
+                agent: gymnasium.spaces.Discrete(3) for agent in self.agents
+            }
         self.state_space = gymnasium.spaces.Box(
             low=0,
             high=255,
@@ -284,23 +277,25 @@ class raw_env(AECEnv, EzPickle):
         self.np_random, seed = seeding.np_random(seed)
 
     def observe(self, agent):
-        observation = pygame.surfarray.pixels3d(self.screen)
+        pixels = pygame.surfarray.pixels3d(self.screen)
         i = self.agent_name_mapping[agent]
         # Set x bounds to include 40px left and 40px right of piston
         x_high = self.wall_width + self.piston_width * (i + 2)
         x_low = self.wall_width + self.piston_width * (i - 1)
         y_high = self.screen_height - self.wall_width - self.piston_body_height
         y_low = self.wall_width
-        cropped = np.array(observation[x_low:x_high, y_low:y_high, :])
-        observation = np.rot90(cropped, k=3)
-        observation = np.fliplr(observation)
+        region = pixels[x_low:x_high, y_low:y_high, :]
+        cropped = region.swapaxes(0, 1)
+        observation = np.ascontiguousarray(cropped)
+        del cropped, region, pixels
         return observation
 
     def state(self):
         """Returns an observation of the global environment."""
-        state = pygame.surfarray.pixels3d(self.screen).copy()
-        state = np.rot90(state, k=3)
-        state = np.fliplr(state)
+        pixels = pygame.surfarray.pixels3d(self.screen)
+        transposed = pixels.swapaxes(0, 1)
+        state = np.ascontiguousarray(transposed)
+        del transposed, pixels
         return state
 
     def enable_render(self):
@@ -421,7 +416,7 @@ class raw_env(AECEnv, EzPickle):
                 # y position
                 - self.np_random.choice(possible_y_displacements),
             )
-            piston.velociy = 0
+            piston.velocity = (0, 0)
             self.pistonList.append(piston)
 
         self.horizontal_offset = 0
@@ -577,14 +572,14 @@ class raw_env(AECEnv, EzPickle):
         self.draw_background()
         self.draw()
 
-        observation = np.array(pygame.surfarray.pixels3d(self.screen))
         if self.render_mode == "human":
             pygame.display.flip()
-        return (
-            np.transpose(observation, axes=(1, 0, 2))
-            if self.render_mode == "rgb_array"
-            else None
-        )
+            return None
+        pixels = pygame.surfarray.pixels3d(self.screen)
+        transposed = pixels.swapaxes(0, 1)
+        observation = np.ascontiguousarray(transposed)
+        del transposed, pixels
+        return observation
 
     def _get_ball_position(self) -> int:
         """Return the leftmost x-position of the ball.
