@@ -25,6 +25,7 @@ A PlayerMove is a (Color, Move) tuple
 """
 
 import copy
+import functools
 import itertools
 import os
 from collections import namedtuple
@@ -79,6 +80,26 @@ class PositionWithContext(
     namedtuple("SgfPosition", ["position", "next_move", "result"])
 ):
     pass
+
+
+@functools.cache
+def zobrist_keys(size):
+    """Returns random 64-bit keys for each color and point, used to hash boards.
+
+    The hash of a board is the XOR of the keys of all its stones, so it can be
+    updated by XORing only the stones that are placed or captured.
+    """
+    rng = np.random.default_rng(size)
+    keys = rng.integers(2**64, size=(2, size, size), dtype=np.uint64)
+    return {BLACK: keys[0], WHITE: keys[1]}
+
+
+def hash_board(board):
+    keys = zobrist_keys(len(board))
+    return int(
+        np.bitwise_xor.reduce(keys[BLACK][board == BLACK])
+        ^ np.bitwise_xor.reduce(keys[WHITE][board == WHITE])
+    )
 
 
 def place_stones(board, color, stones):
@@ -325,6 +346,7 @@ class Position:
         recent=(),
         board_deltas=None,
         to_play=BLACK,
+        previous_boards=None,
     ):
         """Initializes the `Position` class.
 
@@ -339,6 +361,8 @@ class Position:
             made to the board at each move (played move and captures).
             Should satisfy next_pos.board - next_pos.board_deltas[0] == pos.board
         to_play: BLACK or WHITE
+        previous_boards: a frozenset with the hashes of all boards of the game so
+            far, including the current one. No move may recreate any of them.
         """
         assert type(recent) is tuple
         self.board = board if board is not None else np.copy(EMPTY_BOARD)
@@ -355,6 +379,11 @@ class Position:
             else np.zeros([0, N, N], dtype=np.int8)
         )
         self.to_play = to_play
+        self.previous_boards = (
+            previous_boards
+            if previous_boards is not None
+            else frozenset([hash_board(self.board)])
+        )
 
     def __deepcopy__(self, memodict={}):
         new_board = np.copy(self.board)
@@ -369,6 +398,7 @@ class Position:
             self.recent,
             self.board_deltas,
             self.to_play,
+            self.previous_boards,
         )
 
     def __str__(self, colors=True):
@@ -436,8 +466,27 @@ class Position:
         potential_libs -= {move}
         return not potential_libs
 
+    def repeating_moves(self):
+        """Returns a mask of the points where playing would recreate an earlier board."""
+        if not any(self.caps):
+            # without captures, every stone makes a new board
+            return np.zeros(self.board.shape, dtype=bool)
+
+        keys = zobrist_keys(len(self.board))
+        # hash of the board after playing at each point
+        hashes = hash_board(self.board) ^ keys[self.to_play]
+        for group in self.lib_tracker.groups.values():
+            if group.color == -self.to_play and len(group.liberties) == 1:
+                # playing on the last liberty also removes this group
+                (liberty,) = group.liberties
+                for stone in group.stones:
+                    hashes[liberty] ^= keys[group.color][stone]
+
+        repeats = [h in self.previous_boards for h in hashes.ravel().tolist()]
+        return np.reshape(repeats, self.board.shape) & (self.board == EMPTY)
+
     def is_move_legal(self, move):
-        """Checks that a move is on an empty space, not on ko, and not suicide."""
+        """Checks that a move is on an empty space, not ko, suicide or superko."""
         if move is None:
             return True
         if self.board[move] != EMPTY:
@@ -445,6 +494,8 @@ class Position:
         if move == self.ko:
             return False
         if self.is_move_suicidal(move):
+            return False
+        if self.repeating_moves()[move]:
             return False
 
         return True
@@ -479,6 +530,9 @@ class Position:
         if self.ko is not None:
             legal_moves[self.ko] = 0
 
+        # ...and so is recreating any other earlier board
+        legal_moves[self.repeating_moves()] = 0
+
         # and pass is always legal
         return np.concatenate([legal_moves.ravel(), [1]])
 
@@ -506,7 +560,7 @@ class Position:
         # Obeys CGOS Rules of Play. In short:
         # No suicides
         # Chinese/area scoring
-        # Positional superko (this is very crudely approximate at the moment.)
+        # Positional superko
         if color is None:
             color = self.to_play
 
@@ -551,6 +605,7 @@ class Position:
         pos.caps = new_caps
         pos.ko = new_ko
         pos.recent += (PlayerMove(color, c),)
+        pos.previous_boards |= {hash_board(pos.board)}
 
         # keep a rolling history of last 7 deltas - that's all we'll need to
         # extract the last 8 board states.

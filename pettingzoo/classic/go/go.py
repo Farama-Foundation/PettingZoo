@@ -8,7 +8,7 @@ r"""
 
 This environment is part of the <a href='..'>classic environments</a>. Please read that page first for general information.
 
-| Creation           | `make("aec", "classic/go-v6")`         |
+| Creation           | `make("aec", "classic/go-v7")`         |
 |--------------------|----------------------------------------|
 | Actions            | Discrete                               |
 | Parallel API       | Yes                                    |
@@ -33,7 +33,7 @@ Go takes two optional arguments that define the board size (int) and komi compen
 ```python
 from pettingzoo import make
 
-make("aec", "classic/go-v6", board_size=19, komi=7.5)
+make("aec", "classic/go-v7", board_size=19, komi=7.5)
 ```
 
 `board_size`: The length of each size of the board.
@@ -75,7 +75,7 @@ While rendering, the board coordinate system is [GTP](https://www.gnu.org/softwa
 #### Legal Actions Mask
 
 The legal moves available to the current agent are found in the `action_mask` element of the dictionary observation. The `action_mask` is a binary vector where each index of the vector represents whether the action is legal or not. The `action_mask` will be all zeros for any agent except the one
-whose turn it is. Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
+whose turn it is. Passing is always legal. Placing a stone is illegal if it captures nothing and leaves its own group without liberties (suicide), or if it recreates a board position from earlier in the game (positional superko). Taking an illegal move ends the game with a reward of -1 for the illegally moving agent and a reward of 0 for all other agents.
 
 
 ### Action Space
@@ -101,6 +101,7 @@ $N^2+1$.
 
 ### Version History
 
+* v7: Moves that recreate an earlier board position are illegal (positional superko)
 * v6: Fixed rewards for drawn games
 * v5: Changed observation space to proper AlphaZero style frame stacking (1.11.0)
 * v4: Fixed bug in how black and white pieces were saved in observation space (1.10.0)
@@ -148,7 +149,7 @@ def env(**kwargs):
 class raw_env(AECEnv, EzPickle):
     metadata = {
         "render_modes": ["human", "rgb_array"],
-        "name": "go_v6",
+        "name": "go_v7",
         "is_parallelizable": False,
         "render_fps": 2,
     }
