@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -21,10 +22,54 @@ def _check_range(min_obs: float, max_obs: float) -> None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _RescalePlan:
+    """Precomputed float64 rescaling parameters for a validated source Box."""
+
+    low: np.ndarray[Any, np.dtype[np.float64]]
+    width: np.ndarray[Any, np.dtype[np.float64]]
+    divisor: np.ndarray[Any, np.dtype[np.float64]] | None
+    target_inf: bool
+    target_width: float
+    min_obs: float
+    max_obs: float
+    dtype: np.dtype[Any]
+    clip_low: np.ndarray[Any, Any]
+    clip_high: np.ndarray[Any, Any]
+
+
+def _build_plan(
+    space: Box, rescaled: Box, min_obs: float, max_obs: float
+) -> _RescalePlan:
+    low = space.low.astype(np.float64)
+    high = space.high.astype(np.float64)
+    with np.errstate(over="ignore"):
+        width = high - low
+        target_width = float(max_obs - min_obs)
+    divisor: np.ndarray[Any, np.dtype[np.float64]] | None = None
+    if np.any(np.isinf(width)):
+        # Halve only overflowing coordinates, preserving narrow/subnormal ranges.
+        divisor = np.where(np.isinf(width), 2.0, 1.0)
+        low = low / divisor
+        width = (high / divisor) - low
+    return _RescalePlan(
+        low=low,
+        width=width,
+        divisor=divisor,
+        target_inf=bool(np.isinf(target_width)),
+        target_width=target_width,
+        min_obs=float(min_obs),
+        max_obs=float(max_obs),
+        dtype=space.dtype,
+        clip_low=rescaled.low,
+        clip_high=rescaled.high,
+    )
+
+
 def _rescaled_space(
     space: Space[Any], min_obs: float, max_obs: float
-) -> tuple[Box, Box]:
-    """Check that space can be rescaled and return it next to its rescaled version."""
+) -> tuple[Box, Box, _RescalePlan]:
+    """Check that space can be rescaled and return it next to its rescaled version and plan."""
     assert isinstance(space, Box), (
         f"RescaleObservationV1 only works with Box observation spaces, got {space}."
     )
@@ -42,7 +87,27 @@ def _rescaled_space(
         f"high > low, but the space {space} has an element with no width."
     )
     dtype = np.float64 if space_dtype == np.dtype(np.float64) else np.float32
-    return space, Box(low=min_obs, high=max_obs, shape=space.shape, dtype=dtype)
+    rescaled = Box(low=min_obs, high=max_obs, shape=space.shape, dtype=dtype)
+    plan = _build_plan(space, rescaled, min_obs, max_obs)
+    return space, rescaled, plan
+
+
+def _rescale_with_plan(obs: Any, plan: _RescalePlan) -> np.ndarray[Any, Any]:
+    """Map obs onto [min_obs, max_obs] in-place using a precomputed float64 plan."""
+    values = np.array(obs, dtype=np.float64, copy=True)
+    if plan.divisor is not None:
+        values /= plan.divisor
+    values -= plan.low
+    values /= plan.width
+    if plan.target_inf:
+        # A convex combination avoids subtracting widely separated finite bounds.
+        scaled = values
+        result = (1.0 - scaled) * plan.min_obs + scaled * plan.max_obs
+        return np.clip(result.astype(plan.dtype), plan.clip_low, plan.clip_high)
+    values *= plan.target_width
+    values += plan.min_obs
+    np.clip(values, plan.min_obs, plan.max_obs, out=values)
+    return values.astype(plan.dtype)
 
 
 def _rescale(
@@ -56,24 +121,7 @@ def _rescale(
     the rescaled space. Float64 bounds whose difference overflows use scaled
     arithmetic instead. The clip covers remaining endpoint rounding.
     """
-    low = space.low.astype(np.float64)
-    high = space.high.astype(np.float64)
-    values = np.asarray(obs, dtype=np.float64)
-    with np.errstate(over="ignore"):
-        width = high - low
-        target_width = max_obs - min_obs
-    if np.any(np.isinf(width)):
-        # Halve only overflowing coordinates, preserving narrow/subnormal ranges.
-        divisor = np.where(np.isinf(width), 2.0, 1.0)
-        low, high, values = low / divisor, high / divisor, values / divisor
-        width = high - low
-    scaled = (values - low) / width
-    if np.isinf(target_width) and np.isfinite(min_obs) and np.isfinite(max_obs):
-        # A convex combination avoids subtracting widely separated finite bounds.
-        result = (1.0 - scaled) * min_obs + scaled * max_obs
-    else:
-        result = scaled * target_width + min_obs
-    return np.clip(result.astype(space.dtype), rescaled.low, rescaled.high)
+    return _rescale_with_plan(obs, _build_plan(space, rescaled, min_obs, max_obs))
 
 
 class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
@@ -113,16 +161,27 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         super().__init__(env)
         self.min_obs = min_obs
         self.max_obs = max_obs
-        self._spaces: dict[AgentID, tuple[Box, Box]] = {}
+        self._spaces: dict[
+            AgentID, tuple[Box, Box] | tuple[Box, Box, _RescalePlan]
+        ] = {}
         for agent in getattr(self.env, "possible_agents", []):
             self._spaces_for(agent)
 
-    def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
+    def _spaces_for(self, agent: AgentID) -> tuple[Box, Box, _RescalePlan]:
         source = self.env.observation_space(agent)
         cached = self._spaces.get(agent)
         if cached is None or cached[0] is not source:
-            cached = _rescaled_space(source, self.min_obs, self.max_obs)
-            self._spaces[agent] = cached
+            entry = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = entry
+            return entry
+        if len(cached) == 2:
+            upgraded = (
+                cached[0],
+                cached[1],
+                _build_plan(cached[0], cached[1], self.min_obs, self.max_obs),
+            )
+            self._spaces[agent] = upgraded
+            return upgraded
         return cached
 
     @override
@@ -134,8 +193,8 @@ class RescaleObservationV1(BaseWrapper[AgentID, Any, ActionType]):
         obs = self.env.observe(agent)
         if obs is None:
             return None
-        space, rescaled = self._spaces_for(agent)
-        return _rescale(obs, space, rescaled, self.min_obs, self.max_obs)
+        _, _, plan = self._spaces_for(agent)
+        return _rescale_with_plan(obs, plan)
 
     @override
     def __str__(self) -> str:
@@ -175,16 +234,27 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
         super().__init__(env)
         self.min_obs = min_obs
         self.max_obs = max_obs
-        self._spaces: dict[AgentID, tuple[Box, Box]] = {}
+        self._spaces: dict[
+            AgentID, tuple[Box, Box] | tuple[Box, Box, _RescalePlan]
+        ] = {}
         for agent in getattr(self.env, "possible_agents", []):
             self._spaces_for(agent)
 
-    def _spaces_for(self, agent: AgentID) -> tuple[Box, Box]:
+    def _spaces_for(self, agent: AgentID) -> tuple[Box, Box, _RescalePlan]:
         source = self.env.observation_space(agent)
         cached = self._spaces.get(agent)
         if cached is None or cached[0] is not source:
-            cached = _rescaled_space(source, self.min_obs, self.max_obs)
-            self._spaces[agent] = cached
+            entry = _rescaled_space(source, self.min_obs, self.max_obs)
+            self._spaces[agent] = entry
+            return entry
+        if len(cached) == 2:
+            upgraded = (
+                cached[0],
+                cached[1],
+                _build_plan(cached[0], cached[1], self.min_obs, self.max_obs),
+            )
+            self._spaces[agent] = upgraded
+            return upgraded
         return cached
 
     @override
@@ -193,7 +263,7 @@ class RescaleObservationParallelV1(BaseParallelWrapper[AgentID, Any, ActionType]
 
     def _rescale_all(self, observations: dict[AgentID, Any]) -> dict[AgentID, Any]:
         return {
-            agent: _rescale(obs, *self._spaces_for(agent), self.min_obs, self.max_obs)
+            agent: _rescale_with_plan(obs, self._spaces_for(agent)[2])
             for agent, obs in observations.items()
         }
 
