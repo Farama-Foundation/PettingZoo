@@ -843,3 +843,53 @@ def test_rejects_unsupported_observation_spaces(space):
         ResizeObservationV2(DummyAEC(spaces=space), x_size=2, y_size=2)
     with pytest.raises(AssertionError, match="agent_0"):
         ResizeObservationParallelV2(DummyParallel(spaces=space), x_size=2, y_size=2)
+
+
+@pytest.mark.parametrize("linear_interp", [True, False])
+@pytest.mark.parametrize(
+    ("shape", "dtype"),
+    [
+        ((16, 24, 3), np.uint8),
+        ((24, 16, 3), np.uint8),
+        ((16, 24), np.float32),
+        ((12, 18, 3), np.int32),
+        ((12, 18), np.bool_),
+    ],
+)
+def test_precomputed_plan_matches_standalone_resize_and_pickles(
+    linear_interp, shape, dtype
+):
+    import pickle
+
+    from pettingzoo.utils.wrappers.resize import _resize
+
+    rng = np.random.default_rng(7)
+    if dtype == np.bool_:
+        frame = rng.integers(0, 2, size=shape, dtype=np.bool_)
+        space = Box(low=0, high=1, shape=shape, dtype=np.bool_)
+    elif np.issubdtype(dtype, np.integer):
+        info = np.iinfo(dtype)
+        low, high = max(info.min, -1000), min(info.max, 1000)
+        frame = rng.integers(low, high, size=shape, dtype=dtype, endpoint=True)
+        space = Box(low=low, high=high, shape=shape, dtype=dtype)
+    else:
+        frame = rng.uniform(-10.0, 10.0, size=shape).astype(dtype)
+        space = Box(low=-10.0, high=10.0, shape=shape, dtype=dtype)
+
+    env = ResizeObservationParallelV2(
+        DummyParallel(
+            spaces=space, obs_sequence=[{"agent_0": frame, "agent_1": frame}]
+        ),
+        x_size=9,
+        y_size=7,
+        linear_interp=linear_interp,
+    )
+    obs, _ = env.reset(seed=0)
+    expected = _resize(frame, x_size=9, y_size=7, linear_interp=linear_interp)
+    assert np.array_equal(obs["agent_0"], expected)
+    assert obs["agent_0"].flags["WRITEABLE"]
+    assert not np.shares_memory(obs["agent_0"], frame)
+
+    restored = pickle.loads(pickle.dumps(env))
+    obs_after, _ = restored.reset(seed=0)
+    assert np.array_equal(obs_after["agent_0"], expected)
