@@ -152,21 +152,25 @@ class ParallelAtariEnv(ParallelEnv[AgentID, ObsType, ActionType], EzPickle):
         self.action_mapping = action_mapping
 
         if obs_type == "ram":
-            observation_space = gymnasium.spaces.Box(
-                low=0, high=255, dtype=np.uint8, shape=(128,)
-            )
+
+            def make_observation_space() -> gymnasium.spaces.Space[Any]:
+                return gymnasium.spaces.Box(
+                    low=0, high=255, dtype=np.uint8, shape=(128,)
+                )
         else:
             (screen_width, screen_height) = self.ale.getScreenDims()
             if obs_type == "rgb_image":
                 num_channels = 3
             elif obs_type == "grayscale_image":
                 num_channels = 1
-            observation_space = spaces.Box(
-                low=0,
-                high=255,
-                shape=(screen_height, screen_width, num_channels),
-                dtype=np.uint8,
-            )
+
+            def make_observation_space() -> gymnasium.spaces.Space[Any]:
+                return spaces.Box(
+                    low=0,
+                    high=255,
+                    shape=(screen_height, screen_width, num_channels),
+                    dtype=np.uint8,
+                )
 
         player_names = ["first", "second", "third", "fourth"]
         self.agents = [AgentID(f"{player_names[n]}_0") for n in range(num_players)]
@@ -176,7 +180,9 @@ class ParallelAtariEnv(ParallelEnv[AgentID, ObsType, ActionType], EzPickle):
             agent: gymnasium.spaces.Discrete(action_size)
             for agent in self.possible_agents
         }
-        self.observation_spaces = dict.fromkeys(self.possible_agents, observation_space)
+        self.observation_spaces = {
+            agent: make_observation_space() for agent in self.possible_agents
+        }
 
         self._screen: pygame.Surface | None = None
         self._seed(seed)
@@ -263,7 +269,11 @@ class ParallelAtariEnv(ParallelEnv[AgentID, ObsType, ActionType], EzPickle):
         infos: dict[AgentID, dict[str, Any]] = {
             agent: {} for agent in self.possible_agents if agent in self.agents
         }
-        self.agents = [agent for agent in self.agents if not terminations[agent]]
+        self.agents = [
+            agent
+            for agent in self.agents
+            if not terminations[agent] and not truncations[agent]
+        ]
 
         if self.render_mode == "human":
             self.render()
